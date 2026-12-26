@@ -33,8 +33,13 @@ import {
   setPetVisible as setPetVisibleCommand,
 } from "./lib/appCommands";
 import { usePetContextMenu } from "./hooks/usePetContextMenu";
+import {
+  applyPlayfulOverride,
+  usePetPlayfulBehavior,
+} from "./hooks/usePetPlayfulBehavior";
 import { agentSoundKeyForPetState, usePetSounds } from "./hooks/usePetSounds";
 import { createTranslator } from "./lib/i18n";
+import { PET_ACTION_PREVIEW_ITEMS } from "./lib/petPlayfulConfig";
 import type { AgentMessage, PetWindowSize } from "./lib/appTypes";
 import {
   defaultPetWindowSize,
@@ -93,7 +98,7 @@ export function PetWindow() {
     typeof (window as { __TAURI__?: unknown }).__TAURI__ !== "undefined";
   const initialContentResizeAnchorReleaseMs = 250;
   const openPetContextMenuRef = useRef<() => void>(() => undefined);
-  const { composed, bindInput, bindMotion, notifyFailed } = useLayeredPetState({
+  const { layers, composed, bindInput, bindMotion, notifyFailed } = useLayeredPetState({
     onLongPress: isMac ? () => openPetContextMenuRef.current() : undefined,
     onInteractionSound: playInteractionSound,
   });
@@ -104,8 +109,23 @@ export function PetWindow() {
     onInteractionSound: playInteractionSound,
     onAgentSound: playAgentSound,
   });
+  const isZhLocale = locale?.toLowerCase().startsWith("zh") ?? true;
+  const agentActive = layers.agent.kind !== "none";
+  const playful = usePetPlayfulBehavior({
+    hasPet: selectedPet !== null,
+    agentActive,
+    dragging: composed.dragging,
+    inputIdle: layers.input.kind === "idle",
+    startupActive: startup.composedOverride !== null,
+  });
   const displayedAgentMessages = startup.hideMessages ? [] : agentMessages;
-  const displayedComposed = startup.composedOverride ?? composed;
+  const displayedPlayfulBubble =
+    !startup.hideMessages && displayedAgentMessages.length === 0
+      ? playful.bubbleText
+      : null;
+  const displayedComposed =
+    startup.composedOverride ??
+    applyPlayfulOverride(composed, agentActive, playful.override);
 
   const stackRef = useRef<HTMLDivElement | null>(null);
   const sliderDraggingRef = useRef(false);
@@ -140,6 +160,12 @@ export function PetWindow() {
         : t("contextMenuShowMessages"),
       openSettings: t("contextMenuOpenSettings"),
       hidePet: t("contextMenuHidePet"),
+      previewActions: t("contextMenuPreviewActions"),
+      previewAuto: t("contextMenuPreviewAuto"),
+      previewItems: PET_ACTION_PREVIEW_ITEMS.map((item) => ({
+        id: item.id,
+        label: isZhLocale ? item.labelZh : item.labelEn,
+      })),
     },
     onToggleMessages: () => {
       void setAgentMessageVisible(!agentMessageVisible);
@@ -150,11 +176,14 @@ export function PetWindow() {
     onHidePet: () => {
       void runContextMenuCommand(setPetVisibleCommand(false));
     },
+    onPreviewAction: (stateId) => {
+      playful.previewAction(stateId, isZhLocale);
+    },
     onPopupFailed: notifyFailed,
   });
   const configuredPetScale = petWindowScaleFromSize(petWindowSize);
   const fitPetScale =
-    selectedPet && displayedAgentMessages.length === 0
+    selectedPet && displayedAgentMessages.length === 0 && !displayedPlayfulBubble
       ? Math.max(
           0.01,
           Math.min(
@@ -284,6 +313,7 @@ export function PetWindow() {
     selectedPet?.id,
     petScale,
     displayedAgentMessages.length,
+    displayedPlayfulBubble,
     startup.hideMessages,
     viewportSize.height,
     viewportSize.width,
@@ -397,6 +427,18 @@ export function PetWindow() {
   }
 
   const motionHandlers = bindMotion();
+  const baseInputHandlers = bindInput();
+  const inputHandlers = {
+    ...baseInputHandlers,
+    onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      baseInputHandlers.onClick(event);
+      playful.triggerClickPreset(event.detail >= 2 ? "double" : "single");
+    },
+    onDoubleClick: (event: ReactMouseEvent<HTMLElement>) => {
+      baseInputHandlers.onDoubleClick(event);
+      playful.triggerClickPreset("double");
+    },
+  };
 
   return (
     <>
@@ -408,7 +450,9 @@ export function PetWindow() {
       >
         <div
           className="pet-window-stack"
-          data-fit-pet={displayedAgentMessages.length === 0}
+          data-fit-pet={
+            displayedAgentMessages.length === 0 && !displayedPlayfulBubble
+          }
           ref={stackRef}
           style={
             selectedPet
@@ -426,13 +470,22 @@ export function PetWindow() {
               messages={displayedAgentMessages}
               onDismiss={dismissAgentMessage}
             />
+          ) : displayedPlayfulBubble ? (
+            <div
+              className="pet-agent-messages pet-playful-bubble"
+              onClick={playful.clearBubble}
+            >
+              <div className="pet-agent-message">
+                <span className="pet-agent-text">{displayedPlayfulBubble}</span>
+              </div>
+            </div>
           ) : null}
           {selectedPet ? (
             <PetSprite
               pet={selectedPet}
               composed={displayedComposed}
               scale={petScale}
-              inputHandlers={bindInput()}
+              inputHandlers={inputHandlers}
             />
           ) : null}
         </div>

@@ -2,15 +2,29 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useCallback, useEffect, useRef } from "react";
 
+import type { PetStateId } from "../lib/appTypes";
+
 const PET_CONTEXT_MENU_ACTION_EVENT = "azurerose-pet-context-menu-action";
+
+export type PetContextMenuPreviewItem = {
+  id: PetStateId;
+  label: string;
+};
 
 export type PetContextMenuLabels = {
   messages: string;
   openSettings: string;
   hidePet: string;
+  previewActions?: string;
+  previewAuto?: string;
+  previewItems?: PetContextMenuPreviewItem[];
 };
 
-export type PetContextMenuAction = "toggleMessages" | "openSettings" | "hidePet";
+export type PetContextMenuAction =
+  | "toggleMessages"
+  | "openSettings"
+  | "hidePet"
+  | `preview:${PetStateId | "auto"}`;
 
 const NATIVE_MENU_VERTICAL_GAP_PX = 4;
 const NATIVE_MENU_MIN_WIDTH_PX = 148;
@@ -22,6 +36,7 @@ type UsePetContextMenuOptions = {
   onToggleMessages: () => void | Promise<void>;
   onOpenSettings: () => void | Promise<void>;
   onHidePet: () => void | Promise<void>;
+  onPreviewAction?: (stateId: PetStateId | "auto") => void | Promise<void>;
   onPopupFailed: () => void;
 };
 
@@ -30,6 +45,7 @@ function estimateNativeMenuWidth(labels: PetContextMenuLabels) {
     labels.messages.length,
     labels.openSettings.length,
     labels.hidePet.length,
+    labels.previewActions?.length ?? 0,
   );
   return Math.max(
     NATIVE_MENU_MIN_WIDTH_PX,
@@ -86,6 +102,14 @@ export function usePetContextMenu(options: UsePetContextMenuOptions) {
           await current.onOpenSettings();
         } else if (event.payload === "hidePet") {
           await current.onHidePet();
+        } else if (
+          typeof event.payload === "string" &&
+          event.payload.startsWith("preview:")
+        ) {
+          const stateId = event.payload.slice("preview:".length) as
+            | PetStateId
+            | "auto";
+          await current.onPreviewAction?.(stateId);
         }
       })
       .then((cleanup) => {
