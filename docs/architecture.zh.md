@@ -27,10 +27,10 @@ Agent CLI hooks
               ├─ 事件归一化与宠物状态派生
               ├─ 配置、宠物包、音效包扫描
               └─ Tauri commands/events
-                  └─ React 宠物窗口 + 设置窗口
+                  └─ React 宠物窗口 + 设置窗口 + 自定义右键菜单窗口
 ```
 
-Tauri 应用是唯一长期运行的进程。Agent CLI 只知道调用本地 helper 或插件。如果应用不可用，Agent 会话应当像 AzureRose 不存在一样继续运行。
+Tauri 应用是唯一长期运行的进程，并通过 `tauri-plugin-single-instance` 保证单实例运行（重复启动时直接唤醒已有设置窗口，不产生多余托盘进程）。Agent CLI 只知道调用本地 helper 或插件。如果应用不可用，Agent 会话应当像 AzureRose 不存在一样继续运行。
 
 ## Runtime 事件模型
 
@@ -54,7 +54,7 @@ Rust Core 负责状态派生。它把事件映射成 thinking、editing、inspec
 
 音效与视觉资源分开建模。宠物可以携带自己的音效，用户也可以选择全局音效包。这样一个视觉宠物可以搭配不同声音身份，生成的音效包也可以跨宠物复用。
 
-内置资产同样以包形式打包。用户资产位于 `~/.azurerose`，导入流程会先暂存预览再提交，避免损坏包直接进入活跃状态。
+AzureRose 默认不预装内置宠物（仅保留 `assets/sounds` 下的内置 `azurerose` 音效包）。用户资产位于 `~/.azurerose`，导入流程会先暂存预览再提交，避免损坏包直接进入活跃状态。
 
 ## Skill 支持
 
@@ -67,9 +67,9 @@ Rust Core 负责状态派生。它把事件映射成 thinking、editing、inspec
 
 ## 前端模型
 
-前端有两个窗口：悬浮宠物窗口和设置中心。它们共享一个 app store，由 Tauri commands 初始化，并通过 Tauri events 保持同步。
+前端包含三个窗口：悬浮宠物窗口（`PetWindow`）、设置中心（`SettingsWindow`），以及供 Windows 托盘与桌宠右键复用的轻量无边框自定义菜单窗口（`ContextMenuWindow`）。宠物窗口与设置窗口共享一个 app store，由 Tauri commands 初始化，并通过 Tauri events 保持同步。
 
-宠物窗口刻意保持轻量：渲染当前包、组合动画层、播放所选音效、处理直接互动。设置窗口负责管理流程：选择宠物、导入包、开关 Agent 集成、选择音效包和修改偏好。
+宠物窗口刻意保持轻量：渲染当前包、组合动画层（在无 Agent 活跃时支持全部 9 行动作的随机待机轮播、点击气泡互动与右键九宫格预览）、播放所选音效，并将拖拽交由原生系统 `startDragging()` 处理。设置窗口负责管理流程：选择宠物、导入包、开关 Agent 集成、选择音效包和修改偏好。
 
 展示组件不直接拥有 Rust IPC。带状态的应用操作通过 hooks 或 command wrappers 执行，这样测试可以干净地 mock Tauri 层。
 

@@ -25,7 +25,7 @@ New feature modules must be developed in an isolated git worktree on a `feature/
 
 - React components live **flat** under `src/components/`. Do not create per-feature subdirectories (e.g. `src/settings/`, `src/components/settings/`). The only allowed subdirectory is `src/components/ui/` for shadcn-style primitives.
 - Group related components by **filename prefix**, not by folder. Example: `SettingsNav.tsx`, `SettingsPetsSection.tsx`, `SettingsAboutSection.tsx`.
-- Window-level entry components (`PetWindow.tsx`, `SettingsWindow.tsx`) stay at `src/` top level. Auxiliary components they compose go flat into `src/components/`.
+- Window-level entry components (`PetWindow.tsx`, `SettingsWindow.tsx`, `ContextMenuWindow.tsx`) stay at `src/` top level. Auxiliary components they compose go flat into `src/components/`.
 - Hooks go in `src/hooks/`, shared utilities in `src/lib/`, static assets in `src/assets/`.
 - Asset placement follows the consumer, not the file type:
   - `src/assets/` — assets the frontend `import`s at build time and Vite processes (URL/hashing). Example: agent icon SVGs, `logo.png`.

@@ -27,10 +27,10 @@ Agent CLI hooks
               ├─ event normalization and pet-state derivation
               ├─ config, package, and sound scanning
               └─ Tauri commands/events
-                  └─ React pet window + settings window
+                  └─ React pet window + settings window + custom context-menu window
 ```
 
-The Tauri app is the only long-running process. Agent CLIs only know how to call a local helper or plugin. If the app is unavailable, the Agent session continues as if AzureRose did not exist.
+The Tauri app is the only long-running process, enforced by `tauri-plugin-single-instance` so relaunching focuses the existing settings window instead of spawning duplicate tray processes. Agent CLIs only know how to call a local helper or plugin. If the app is unavailable, the Agent session continues as if AzureRose did not exist.
 
 ## Runtime Event Model
 
@@ -54,7 +54,7 @@ Pets are Codex-compatible packages: a manifest plus a spritesheet. AzureRose doe
 
 Sound is modeled separately from visuals. A pet may carry its own sounds, or the user can choose a global sound pack. This lets one visual pet use different sound identities, and lets generated sound packs be reused across pets.
 
-Built-in assets are bundled as packages. User assets live under `~/.azurerose`, and imports are staged before promotion so broken packages do not become active state.
+AzureRose ships with no pre-bundled pets by default (while keeping the built-in `azurerose` sound pack under `assets/sounds`). User assets live under `~/.azurerose`, and imports are staged before promotion so broken packages do not become active state.
 
 ## Skill Support
 
@@ -67,9 +67,9 @@ This keeps creative generation outside the application runtime. The app only nee
 
 ## Frontend Model
 
-The frontend has two windows: the floating pet and the settings center. They share one app store populated from Tauri commands and kept current through Tauri events.
+The frontend has three windows: the floating pet (`PetWindow`), the settings center (`SettingsWindow`), and a lightweight frameless custom popup menu (`ContextMenuWindow`) shared by the Windows tray and pet right-click actions. Pet and settings share one app store populated from Tauri commands and kept current through Tauri events.
 
-The pet window is deliberately lightweight: it renders the selected package, composes animation layers, plays selected sounds, and handles direct interaction. The settings window owns management workflows: choosing pets, importing packages, toggling Agent integrations, selecting sound packs, and changing preferences.
+The pet window is deliberately lightweight: it renders the selected package, composes animation layers (including random idle actions across all 9 spritesheet rows, click-variety speech bubbles, and manual action previews when no Agent is active), plays selected sounds, and delegates dragging to native OS `startDragging()`. The settings window owns management workflows: choosing pets, importing packages, toggling Agent integrations, selecting sound packs, and changing preferences.
 
 Presentational components do not own Rust IPC. Stateful app operations go through hooks or command wrappers so tests can mock the Tauri layer cleanly.
 

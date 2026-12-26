@@ -1,107 +1,30 @@
 <div align="center">
-  <img src="./public/pet.png" alt="AzureRose logo" width="120" />
+  <img src="./src/assets/logo.png" alt="AzureRose Logo" width="112" />
   <h1>AzureRose</h1>
-  <p><strong>A living desktop companion for every AI Agent.</strong></p>
-  <p>Powered by Codex-compatible pet packages, AzureRose reacts in real time to Claude Code, Codex, Antigravity, OpenCode, Cursor, Copilot CLI, Pi, and Gemini, turning prompts, tool use, waiting, and completions into lively pet reactions on your desktop.</p>
+  <p><strong>A Sky Blue + Sakura Pink local-first AI Agent desktop companion (V1.0.1)</strong></p>
+  <p>Built with Tauri 2, Rust, and React. Lightweight, local-first, no cloud. Import custom or Codex-compatible pet packages, react in real time to 8 AI Agent CLIs, and enjoy full 9-row animations even without an Agent connected.</p>
 </div>
-
-![AzureRose](./public/banner.png)
 
 [简体中文](./README.zh.md)
 
-Built with Tauri, Rust, and React. Lightweight, local-first, no cloud.
-
-## Built-in pets
-
-<table>
-  <tr>
-    <td align="center"><img src="./public/pets/azurerose-neo.gif" width="96" alt="AzureRose Neo"><br><sub>AzureRose Neo</sub></td>
-    <td align="center"><img src="./public/pets/azurerose-nia.gif" width="96" alt="AzureRose Nia"><br><sub>AzureRose Nia</sub></td>
-    <td align="center"><img src="./public/pets/azurerose-mecha.gif" width="96" alt="AzureRose Mecha"><br><sub>AzureRose Mecha</sub></td>
-    <td align="center"><img src="./public/pets/dj-fuzz.gif" width="96" alt="DJ Fuzz"><br><sub>DJ Fuzz</sub></td>
-    <td align="center"><img src="./public/pets/dog.gif" width="96" alt="Lucky Dog"><br><sub>Lucky Dog</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="./public/pets/dragon.gif" width="96" alt="Azure Dragon"><br><sub>Azure Dragon</sub></td>
-    <td align="center"><img src="./public/pets/duck.gif" width="96" alt="Waddly Duck"><br><sub>Waddly Duck</sub></td>
-    <td align="center"><img src="./public/pets/goat.gif" width="96" alt="Cloud Goat"><br><sub>Cloud Goat</sub></td>
-    <td align="center"><img src="./public/pets/goku.gif" width="96" alt="Goku"><br><sub>Goku</sub></td>
-    <td align="center"><img src="./public/pets/horse.gif" width="96" alt="Chestnut Horse"><br><sub>Chestnut Horse</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="./public/pets/monkey.gif" width="96" alt="Clever Monkey"><br><sub>Clever Monkey</sub></td>
-    <td align="center"><img src="./public/pets/orange-cat.gif" width="96" alt="Orange Cat"><br><sub>Orange Cat</sub></td>
-    <td align="center"><img src="./public/pets/ox.gif" width="96" alt="Cream Ox"><br><sub>Cream Ox</sub></td>
-    <td align="center"><img src="./public/pets/panda.gif" width="96" alt="Panda"><br><sub>Panda</sub></td>
-    <td align="center"><img src="./public/pets/pig.gif" width="96" alt="Blush Pig"><br><sub>Blush Pig</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="./public/pets/rabbit.gif" width="96" alt="White Rabbit"><br><sub>White Rabbit</sub></td>
-    <td align="center"><img src="./public/pets/rat.gif" width="96" alt="Pearl Rat"><br><sub>Pearl Rat</sub></td>
-    <td align="center"><img src="./public/pets/rooster.gif" width="96" alt="Golden Rooster"><br><sub>Golden Rooster</sub></td>
-    <td align="center"><img src="./public/pets/snake.gif" width="96" alt="Jade Snake"><br><sub>Jade Snake</sub></td>
-    <td align="center"><img src="./public/pets/tiger.gif" width="96" alt="Striped Tiger"><br><sub>Striped Tiger</sub></td>
-  </tr>
-</table>
+---
 
 ## Features
 
-- Real-time pet reactions to Agent prompts, tool use, waiting, completion, and errors.
-- Integrations for Claude Code, Codex, Antigravity, OpenCode, Cursor, Copilot CLI, Pi, and Gemini.
-- Built-in pets plus import support for Codex-compatible pet packages.
-- Rich pet interactions: hover, click, double-click, rapid-click petting, long-press, drag reactions, and native context menu.
-- Global and per-pet sound packs for interactions and Agent states.
-- Settings and tray controls for pet size, pet launch animation on app startup, Agent message display mode, hooks, sounds, language, visibility, and window position.
-- Agent messages can show only the latest update or keep multiple Agent updates visible at once.
-- Local-first data model in `~/.azurerose`, with safe hook backups, atomic writes, and no telemetry.
+### Visuals & Desktop Ergonomics
+- **Sky Blue + Sakura Pink Macaron Theme**: Soft translucent Sky Blue (`#6CC4EE`) and Sakura Pink (`#F9A8C9`) dual-color palette with subtle frosted gradients and crisp readable contrast across all settings views and controls.
+- **Custom Frosted Rounded Menus**: Both the pet right-click menu and the Windows system tray right-click menu use a custom frameless rounded macaron popup (`ContextMenuWindow`) matching the app theme instead of legacy native Win32 menus.
+- **Single-Instance & Instant Reopen**: Powered by `tauri-plugin-single-instance`. Closing the settings window hides it to the tray; left-clicking the tray icon or launching `AzureRose.exe` again immediately focuses the existing window without spawning duplicate processes or tray icons.
+- **Smooth Native Dragging & Flicker-Free Startup**: Windows pet dragging hands off directly to native DWM `startDragging()` for zero-lag 1:1 cursor tracking, and windows reveal only after the first frame is painted.
 
-## Installation
+### Full 9-Row Animations & Daily Interactions
+Even when no AI Agent is connected, all 9 rows of `spritesheet.webp` come alive:
+- **Random Idle Variety**: Periodically plays actions from rows 1, 3, 4, 5, 7, 8, and 9 during idle time, then smoothly returns to idle.
+- **Click / Double-Click Variety & Speech Bubbles**: Clicking or double-clicking cycles/randomizes playful reactions (waving, jumping, questioning, reviewing, working, crying, strolling) with short speech bubbles. Customize lines and timings anytime in [`src/lib/petPlayfulConfig.ts`](./src/lib/petPlayfulConfig.ts) (`CLICK_INTERACTION_PRESETS`).
+- **Right-Click 3×3 Action Preview**: Right-click the pet to open the inline 3×3 action preview grid covering all 9 rows, plus a one-click return to auto mode.
 
-| Platform | Download |
-| --- | --- |
-| macOS (Universal) | [AzureRose-macos-universal.dmg](https://github.com/ChanceYu/AzureRose/releases/latest/download/AzureRose-macos-universal.dmg) |
-| Windows x64 | [AzureRose-windows-x64.exe](https://github.com/ChanceYu/AzureRose/releases/latest/download/AzureRose-windows-x64.exe) |
-
-[All releases](https://github.com/ChanceYu/AzureRose/releases)
-
-### macOS
-
-Drag `AzureRose.app` into `/Applications`. The build is not notarized, so run once to clear the quarantine flag:
-
-```bash
-sudo xattr -rd com.apple.quarantine /Applications/AzureRose.app
-```
-
-### Windows
-
-Windows builds are not code-signed. SmartScreen may warn on first launch — click *More info* → *Run anyway*.
-
-## Customize your pet
-
-AzureRose is not limited to built-in pets. The [AzureRose Skill series](./skills/README.md) helps you turn a character idea, team mascot, or personal avatar into your own desktop companion:
-
-- [`azurerose-gen`](./skills/azurerose-gen/SKILL.md) generates and installs custom AzureRose pet packages with `pet.json` and `spritesheet.webp`, so your own pet can react to Agent activity.
-- [`azurerose-sound`](./skills/azurerose-sound/SKILL.md) creates matching 11-clip MP3 sound packs for clicks, gestures, waiting, success, and error states.
-
-Install AzureRose Skills into Codex with either method.
-
-From a terminal:
-
-```bash
-npx skills add ChanceYu/AzureRose --skill '*' -a codex
-```
-
-Inside Codex:
-
-```text
-$skill-installer install all AzureRose skills from https://github.com/ChanceYu/AzureRose/tree/main/skills
-```
-
-Restart Codex if the newly installed Skills do not appear.
-
-> **Codex only.** `azurerose-gen` delegates pet generation to the upstream `$hatch-pet` / `$imagegen` chain, which depends on Codex's built-in `image_gen` tool. Claude Code, Cursor, and other agents do not ship this tool, so the Skill is not supported there.
-
-## Supported agents
+### Real-Time AI Agent Integrations
+Toggle any supported Agent CLI in Settings to install, repair, or remove a lightweight local hook that mirrors prompts, editing, inspecting, waiting, completion, and errors onto your desktop pet:
 
 | Agent | Integration | Default config path |
 | --- | --- | --- |
@@ -114,39 +37,72 @@ Restart Codex if the newly installed Skills do not appear.
 | Pi | TypeScript extension | `~/.pi/agent/extensions/azurerose/index.ts` |
 | Gemini | JSON hooks | `~/.gemini/settings.json` |
 
-## Getting started
+### Clean Custom Pets & Sound Packs
+- **Zero Bundled Clutter**: No pre-bundled built-in pets by default. Import your own Codex-compatible pet packages (`pet.json` + `spritesheet.webp`) from local folders or `~/.codex/pets`; the pet window automatically positions and appears at the bottom-right upon import.
+- **Sound Packs**: Ships with the built-in `AzureRose` sound pack and supports custom or per-pet sound packs.
+- **Creation Skills**: Includes [`skills/azurerose-gen`](./skills/azurerose-gen/SKILL.md) and [`skills/azurerose-sound`](./skills/azurerose-sound/SKILL.md) for generating custom pet spritesheets and 11-clip MP3 sound packs.
 
-Prerequisites: [Rust](https://www.rust-lang.org/tools/install), [Node.js](https://nodejs.org/) with pnpm. Runs on macOS (primary), Windows, and Linux.
+---
 
-```bash
-git clone https://github.com/ChanceYu/AzureRose.git
-cd AzureRose
-pnpm install
-pnpm tauri:dev          # development
-pnpm tauri:build        # production bundle
+## Quick Start (Windows)
+
+1. Run `AzureRose.exe` directly from the project root (or create a desktop shortcut to it).
+2. Open **Pets → Import** to add your local or Codex-compatible pet packages.
+3. **Tray Controls**: Left-click the tray icon to open/focus AzureRose; right-click for the custom frosted quick menu.
+
+---
+
+## Development & Build
+
+Prerequisites: [Rust](https://www.rust-lang.org/tools/install) (Cargo) and [Node.js](https://nodejs.org/) (with Corepack / pnpm).
+
+```powershell
+# Install frontend dependencies
+corepack pnpm install
+
+# Development mode
+corepack pnpm tauri:dev
+
+# Build frontend & standalone release AzureRose.exe (embedded frontend)
+corepack pnpm build
+cargo build --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --bin AzureRose
+Copy-Item src-tauri\target\release\AzureRose.exe .\AzureRose.exe -Force
 ```
 
-## Project layout
+---
 
-- `src-tauri/` — Rust core, agent adapters, runtime server.
-- `src/` — React frontend (pet window + settings center).
-- `src-tauri/assets/pets/` — built-in pet packages bundled with the app.
-- `src-tauri/assets/sounds/` — built-in global sound packs bundled with the app.
-- `skills/` — optional AzureRose Skill docs for generating pets and 11-clip sound packs.
-- `docs/architecture.md` — technical architecture and design.
-- `AGENTS.md` — contributor guide and testing instructions.
+## Project Layout
 
-## Security
+```text
+AzureRose/
+├── AzureRose.exe                  # Standalone Windows release executable
+├── assets/                        # Runtime bundled sound pack assets
+├── src/                           # React + TypeScript frontend
+│   ├── PetWindow.tsx              # Floating pet renderer & interaction engine
+│   ├── SettingsWindow.tsx         # Settings center (Pets / Agents / General / About)
+│   ├── ContextMenuWindow.tsx      # Custom frosted popup menu (Tray & Pet right-click)
+│   ├── lib/petPlayfulConfig.ts    # 9-row labels, random idle & click bubble presets
+│   ├── hooks/                     # Layered state, native drag, playful behavior & sounds
+│   └── styles.css                 # Sky Blue + Sakura Pink macaron theme styles
+├── src-tauri/                     # Tauri 2 + Rust backend
+│   ├── src/lib.rs                 # Startup, single-instance guard, tray & window mgmt
+│   ├── src/pet_context_menu.rs    # Custom menu positioning & action dispatch
+│   ├── src/agents/                # 8 Agent CLI adapters with atomic backups
+│   └── src/config_store.rs        # ~/.azurerose config, pet & sound package manager
+├── skills/                        # Skills for generating custom pets & sound packs
+└── docs/                          # Technical architecture docs
+```
 
-- Event server binds only to `127.0.0.1`, requires a bearer token, rate-limits requests, and drops unknown payloads.
-- All hook config changes are backed up before write and use atomic file ops.
-- Pet and sound packages are treated as untrusted data and validated before use.
-- `assetProtocol.scope` whitelists exactly which pet, sound, preview, and bundled resource directories the webview can read.
+---
 
-## Contributing
+## Security & Privacy
 
-Issues and PRs welcome. Start with [AGENTS.md](AGENTS.md) for setup and conventions, and [docs/architecture.md](docs/architecture.md) for the system design.
+- All preferences, pet packages, sound packs, and hook backups live locally in `~/.azurerose` with zero telemetry.
+- The local runtime event server binds strictly to `127.0.0.1` with Bearer token authentication and rate limiting.
+- All Agent config mutations create backups first and use atomic file writes.
+
+---
 
 ## License
 
-[MIT](LICENSE) © ChanceYu
+[MIT](./LICENSE)
