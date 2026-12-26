@@ -1,0 +1,14 @@
+{
+  "name": "Lovely Pets",
+  "pets": [
+    {"id":"navely","displayName":"NAVELY","path":"pets/navely"},
+    {"id":"jeongvely","displayName":"JEONGVELY","path":"pets/jeongvely"},
+    {"id":"movely","displayName":"MOVELY","path":"pets/movely"},
+    {"id":"savely","displayName":"SAVELY","path":"pets/savely"},
+    {"id":"jively","displayName":"JIVELY","path":"pets/jively"},
+    {"id":"mively","displayName":"MIVELY","path":"pets/mively"},
+    {"id":"davely","displayName":"DAVELY","path":"pets/davely"},
+    {"id":"chaevely","displayName":"CHAEVELY","path":"pets/chaevely"},
+    {"id":"tzuvely","displayName":"TZUVELY","path":"pets/tzuvely"}
+  ]
+}

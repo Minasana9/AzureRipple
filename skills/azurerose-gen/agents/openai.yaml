@@ -1,0 +1,4 @@
+interface:
+  display_name: "AzureRose Gen"
+  short_description: "Create AzureRose pet packages"
+  default_prompt: "Use $azurerose-gen to create a AzureRose pet package and install it into the AzureRose app, using hatch-pet subagents as needed."

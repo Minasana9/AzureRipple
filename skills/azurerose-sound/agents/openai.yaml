@@ -1,0 +1,4 @@
+interface:
+  display_name: "AzureRose Sound"
+  short_description: "Create AzureRose sound packs"
+  default_prompt: "Use $azurerose-sound to create a AzureRose global sound pack."

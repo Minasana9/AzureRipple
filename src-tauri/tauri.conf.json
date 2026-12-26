@@ -1,0 +1,90 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AzureRose",
+  "version": "0.1.11",
+  "identifier": "run.azurerose.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "pet",
+        "title": "AzureRose",
+        "width": 164,
+        "height": 189,
+        "visible": false,
+        "shadow": false,
+        "resizable": false,
+        "fullscreen": false,
+        "transparent": true,
+        "backgroundColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "decorations": false,
+        "skipTaskbar": true,
+        "focusable": false,
+        "visibleOnAllWorkspaces": true
+      },
+      {
+        "label": "settings",
+        "title": "AzureRose",
+        "width": 770,
+        "height": 760,
+        "minWidth": 560,
+        "minHeight": 640,
+        "center": true,
+        "visible": false,
+        "resizable": true,
+        "fullscreen": false,
+        "transparent": false,
+        "backgroundColor": "#F4F9FD",
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$HOME/.azurerose/pets/**",
+          "$HOME/.azurerose/sounds/**",
+          "$HOME/.azurerose/import-previews/**",
+          "$HOME/.codex/pets/**",
+          "$RESOURCE/assets/pets/**",
+          "$RESOURCE/assets/sounds/**"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "dmg",
+      "nsis"
+    ],
+    "macOS": {
+      "hardenedRuntime": true
+    },
+    "resources": {
+      "assets/pets": "assets/pets",
+      "assets/sounds": "assets/sounds"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
