@@ -177,7 +177,7 @@ export function PetWindow() {
       void runContextMenuCommand(setPetVisibleCommand(false));
     },
     onPreviewAction: (stateId) => {
-      playful.previewAction(stateId, isZhLocale);
+      playful.previewAction(stateId);
     },
     onPopupFailed: notifyFailed,
   });
@@ -444,7 +444,6 @@ export function PetWindow() {
     <>
       <main
         className="pet-window"
-        data-tauri-drag-region
         onPointerDown={handlePointerDown}
         onContextMenu={handleContextMenu}
       >

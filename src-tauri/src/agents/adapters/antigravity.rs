@@ -19,6 +19,11 @@ struct AntigravityEvent {
 
 const EVENTS: &[AntigravityEvent] = &[
     AntigravityEvent {
+        cli_event: "PreInvocation",
+        matcher: None,
+        kind: "thinking",
+    },
+    AntigravityEvent {
         cli_event: "PreToolUse",
         matcher: Some("*"),
         kind: "tool.before",
@@ -86,7 +91,7 @@ impl CliAdapter for AntigravityAdapter {
     }
 
     fn executable_names(&self) -> &'static [&'static str] {
-        &["agy"]
+        &["agy", "Antigravity", "antigravity", "agy-node"]
     }
 }
 
@@ -114,7 +119,7 @@ fn antigravity_hook_entry(adapter_id: &str, helper_path: &Path) -> Value {
         let handler = json!({
             "type": "command",
             "command": command,
-            "timeout": 1
+            "timeout": 5
         });
 
         let value = if let Some(matcher) = event.matcher {
@@ -174,6 +179,25 @@ fn handlers_have_azurerose_kind(handlers: &[Value], adapter_id: &str, kind: &str
 }
 
 fn is_antigravity_azurerose_command(command: &str, adapter_id: &str, kind: &str) -> bool {
+    if let Some(call_idx) = command.find("(call \"") {
+        let rest = &command[call_idx + "(call \"".len()..];
+        if let Some(end_quote) = rest.find('"') {
+            let helper_path = &rest[..end_quote];
+            let helper_file_name = Path::new(helper_path)
+                .file_name()
+                .and_then(|name| name.to_str());
+            if helper_file_name == Some(HELPER_NAME) {
+                let tail = &rest[end_quote + 1..];
+                let args = tail
+                    .split(')')
+                    .next()
+                    .unwrap_or("")
+                    .trim();
+                return args == format!("{adapter_id} {kind}");
+            }
+        }
+    }
+
     command.split(';').any(|segment| {
         segment
             .trim()

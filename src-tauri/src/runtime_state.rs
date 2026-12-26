@@ -273,7 +273,19 @@ fn is_review_tool(tool: Option<&str>) -> bool {
         Some(tool)
             if matches!(
                 tool.as_str(),
-                "read" | "grep" | "glob" | "ls" | "find" | "search" | "websearch"
+                "read"
+                    | "read_file"
+                    | "view_file"
+                    | "grep"
+                    | "grep_search"
+                    | "glob"
+                    | "ls"
+                    | "list_dir"
+                    | "find"
+                    | "find_by_name"
+                    | "search"
+                    | "websearch"
+                    | "search_web"
             )
     )
 }

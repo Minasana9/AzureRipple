@@ -3,6 +3,7 @@ pub mod app_state;
 pub mod commands;
 pub mod config_store;
 pub mod diagnostics;
+pub mod hook_cli;
 pub mod i18n;
 pub mod pet_context_menu;
 pub mod pet_import;
@@ -1077,8 +1078,27 @@ pub fn run_agent_auto_install_once(
     manager: &AgentManager,
 ) -> Result<agents::AutoInstallSummary, config_store::StoreError> {
     // Agent configs from a previous run still reference the helper script's
-    // path; if ~/.azurerose/hooks/ was wiped, put the script back so existing
-    // hooks keep firing even when the auto-install gate is already closed.
+    // path; if ~/.azurerose/hooks/ was wiped (or on Windows where the helper
+    // points at the current executable path), refresh it so existing hooks
+    // keep firing even after moving the executable.
+    #[cfg(windows)]
+    {
+        if manager.helper_path().exists() {
+            let _ = manager.ensure_helper();
+        }
+        // Automatically migrate any pre-existing POSIX-style Antigravity hook
+        // entry in ~/.gemini/config/hooks.json to native Windows cmd syntax.
+        if let Ok(info) = manager.inspect("antigravity") {
+            let cfg_path = std::path::PathBuf::from(&info.config_path);
+            if cfg_path.exists() {
+                if let Ok(raw) = std::fs::read_to_string(&cfg_path) {
+                    if raw.contains("azurerose-antigravity") && raw.contains("azurerose-hook.sh") {
+                        let _ = manager.install("antigravity");
+                    }
+                }
+            }
+        }
+    }
     if !manager.helper_path().exists() {
         if let Err(_error) = manager.ensure_helper() {
             #[cfg(debug_assertions)]

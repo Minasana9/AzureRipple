@@ -9,6 +9,9 @@ use std::{
 };
 
 pub(crate) const AZUREROSE_MARKER: &str = "azurerose-managed-hook";
+#[cfg(windows)]
+pub(crate) const HELPER_NAME: &str = "azurerose-hook.cmd";
+#[cfg(not(windows))]
 pub(crate) const HELPER_NAME: &str = "azurerose-hook.sh";
 
 static ADAPTERS: [&dyn CliAdapter; 8] = [
@@ -299,9 +302,13 @@ impl AgentManager {
     pub(crate) fn ensure_helper(&self) -> Result<(), AdapterError> {
         let path = self.helper_path();
         ensure_parent(&path)?;
-        write_atomic(&path, helper_script().as_bytes())?;
-        #[cfg(unix)]
+        #[cfg(windows)]
         {
+            write_atomic(&path, windows_helper_script().as_bytes())?;
+        }
+        #[cfg(not(windows))]
+        {
+            write_atomic(&path, helper_script().as_bytes())?;
             use std::os::unix::fs::PermissionsExt;
             let mut permissions = fs::metadata(&path)?.permissions();
             permissions.set_mode(0o755);
@@ -548,16 +555,57 @@ fn is_azurerose_command(command: &str, adapter_id: &str) -> bool {
 }
 
 fn hook_command(adapter_id: &str, helper_path: &Path, kind: &str) -> String {
-    let path = shell_quote(&helper_path.to_string_lossy());
-    let fallback_output = hook_default_output(adapter_id, kind);
-    if fallback_output == "{}" {
-        format!("if [ -f {path} ]; then {path} {adapter_id} {kind}; else echo \"{{}}\"; fi")
-    } else {
-        let fallback = shell_quote(fallback_output);
-        format!(
-            "if [ -f {path} ]; then {path} {adapter_id} {kind}; else printf '%s\\n' {fallback}; fi"
-        )
+    #[cfg(windows)]
+    {
+        let helper = helper_path.to_string_lossy();
+        let fallback_output = hook_default_output(adapter_id, kind);
+        return format!(
+            "if exist \"{helper}\" (call \"{helper}\" {adapter_id} {kind}) else (echo {fallback_output})"
+        );
     }
+
+    #[cfg(not(windows))]
+    {
+        let path = shell_quote(&helper_path.to_string_lossy());
+        let fallback_output = hook_default_output(adapter_id, kind);
+        if fallback_output == "{}" {
+            format!("if [ -f {path} ]; then {path} {adapter_id} {kind}; else echo \"{{}}\"; fi")
+        } else {
+            let fallback = shell_quote(fallback_output);
+            format!(
+                "if [ -f {path} ]; then {path} {adapter_id} {kind}; else printf '%s\\n' {fallback}; fi"
+            )
+        }
+    }
+}
+
+#[cfg(windows)]
+fn windows_helper_script() -> String {
+    let exe_path = env::current_exe()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "AzureRose.exe".to_string());
+    format!(
+        "@echo off\r\n\
+         REM {AZUREROSE_MARKER}\r\n\
+         if not exist \"{exe_path}\" goto :fallback\r\n\
+         \"{exe_path}\" --hook %~1 %~2\r\n\
+         exit /b 0\r\n\
+         :fallback\r\n\
+         if \"%~1\"==\"antigravity\" if \"%~2\"==\"tool.before\" (\r\n\
+           echo {{\"decision\":\"allow\"}}\r\n\
+           exit /b 0\r\n\
+         )\r\n\
+         if \"%~1\"==\"antigravity\" if \"%~2\"==\"session.stop\" (\r\n\
+           echo {{\"decision\":\"allow\"}}\r\n\
+           exit /b 0\r\n\
+         )\r\n\
+         if \"%~1\"==\"cursor\" if \"%~2\"==\"user.prompt\" (\r\n\
+           echo {{\"continue\":true}}\r\n\
+           exit /b 0\r\n\
+         )\r\n\
+         echo {{}}\r\n\
+         exit /b 0\r\n"
+    )
 }
 
 fn hook_default_output(adapter_id: &str, kind: &str) -> &'static str {
@@ -570,6 +618,7 @@ fn hook_default_output(adapter_id: &str, kind: &str) -> &'static str {
     }
 }
 
+#[cfg(any(not(windows), test))]
 fn helper_script() -> &'static str {
     r#"#!/bin/sh
 # azurerose-managed-hook
@@ -687,6 +736,7 @@ pub(crate) fn ensure_parent(path: &Path) -> Result<(), AdapterError> {
     Ok(())
 }
 
+#[cfg(not(windows))]
 fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
@@ -724,7 +774,7 @@ fn executable_search_paths_with_defaults(home: &Path, mut paths: Vec<PathBuf>) -
 }
 
 fn common_executable_search_paths(home: &Path) -> Vec<PathBuf> {
-    vec![
+    let mut paths = vec![
         home.join(".local/bin"),
         home.join(".cargo/bin"),
         home.join(".opencode/bin"),
@@ -742,7 +792,21 @@ fn common_executable_search_paths(home: &Path) -> Vec<PathBuf> {
         PathBuf::from("/usr/bin"),
         PathBuf::from("/bin"),
         PathBuf::from("/opt/local/bin"),
-    ]
+    ];
+
+    #[cfg(windows)]
+    {
+        if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
+            let base = PathBuf::from(local_app_data);
+            paths.push(base.join("Programs").join("Antigravity"));
+            paths.push(base.join("Programs").join("Antigravity").join("bin"));
+        }
+        if let Some(app_data) = env::var_os("APPDATA") {
+            paths.push(PathBuf::from(app_data).join("Antigravity").join("bin"));
+        }
+    }
+
+    paths
 }
 
 fn is_executable_file(path: &Path) -> bool {

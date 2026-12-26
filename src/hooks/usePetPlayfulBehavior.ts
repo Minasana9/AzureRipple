@@ -5,7 +5,6 @@ import type { ComposedView, EmotionOverlayId } from "../lib/petAnimation";
 import {
   CLICK_INTERACTION_PRESETS,
   MANUAL_PREVIEW_DURATION_MS,
-  PET_ACTION_PREVIEW_ITEMS,
   RANDOM_IDLE_CONFIG,
 } from "../lib/petPlayfulConfig";
 
@@ -27,7 +26,7 @@ export type UsePetPlayfulBehaviorResult = {
   override: PlayfulOverride | null;
   bubbleText: string | null;
   triggerClickPreset: (mode?: "single" | "double") => void;
-  previewAction: (stateId: PetStateId | "auto", isZh: boolean) => void;
+  previewAction: (stateId: PetStateId | "auto") => void;
   clearBubble: () => void;
 };
 
@@ -198,32 +197,27 @@ export function usePetPlayfulBehavior(
   );
 
   const previewAction = useCallback(
-    (stateId: PetStateId | "auto", isZh: boolean) => {
+    (stateId: PetStateId | "auto") => {
       clearIdleScheduleTimer();
       clearActiveTimer();
+      setBubbleText(null);
 
       if (stateId === "auto") {
         setOverride(null);
-        setBubbleText(null);
         return;
       }
 
-      const item = PET_ACTION_PREVIEW_ITEMS.find((entry) => entry.id === stateId);
       setOverride({
         bodySpriteRow: stateId,
         emotionOverlay: null,
         source: "manual-preview",
       });
-      setBubbleText(
-        item ? (isZh ? item.labelZh : item.labelEn) : stateId,
-      );
 
       activeTimerRef.current = window.setTimeout(() => {
         activeTimerRef.current = null;
         setOverride((current) =>
           current?.source === "manual-preview" ? null : current,
         );
-        setBubbleText(null);
       }, MANUAL_PREVIEW_DURATION_MS);
     },
     [clearActiveTimer, clearIdleScheduleTimer],

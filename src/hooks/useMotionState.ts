@@ -10,7 +10,8 @@ import {
 
 const DRAG_LAND_THRESHOLD_PX = 200;
 const WIN_DRAG_START_THRESHOLD_PX = 4;
-const WIN_DRAG_SETTLE_MS = 180;
+const WIN_DRAG_SETTLE_MS = 320;
+const WIN_NATIVE_MOVE_THRESHOLD_PX = 2;
 
 export type MotionHandlers = {
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -142,22 +143,25 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
 
     const handleWinPointerMove = (event: PointerEvent) => {
       const pending = winPendingDragRef.current;
-      if (!pending || pending.active) return;
+      if (!pending) return;
       if ((event.buttons & 1) === 0) {
-        winPendingDragRef.current = null;
+        if (pending.active) {
+          finishDrag();
+        } else {
+          winPendingDragRef.current = null;
+        }
         return;
       }
+      if (pending.active) return;
       const dx = event.screenX - pending.startX;
       const dy = event.screenY - pending.startY;
       if (Math.hypot(dx, dy) >= WIN_DRAG_START_THRESHOLD_PX) {
         pending.active = true;
         setMotionState({
           kind: "dragging",
-          direction: Math.abs(dx) >= 2 ? (dx > 0 ? "right" : "left") : "still",
+          direction: dx >= 0 ? "right" : "left",
         });
         void getCurrentWebviewWindow().startDragging().finally(() => {
-          // On Windows, startDragging resolves once the modal move loop exits
-          // (or immediately depending on WebView2). Schedule a short settle check.
           clearWinSettleTimer();
           winSettleTimerRef.current = window.setTimeout(() => {
             if (winPendingDragRef.current?.active) {
@@ -210,7 +214,10 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
         }
         if (previousX === null) return;
         const delta = currentX - previousX;
-        if (Math.abs(delta) < nativeMoveJitterThreshold) return;
+        const threshold = isWindows
+          ? WIN_NATIVE_MOVE_THRESHOLD_PX
+          : nativeMoveJitterThreshold;
+        if (Math.abs(delta) < threshold) return;
         dragDistanceRef.current += Math.abs(delta);
         setMotionState({ kind: "dragging", direction: delta > 0 ? "right" : "left" });
       })
