@@ -24,6 +24,8 @@ export type PetContextMenuAction =
   | "toggleMessages"
   | "openSettings"
   | "hidePet"
+  | "toggleFileShelf"
+  | `switch-pet:${string}`
   | `preview:${PetStateId | "auto"}`;
 
 const NATIVE_MENU_VERTICAL_GAP_PX = 4;
@@ -36,6 +38,8 @@ type UsePetContextMenuOptions = {
   onToggleMessages: () => void | Promise<void>;
   onOpenSettings: () => void | Promise<void>;
   onHidePet: () => void | Promise<void>;
+  onToggleFileShelf?: () => void | Promise<void>;
+  onSwitchPet?: (petId: string) => void | Promise<void>;
   onPreviewAction?: (stateId: PetStateId | "auto") => void | Promise<void>;
   onPopupFailed: () => void;
 };
@@ -102,6 +106,14 @@ export function usePetContextMenu(options: UsePetContextMenuOptions) {
           await current.onOpenSettings();
         } else if (event.payload === "hidePet") {
           await current.onHidePet();
+        } else if (event.payload === "toggleFileShelf") {
+          await current.onToggleFileShelf?.();
+        } else if (
+          typeof event.payload === "string" &&
+          event.payload.startsWith("switch-pet:")
+        ) {
+          const petId = event.payload.slice("switch-pet:".length);
+          await current.onSwitchPet?.(petId);
         } else if (
           typeof event.payload === "string" &&
           event.payload.startsWith("preview:")

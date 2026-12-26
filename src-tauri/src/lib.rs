@@ -4,6 +4,7 @@ pub mod autostart;
 pub mod commands;
 pub mod config_store;
 pub mod diagnostics;
+pub mod file_shelf;
 pub mod fullscreen_guard;
 pub mod hook_cli;
 pub mod i18n;
@@ -837,9 +838,25 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
         return Ok(());
     }
 
+    if let Some(pet_id) = action.strip_prefix("switch-pet:") {
+        let _ = app.emit_to(
+            EventTarget::webview_window("pet"),
+            pet_context_menu::PET_CONTEXT_MENU_ACTION_EVENT,
+            pet_context_menu::PetContextMenuAction::SwitchPet(pet_id.to_string()),
+        );
+        return Ok(());
+    }
+
     match action.as_str() {
         "open-settings" => {
             let _ = show_settings_window(&app);
+        }
+        "toggle-file-shelf" => {
+            let _ = app.emit_to(
+                EventTarget::webview_window("pet"),
+                pet_context_menu::PET_CONTEXT_MENU_ACTION_EVENT,
+                pet_context_menu::PetContextMenuAction::ToggleFileShelf,
+            );
         }
         "toggle-visibility" => {
             let _ = handle_toggle_visibility(&app);
@@ -1358,8 +1375,14 @@ pub fn run() {
             uninstall_agent_adapter,
             repair_agent_adapter,
             pet_context_menu::open_pet_context_menu,
+            file_shelf::inspect_dropped_files,
+            file_shelf::reveal_file_in_folder,
+            file_shelf::copy_text_to_clipboard,
+            file_shelf::start_file_drag_out,
             commands::reset_pet_window_position,
-            commands::run_pet_startup_window_animation
+            commands::run_pet_startup_window_animation,
+            commands::run_pet_exit_window_animation,
+            commands::run_pet_enter_window_animation
         ])
         .build(tauri::generate_context!())
         .expect("failed to build AzureRose")

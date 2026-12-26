@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { X } from "lucide-react";
+import { Package, X } from "lucide-react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -10,12 +10,14 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ErrorView, LoadingView } from "./components/AppShell";
+import { PetFileShelfPopover } from "./components/PetFileShelfPopover";
 import { PetSprite } from "./components/PetSprite";
 import { Toaster } from "./components/ui/sonner";
 import { useLayeredPetState } from "./hooks/useLayeredPetState";
 import { usePetStartupAnimation } from "./hooks/usePetStartupAnimation";
 import {
   useAgentMessages,
+  useAppState,
   useLoadState,
   useLocale,
   useAgentMessageVisible,
@@ -33,10 +35,12 @@ import {
   setPetVisible as setPetVisibleCommand,
 } from "./lib/appCommands";
 import { usePetContextMenu } from "./hooks/usePetContextMenu";
+import { usePetFileShelf } from "./hooks/usePetFileShelf";
 import {
   applyPlayfulOverride,
   usePetPlayfulBehavior,
 } from "./hooks/usePetPlayfulBehavior";
+import { usePetRelaySwitch } from "./hooks/usePetRelaySwitch";
 import { agentSoundKeyForPetState, usePetSounds } from "./hooks/usePetSounds";
 import { createTranslator } from "./lib/i18n";
 import { PET_ACTION_PREVIEW_ITEMS } from "./lib/petPlayfulConfig";
@@ -69,8 +73,10 @@ const runContextMenuCommand = async (
 
 export function PetWindow() {
   const loadState = useLoadState();
+  const appState = useAppState();
   const agentMessages = useAgentMessages();
   const selectedPet = useSelectedPet();
+  const installedPets = appState?.pets ?? [];
   const selectedSoundPack = useSelectedSoundPack();
   const petState = usePetState();
   const agentMessageVisible = useAgentMessageVisible();
@@ -109,23 +115,96 @@ export function PetWindow() {
     onInteractionSound: playInteractionSound,
     onAgentSound: playAgentSound,
   });
+  const [fullscreenHidden, setFullscreenHidden] = useState(false);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    void listen<boolean>("azurerose-fullscreen-peek", (event) => {
+      setFullscreenHidden(Boolean(event.payload));
+    }).then((cleanup) => {
+      if (disposed) cleanup();
+      else unlisten = cleanup;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
   const isZhLocale = locale?.toLowerCase().startsWith("zh") ?? true;
   const agentActive = layers.agent.kind !== "none";
+  const fileShelf = usePetFileShelf({
+    isZh: isZhLocale,
+    onCatchSound: () => playInteractionSound("click"),
+  });
+  const relay = usePetRelaySwitch({
+    autoRotateEnabled: Boolean(petInteractions.autoRotatePets),
+    pets: installedPets,
+    currentPetId: selectedPet?.id ?? null,
+    canAutoRotate:
+      !agentActive &&
+      !composed.dragging &&
+      !fullscreenHidden &&
+      !fileShelf.shelfOpen &&
+      startup.composedOverride === null &&
+      fileShelf.phase !== "drag_over" &&
+      fileShelf.phase !== "catch",
+    onInteractionSound: playInteractionSound,
+    onAgentSound: playAgentSound,
+  });
+  const hideAllMessages = startup.hideMessages || relay.hideMessages;
   const playful = usePetPlayfulBehavior({
     hasPet: selectedPet !== null,
-    agentActive,
+    agentActive:
+      agentActive ||
+      relay.isRelaying ||
+      fileShelf.phase === "drag_over" ||
+      fileShelf.phase === "catch",
     dragging: composed.dragging,
     inputIdle: layers.input.kind === "idle",
-    startupActive: startup.composedOverride !== null,
+    startupActive: startup.composedOverride !== null || relay.isRelaying,
   });
-  const displayedAgentMessages = startup.hideMessages ? [] : agentMessages;
-  const displayedPlayfulBubble =
-    !startup.hideMessages && displayedAgentMessages.length === 0
-      ? playful.bubbleText
-      : null;
-  const displayedComposed =
+  const displayedAgentMessages = hideAllMessages ? [] : agentMessages;
+  const displayedPlayfulBubble = !hideAllMessages
+    ? fileShelf.catchBubble ??
+      (displayedAgentMessages.length === 0 ? playful.bubbleText : null)
+    : null;
+  const baseComposed =
     startup.composedOverride ??
+    relay.composedOverride ??
     applyPlayfulOverride(composed, agentActive, playful.override);
+
+  const activeCustomAnimation =
+    !composed.dragging &&
+    !startup.composedOverride &&
+    !relay.composedOverride &&
+    !agentActive
+      ? fileShelf.phase === "catch"
+        ? selectedPet?.customActions?.catch ?? null
+        : fileShelf.phase === "holding" &&
+            layers.input.kind === "idle" &&
+            playful.override === null
+          ? selectedPet?.customActions?.holding ?? null
+          : null
+      : null;
+
+  const displayedComposed =
+    !composed.dragging && !startup.composedOverride && !relay.composedOverride
+      ? fileShelf.phase === "drag_over"
+        ? {
+            bodySpriteRow: "waving" as const,
+            emotionOverlay: "sparkle" as const,
+            dragging: false,
+          }
+        : fileShelf.phase === "catch"
+          ? {
+              bodySpriteRow: "jumping" as const,
+              emotionOverlay: "sparkle" as const,
+              dragging: false,
+            }
+          : baseComposed
+      : baseComposed;
 
   const stackRef = useRef<HTMLDivElement | null>(null);
   const sliderDraggingRef = useRef(false);
@@ -152,22 +231,6 @@ export function PetWindow() {
     startScale: number;
     startSize: PetWindowSize;
   } | null>(null);
-  const [fullscreenHidden, setFullscreenHidden] = useState(false);
-
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    let disposed = false;
-    void listen<boolean>("azurerose-fullscreen-peek", (event) => {
-      setFullscreenHidden(Boolean(event.payload));
-    }).then((cleanup) => {
-      if (disposed) cleanup();
-      else unlisten = cleanup;
-    });
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, []);
 
   const { openMenu: openPetContextMenu } = usePetContextMenu({
     labels: {
@@ -192,14 +255,27 @@ export function PetWindow() {
     onHidePet: () => {
       void runContextMenuCommand(setPetVisibleCommand(false));
     },
+    onToggleFileShelf: () => {
+      fileShelf.toggleShelf();
+    },
+    onSwitchPet: (petId) => {
+      const target = installedPets.find((pet) => pet.id === petId);
+      if (target) {
+        void relay.switchPetWithRelay(target);
+      }
+    },
     onPreviewAction: (stateId) => {
       playful.previewAction(stateId);
     },
     onPopupFailed: notifyFailed,
   });
   const configuredPetScale = petWindowScaleFromSize(petWindowSize);
+  const hasOverlayAbovePet =
+    displayedAgentMessages.length > 0 ||
+    Boolean(displayedPlayfulBubble) ||
+    fileShelf.shelfOpen;
   const fitPetScale =
-    selectedPet && displayedAgentMessages.length === 0 && !displayedPlayfulBubble
+    selectedPet && !hasOverlayAbovePet
       ? Math.max(
           0.01,
           Math.min(
@@ -292,7 +368,7 @@ export function PetWindow() {
   ]);
 
   useEffect(() => {
-    if (startup.hideMessages) {
+    if (hideAllMessages) {
       return;
     }
 
@@ -330,7 +406,9 @@ export function PetWindow() {
     petScale,
     displayedAgentMessages.length,
     displayedPlayfulBubble,
-    startup.hideMessages,
+    fileShelf.shelfOpen,
+    fileShelf.items.length,
+    hideAllMessages,
     viewportSize.height,
     viewportSize.width,
   ]);
@@ -448,6 +526,10 @@ export function PetWindow() {
     ...baseInputHandlers,
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       baseInputHandlers.onClick(event);
+      if (event.detail === 1 && fileShelf.items.length > 0) {
+        fileShelf.toggleShelf();
+        return;
+      }
       playful.triggerClickPreset(event.detail >= 2 ? "double" : "single");
     },
     onDoubleClick: (event: ReactMouseEvent<HTMLElement>) => {
@@ -455,6 +537,11 @@ export function PetWindow() {
       playful.triggerClickPreset("double");
     },
   };
+
+  const showParcelBadge =
+    selectedPet !== null &&
+    fileShelf.items.length > 0 &&
+    !selectedPet.customActions?.holding;
 
   return (
     <>
@@ -465,9 +552,7 @@ export function PetWindow() {
       >
         <div
           className="pet-window-stack"
-          data-fit-pet={
-            displayedAgentMessages.length === 0 && !displayedPlayfulBubble
-          }
+          data-fit-pet={!hasOverlayAbovePet}
           data-fullscreen-hidden={fullscreenHidden ? "true" : undefined}
           ref={stackRef}
           style={
@@ -480,13 +565,20 @@ export function PetWindow() {
               : undefined
           }
         >
-          {displayedAgentMessages.length > 0 ? (
-            <AgentMessages
-              dismissLabel={t("dismiss")}
-              messages={displayedAgentMessages}
-              onDismiss={dismissAgentMessage}
+          {fileShelf.shelfOpen ? (
+            <PetFileShelfPopover
+              copiedPath={fileShelf.copiedPath}
+              isZh={isZhLocale}
+              items={fileShelf.items}
+              onClearAll={fileShelf.clearAll}
+              onClose={fileShelf.closeShelf}
+              onCopyPath={(path) => void fileShelf.copyPath(path)}
+              onRemove={fileShelf.removeItem}
+              onRevealInFolder={(path) => void fileShelf.revealInFolder(path)}
+              onStartDragOut={(path) => void fileShelf.startDragOut(path)}
             />
-          ) : displayedPlayfulBubble ? (
+          ) : null}
+          {!fileShelf.shelfOpen && displayedPlayfulBubble ? (
             <div
               className="pet-agent-messages pet-playful-bubble"
               onClick={playful.clearBubble}
@@ -495,14 +587,44 @@ export function PetWindow() {
                 <span className="pet-agent-text">{displayedPlayfulBubble}</span>
               </div>
             </div>
+          ) : !fileShelf.shelfOpen && displayedAgentMessages.length > 0 ? (
+            <AgentMessages
+              dismissLabel={t("dismiss")}
+              messages={displayedAgentMessages}
+              onDismiss={dismissAgentMessage}
+            />
           ) : null}
           {selectedPet ? (
-            <PetSprite
-              pet={selectedPet}
-              composed={displayedComposed}
-              scale={petScale}
-              inputHandlers={inputHandlers}
-            />
+            <div className="pet-sprite-stage">
+              <PetSprite
+                pet={selectedPet}
+                composed={displayedComposed}
+                scale={petScale}
+                customAnimation={activeCustomAnimation}
+                catchState={fileShelf.phase}
+                inputHandlers={inputHandlers}
+              />
+              {showParcelBadge ? (
+                <button
+                  aria-label={isZhLocale ? "打开文件暂存区" : "Open file shelf"}
+                  className="pet-shelf-badge"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    fileShelf.toggleShelf();
+                  }}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  title={
+                    isZhLocale
+                      ? `暂存了 ${fileShelf.items.length} 个文件（点击展开）`
+                      : `${fileShelf.items.length} stashed file(s) (click to open)`
+                  }
+                  type="button"
+                >
+                  <Package aria-hidden="true" />
+                  <span>{fileShelf.items.length}</span>
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </main>

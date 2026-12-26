@@ -64,6 +64,8 @@ pub struct PetInteractionPrefs {
     pub enable_startup_animation: bool,
     #[serde(default = "default_auto_hide_fullscreen")]
     pub auto_hide_fullscreen: bool,
+    #[serde(default)]
+    pub auto_rotate_pets: bool,
 }
 
 impl Default for PetInteractionPrefs {
@@ -73,6 +75,7 @@ impl Default for PetInteractionPrefs {
             cooldown_style: CooldownStyle::Normal,
             enable_startup_animation: true,
             auto_hide_fullscreen: true,
+            auto_rotate_pets: false,
         }
     }
 }

@@ -188,6 +188,98 @@ pub fn animate_pet_window_from_offscreen_right(
     )
 }
 
+pub fn animate_pet_window_to_offscreen_right(
+    window: &WebviewWindow,
+    duration_ms: u64,
+) -> tauri::Result<(bool, Option<(i32, i32)>)> {
+    let Some(monitor) = pick_monitor_for_placement(window)? else {
+        return Ok((false, None));
+    };
+    let origin = window.outer_position()?;
+    let mon_pos = *monitor.position();
+    let mon_size = *monitor.size();
+    let target = PhysicalPosition {
+        x: mon_pos.x + mon_size.width as i32 + 12,
+        y: origin.y,
+    };
+
+    let started_at = Instant::now();
+    let app_handle = window.app_handle().clone();
+    let window_for_keep = window.clone();
+    let completed = animate_pet_window_positions_while_visible(
+        PetWindowAnimation {
+            start: origin,
+            target,
+            duration_ms,
+        },
+        || window.is_visible(),
+        |position| window.set_position(position),
+        move || {
+            let window_inner = window_for_keep.clone();
+            app_handle.run_on_main_thread(move || {
+                let _ = keep_pet_window_on_top(&window_inner);
+            })
+        },
+        thread::sleep,
+        || started_at.elapsed().as_millis() as u64,
+    )?;
+
+    Ok((completed, Some((origin.x, origin.y))))
+}
+
+pub fn animate_pet_window_from_offscreen_right_to(
+    window: &WebviewWindow,
+    duration_ms: u64,
+    target_pos: Option<(i32, i32)>,
+) -> tauri::Result<bool> {
+    let Some(monitor) = pick_monitor_for_placement(window)? else {
+        return Ok(true);
+    };
+    let window_size = window.outer_size()?;
+    let mon_pos = *monitor.position();
+    let mon_size = *monitor.size();
+    let margin = (BOTTOM_RIGHT_MARGIN_LOGICAL_PX * monitor.scale_factor()).round() as i32;
+    let default_target = bottom_right_position(mon_pos, mon_size, window_size, margin);
+    let target = match target_pos {
+        Some((x, y)) => PhysicalPosition {
+            x: x.clamp(
+                mon_pos.x,
+                (mon_pos.x + mon_size.width as i32 - window_size.width as i32).max(mon_pos.x),
+            ),
+            y: y.clamp(
+                mon_pos.y,
+                (mon_pos.y + mon_size.height as i32 - window_size.height as i32).max(mon_pos.y),
+            ),
+        },
+        None => default_target,
+    };
+    let start = PhysicalPosition {
+        x: (mon_pos.x + mon_size.width as i32 - window_size.width as i32 / 2).max(mon_pos.x),
+        y: target.y,
+    };
+
+    let started_at = Instant::now();
+    let app_handle = window.app_handle().clone();
+    let window_for_keep = window.clone();
+    animate_pet_window_positions_while_visible(
+        PetWindowAnimation {
+            start,
+            target,
+            duration_ms,
+        },
+        || window.is_visible(),
+        |position| window.set_position(position),
+        move || {
+            let window_inner = window_for_keep.clone();
+            app_handle.run_on_main_thread(move || {
+                let _ = keep_pet_window_on_top(&window_inner);
+            })
+        },
+        thread::sleep,
+        || started_at.elapsed().as_millis() as u64,
+    )
+}
+
 pub fn keep_pet_window_on_top(window: &WebviewWindow) -> tauri::Result<()> {
     let policy = pet_window_z_order_policy();
     apply_tauri_pet_window_z_order_policy(window)?;

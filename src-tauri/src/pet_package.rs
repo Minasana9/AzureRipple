@@ -73,6 +73,8 @@ pub struct PetManifest {
     pub sprite_version_number: Option<u32>,
     #[serde(default)]
     pub built_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<PetCustomActions>,
     #[serde(default)]
     pub azurerose: Option<AzureRoseMetadata>,
     #[serde(flatten)]
@@ -89,6 +91,52 @@ impl PetManifest {
             }
         })
     }
+
+    fn resolved_custom_actions(&self, grid_rows: u32) -> Option<PetCustomActions> {
+        let top = self.actions.as_ref();
+        let nested = self.azurerose.as_ref().and_then(|meta| meta.actions.as_ref());
+        let catch = top
+            .and_then(|a| a.catch.clone())
+            .or_else(|| nested.and_then(|a| a.catch.clone()))
+            .filter(|anim| anim.row < grid_rows && anim.frames > 0);
+        let holding = top
+            .and_then(|a| a.holding.clone())
+            .or_else(|| nested.and_then(|a| a.holding.clone()))
+            .filter(|anim| anim.row < grid_rows && anim.frames > 0);
+
+        if catch.is_none() && holding.is_none() {
+            None
+        } else {
+            Some(PetCustomActions { catch, holding })
+        }
+    }
+}
+
+fn default_custom_action_frames() -> u32 {
+    6
+}
+
+fn default_custom_action_duration_ms() -> u32 {
+    900
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomActionAnimation {
+    pub row: u32,
+    #[serde(default = "default_custom_action_frames")]
+    pub frames: u32,
+    #[serde(default = "default_custom_action_duration_ms")]
+    pub duration_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PetCustomActions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catch: Option<CustomActionAnimation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holding: Option<CustomActionAnimation>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,6 +144,8 @@ impl PetManifest {
 pub struct AzureRoseMetadata {
     #[serde(default)]
     pub sound: Option<PetSounds>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<PetCustomActions>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, serde_json::Value>,
 }
@@ -156,6 +206,8 @@ pub struct PetSummary {
     pub sprite_path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sounds: Option<PetSounds>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_actions: Option<PetCustomActions>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -168,6 +220,7 @@ pub struct PetPackage {
 impl PetPackage {
     pub fn summary(self, namespace: PetNamespace, storage_id: &str) -> PetSummary {
         let grid_rows = self.manifest.resolved_grid_rows();
+        let custom_actions = self.manifest.resolved_custom_actions(grid_rows);
         let slug = if self.manifest.slug.is_empty() {
             storage_id.to_string()
         } else {
@@ -186,6 +239,7 @@ impl PetPackage {
             built_in: matches!(namespace, PetNamespace::System),
             sprite_path: self.sprite_path.to_string_lossy().into_owned(),
             sounds: self.sounds,
+            custom_actions,
         }
     }
 

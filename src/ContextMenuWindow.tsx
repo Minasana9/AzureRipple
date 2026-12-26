@@ -9,6 +9,7 @@ import {
   LogOut,
   MessageSquare,
   MessageSquareOff,
+  Package,
   PawPrint,
   Plug,
   RotateCcw,
@@ -20,12 +21,19 @@ import { useEffect, useState } from "react";
 import azureroseLogoUrl from "./assets/logo.png";
 import type { PetStateId } from "./lib/appTypes";
 
+export interface ContextMenuPetOption {
+  id: string;
+  displayName: string;
+}
+
 export interface ContextMenuOpenPayload {
   mode: "tray" | "pet";
   locale: "zh-CN" | "en-US";
   petVisible: boolean;
   messagesVisible: boolean;
   version: string;
+  currentPetId?: string;
+  pets?: ContextMenuPetOption[];
 }
 
 const COMPACT_ACTION_ITEMS: readonly {
@@ -254,7 +262,45 @@ export function ContextMenuWindow() {
                 <Settings2 aria-hidden="true" />
                 <span>{isZh ? "打开设置" : "Open Settings"}</span>
               </button>
+
+              <button
+                className="custom-menu-item"
+                onClick={() => runAction("toggle-file-shelf")}
+                role="menuitem"
+                type="button"
+              >
+                <Package aria-hidden="true" />
+                <span>{isZh ? "文件暂存区" : "File Shelf"}</span>
+              </button>
             </div>
+
+            {payload.pets && payload.pets.length > 0 ? (
+              <>
+                <div className="custom-menu-divider" />
+                <div className="custom-menu-section-header">
+                  <PawPrint aria-hidden="true" />
+                  <span>{isZh ? "切换宠物" : "Switch Pet"}</span>
+                </div>
+                <div className="custom-menu-pet-grid">
+                  {payload.pets.map((pet) => {
+                    const active = pet.id === payload.currentPetId;
+                    return (
+                      <button
+                        className="custom-menu-pet-chip"
+                        data-active={active ? "true" : undefined}
+                        key={pet.id}
+                        onClick={() => runAction(`switch-pet:${pet.id}`)}
+                        role="menuitem"
+                        title={pet.displayName}
+                        type="button"
+                      >
+                        {pet.displayName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : null}
 
             <div className="custom-menu-divider" />
 

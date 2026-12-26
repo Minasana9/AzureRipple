@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./src/assets/logo.png" alt="AzureRose Logo" width="112" />
   <h1>AzureRose</h1>
-  <p><strong>A Sky Blue + Sakura Pink local-first AI Agent desktop companion (V1.1.1)</strong></p>
+  <p><strong>A Sky Blue + Sakura Pink local-first AI Agent desktop companion (V1.3.1)</strong></p>
   <p>Built with Tauri 2, Rust, and React. Lightweight, local-first, no cloud. Import custom or Codex-compatible pet packages, react in real time to 8 AI Agent CLIs, and enjoy full 9-row animations even without an Agent connected.</p>
 </div>
 

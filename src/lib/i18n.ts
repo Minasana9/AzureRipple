@@ -75,6 +75,9 @@ const messages = {
     autoHideFullscreen: "Fullscreen hide-and-seek",
     autoHideFullscreenDescription:
       "Auto-hide during fullscreen games (including borderless), videos, or presentations.",
+    autoRotatePets: "Auto-rotate pets",
+    autoRotatePetsDescription:
+      "Every 10 minutes, send the current pet running out and bring in another random pet.",
     interactionCooldown: "Interaction cooldown",
     interactionCooldownShort: "Short",
     interactionCooldownNormal: "Normal",
@@ -176,6 +179,9 @@ const messages = {
     autoHideFullscreen: "全屏自动躲猫猫",
     autoHideFullscreenDescription:
       "全屏游戏（含无边框全屏）、看剧或演示时自动躲起，切回桌面再冒头",
+    autoRotatePets: "定时随机切换宠物",
+    autoRotatePetsDescription:
+      "每隔 10 分钟让当前桌宠跑出屏幕，再随机换另一只桌宠跑进来",
     interactionCooldown: "互动冷却",
     interactionCooldownShort: "短",
     interactionCooldownNormal: "标准",

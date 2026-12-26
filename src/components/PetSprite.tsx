@@ -1,17 +1,24 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 
-import type { PetStateId, PetSummary } from "../lib/appTypes";
+import type {
+  CustomActionAnimation,
+  PetStateId,
+  PetSummary,
+} from "../lib/appTypes";
 import type { ComposedView } from "../lib/petAnimation";
 import { petStates } from "../lib/petStates";
 import type { InteractionHandlers } from "../hooks/useInteractionState";
 import type { MotionHandlers } from "../hooks/useMotionState";
+import type { FileShelfPhase } from "../hooks/usePetFileShelf";
 
 export type PetSpriteProps = {
   pet: PetSummary;
   composed: ComposedView;
   scale?: number;
   animated?: boolean;
+  customAnimation?: CustomActionAnimation | null;
+  catchState?: FileShelfPhase;
   inputHandlers?: InteractionHandlers;
   motionHandlers?: MotionHandlers;
 };
@@ -21,11 +28,21 @@ export function PetSprite({
   composed,
   scale = 1,
   animated = true,
+  customAnimation = null,
+  catchState = "none",
   inputHandlers,
   motionHandlers,
 }: PetSpriteProps) {
-  const animation =
+  const baseAnimation =
     petStates.find((item) => item.id === composed.bodySpriteRow) ?? petStates[0];
+  const animation = customAnimation
+    ? {
+        id: baseAnimation.id,
+        row: customAnimation.row,
+        frames: customAnimation.frames,
+        durationMs: customAnimation.durationMs,
+      }
+    : baseAnimation;
 
   const handlePointerEnter = inputHandlers?.onPointerEnter;
   const handlePointerMove = inputHandlers?.onPointerMove;
@@ -46,6 +63,7 @@ export function PetSprite({
     // frame edges without being clipped by that overflow:hidden.
     <div
       className="pet-sprite-wrap"
+      data-catch-state={catchState !== "none" ? catchState : undefined}
       style={
         {
           "--pet-scale": scale,

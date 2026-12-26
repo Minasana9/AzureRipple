@@ -3081,3 +3081,369 @@ select {
 .custom-menu-action-chip:active {
   transform: scale(0.96);
 }
+
+.custom-menu-pet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 2px 2px 3px;
+  max-height: 82px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.3) transparent;
+}
+
+.custom-menu-pet-chip {
+  height: 25px;
+  padding: 0 5px;
+  border: 1px solid hsl(var(--border) / 0.72);
+  border-radius: 9px;
+  background: hsl(0 0% 100% / 0.78);
+  color: hsl(var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 100ms ease;
+}
+
+.custom-menu-pet-chip:hover {
+  border-color: hsl(var(--accent) / 0.85);
+  background: linear-gradient(135deg, hsl(var(--primary) / 0.16), hsl(var(--accent) / 0.22));
+  color: hsl(var(--primary-deep));
+}
+
+.custom-menu-pet-chip[data-active="true"] {
+  border-color: hsl(var(--primary) / 0.9);
+  background: linear-gradient(135deg, hsl(var(--primary) / 0.26), hsl(var(--accent) / 0.26));
+  color: hsl(var(--primary-deep));
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+ * Pet File Shelf: drag-over aura, catch squash-bounce, parcel badge & popover
+ * ------------------------------------------------------------------------ */
+.pet-sprite-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pet-sprite-wrap[data-catch-state="drag_over"] {
+  transform: scale(1.09);
+  filter: drop-shadow(0 0 12px hsl(var(--primary) / 0.65))
+    drop-shadow(0 0 6px hsl(var(--accent) / 0.55));
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease;
+}
+
+.pet-sprite-wrap[data-catch-state="catch"] {
+  transform-origin: center bottom;
+  animation: pet-catch-bounce 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes pet-catch-bounce {
+  0% {
+    transform: scale(1.06, 1.04);
+  }
+  26% {
+    transform: translateY(7px) scale(1.16, 0.8);
+  }
+  58% {
+    transform: translateY(-9px) scale(0.93, 1.12);
+  }
+  80% {
+    transform: translateY(2px) scale(1.03, 0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.pet-shelf-badge {
+  position: absolute;
+  right: -6px;
+  bottom: 4px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px 0 6px;
+  border: 1px solid hsl(var(--accent) / 0.85);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    hsl(200 92% 96% / 0.96),
+    hsl(338 92% 94% / 0.96)
+  );
+  color: hsl(var(--primary-deep));
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow:
+    0 4px 12px hsl(215 38% 18% / 0.16),
+    0 0 0 1px hsl(0 0% 100% / 0.8) inset;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.pet-shelf-badge svg {
+  width: 12px;
+  height: 12px;
+  color: hsl(var(--accent-deep));
+}
+
+.pet-shelf-badge:hover {
+  transform: translateY(-1px) scale(1.06);
+  box-shadow:
+    0 6px 14px hsl(var(--accent) / 0.32),
+    0 0 0 1px hsl(0 0% 100% / 0.9) inset;
+}
+
+.pet-shelf-popover {
+  width: 236px;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid hsl(var(--primary) / 0.42);
+  background:
+    radial-gradient(circle at 8% 6%, hsl(199 79% 68% / 0.22), transparent 48%),
+    radial-gradient(circle at 92% 94%, hsl(336 87% 82% / 0.28), transparent 50%),
+    linear-gradient(145deg, hsl(200 92% 98.6% / 0.96), hsl(338 90% 97.6% / 0.96));
+  box-shadow:
+    0 10px 24px hsl(215 38% 18% / 0.16),
+    0 2px 8px hsl(var(--primary) / 0.14),
+    inset 0 1px 0 hsl(0 0% 100% / 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pet-shelf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid hsl(var(--border) / 0.58);
+}
+
+.pet-shelf-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pet-shelf-title-icon {
+  width: 13px;
+  height: 13px;
+  color: hsl(var(--accent-deep));
+  flex: 0 0 auto;
+}
+
+.pet-shelf-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+}
+
+.pet-shelf-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: hsl(var(--secondary) / 0.85);
+  color: hsl(var(--accent-deep));
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pet-shelf-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pet-shelf-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid hsl(var(--border-pink) / 0.85);
+  border-radius: 999px;
+  background: hsl(0 0% 100% / 0.78);
+  color: hsl(346 56% 44%);
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.pet-shelf-header-btn svg {
+  width: 10px;
+  height: 10px;
+}
+
+.pet-shelf-header-btn:hover {
+  background: hsl(346 86% 94% / 0.92);
+  border-color: hsl(346 70% 78%);
+}
+
+.pet-shelf-empty {
+  margin: 0;
+  padding: 12px 6px;
+  text-align: center;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.45;
+}
+
+.pet-shelf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 152px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.3) transparent;
+}
+
+.pet-shelf-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 5px;
+  border-radius: 9px;
+  border: 1px solid hsl(var(--border) / 0.65);
+  background: hsl(0 0% 100% / 0.8);
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.pet-shelf-item:hover {
+  border-color: hsl(var(--accent) / 0.8);
+  background: linear-gradient(
+    135deg,
+    hsl(200 92% 97.5% / 0.95),
+    hsl(338 92% 96.5% / 0.95)
+  );
+}
+
+.pet-shelf-item-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: grab;
+}
+
+.pet-shelf-item-main:active {
+  cursor: grabbing;
+}
+
+.pet-shelf-drag-grip {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  color: hsl(var(--muted-foreground) / 0.65);
+}
+
+.pet-shelf-file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: hsl(var(--primary-deep));
+}
+
+.pet-shelf-file-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.pet-shelf-file-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.pet-shelf-ext {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: hsl(var(--muted));
+  color: hsl(var(--primary-deep));
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pet-shelf-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.pet-shelf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.pet-shelf-icon-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pet-shelf-icon-btn:hover {
+  background: hsl(var(--primary) / 0.16);
+  color: hsl(var(--primary-deep));
+}
+
+.pet-shelf-icon-btn[data-copied="true"] {
+  color: hsl(160 72% 36%);
+}
+
+.pet-shelf-remove-btn:hover {
+  background: hsl(346 86% 93%);
+  color: hsl(346 66% 44%);
+}

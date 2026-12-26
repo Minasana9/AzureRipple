@@ -14,7 +14,7 @@ pub const PET_CONTEXT_MENU_PREVIEW_PREFIX: &str = "pet-context-menu-preview-";
 const TRAY_MENU_WIDTH: f64 = 256.0;
 const TRAY_MENU_HEIGHT: f64 = 388.0;
 const PET_MENU_WIDTH: f64 = 264.0;
-const PET_MENU_HEIGHT: f64 = 360.0;
+const PET_MENU_HEIGHT: f64 = 486.0;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,12 +46,21 @@ pub struct PetContextMenuPosition {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ContextMenuPetOption {
+    pub id: String,
+    pub display_name: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ContextMenuOpenPayload {
     pub mode: String,
     pub locale: String,
     pub pet_visible: bool,
     pub messages_visible: bool,
     pub version: String,
+    pub current_pet_id: String,
+    pub pets: Vec<ContextMenuPetOption>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +68,8 @@ pub enum PetContextMenuAction {
     ToggleMessages,
     OpenSettings,
     HidePet,
+    ToggleFileShelf,
+    SwitchPet(String),
     PreviewAction(String),
 }
 
@@ -68,6 +79,10 @@ impl Serialize for PetContextMenuAction {
             PetContextMenuAction::ToggleMessages => serializer.serialize_str("toggleMessages"),
             PetContextMenuAction::OpenSettings => serializer.serialize_str("openSettings"),
             PetContextMenuAction::HidePet => serializer.serialize_str("hidePet"),
+            PetContextMenuAction::ToggleFileShelf => serializer.serialize_str("toggleFileShelf"),
+            PetContextMenuAction::SwitchPet(pet_id) => {
+                serializer.serialize_str(&format!("switch-pet:{pet_id}"))
+            }
             PetContextMenuAction::PreviewAction(state) => {
                 serializer.serialize_str(&format!("preview:{state}"))
             }
@@ -174,6 +189,15 @@ pub fn show_custom_context_menu(
         pet_visible,
         messages_visible: state.agent_message_visible,
         version: env!("CARGO_PKG_VERSION").to_string(),
+        current_pet_id: state.current_pet_id,
+        pets: state
+            .pets
+            .into_iter()
+            .map(|pet| ContextMenuPetOption {
+                id: pet.id,
+                display_name: pet.display_name,
+            })
+            .collect(),
     };
 
     let _ = app.emit_to(

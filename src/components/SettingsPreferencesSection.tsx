@@ -176,6 +176,10 @@ export function SettingsPreferencesSection({
   const setAutoHideFullscreen = (next: boolean) =>
     setPetInteractions({ ...petInteractions, autoHideFullscreen: next });
 
+  const autoRotatePets = petInteractions.autoRotatePets ?? false;
+  const setAutoRotatePets = (next: boolean) =>
+    setPetInteractions({ ...petInteractions, autoRotatePets: next });
+
   return (
     <div className="settings-preferences">
       <h2 id="settings-section-panel-heading">{t("preferencesTitle")}</h2>
@@ -275,6 +279,36 @@ export function SettingsPreferencesSection({
                   data-active={autoHideFullscreen ? "true" : "false"}
                 >
                   {t(autoHideFullscreen ? "switchStateOn" : "switchStateOff")}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="settings-preferences-row">
+            <div className="settings-preferences-row-text">
+              <span className="settings-preferences-row-title">
+                {t("autoRotatePets")}
+              </span>
+              <p className="settings-preferences-row-description">
+                {t("autoRotatePetsDescription")}
+              </p>
+            </div>
+            <div className="settings-preferences-row-control">
+              <div
+                className="settings-switch-row"
+                onClick={() => setAutoRotatePets(!autoRotatePets)}
+              >
+                <Switch
+                  aria-label={t("autoRotatePets")}
+                  checked={autoRotatePets}
+                  onCheckedChange={setAutoRotatePets}
+                />
+                <span
+                  aria-hidden="true"
+                  className="settings-switch-state"
+                  data-active={autoRotatePets ? "true" : "false"}
+                >
+                  {t(autoRotatePets ? "switchStateOn" : "switchStateOff")}
                 </span>
               </div>
             </div>

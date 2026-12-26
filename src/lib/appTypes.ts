@@ -39,6 +39,25 @@ export type PetSounds = {
   agentSounds?: PetAgentSounds;
 };
 
+export type CustomActionAnimation = {
+  row: number;
+  frames: number;
+  durationMs: number;
+};
+
+export type PetCustomActions = {
+  catch?: CustomActionAnimation;
+  holding?: CustomActionAnimation;
+};
+
+export type ShelfFileEntry = {
+  path: string;
+  name: string;
+  extension: string;
+  isImage: boolean;
+  isDir: boolean;
+};
+
 export type PetSummary = {
   id: string;
   slug: string;
@@ -51,6 +70,7 @@ export type PetSummary = {
   builtIn: boolean;
   spritePath: string;
   sounds?: PetSounds;
+  customActions?: PetCustomActions;
 };
 
 export type SoundPackSummary = {
@@ -73,6 +93,7 @@ export type PetInteractionPrefs = {
   cooldownStyle: CooldownStyle;
   enableStartupAnimation: boolean;
   autoHideFullscreen?: boolean;
+  autoRotatePets?: boolean;
 };
 
 export const defaultPetInteractionPrefs: PetInteractionPrefs = {
@@ -80,6 +101,7 @@ export const defaultPetInteractionPrefs: PetInteractionPrefs = {
   cooldownStyle: "normal",
   enableStartupAnimation: true,
   autoHideFullscreen: true,
+  autoRotatePets: false,
 };
 
 export type AppState = {
