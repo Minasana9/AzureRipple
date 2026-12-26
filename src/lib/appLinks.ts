@@ -1,1 +1,1 @@
-export const AZUREROSE_REPO_URL = "https://github.com/ChanceYu/AzureRose";
+export const AZUREROSE_REPO_URL = "https://github.com/Minasana9/AzureRose";
