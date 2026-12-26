@@ -24,7 +24,7 @@ export function SettingsAboutSection({ t }: SettingsAboutSectionProps) {
         </div>
         <h2 id="settings-section-panel-heading">{t("aboutTitle")}</h2>
         <span className="settings-about-version">
-          {t("aboutVersion")} v{__APP_VERSION__}
+          {t("aboutVersion")} V{__APP_VERSION__}
         </span>
       </div>
 

@@ -781,6 +781,76 @@ fn settings_window_ready(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn hide_context_menu(app: tauri::AppHandle) {
+    if let Some(menu_win) = app.get_webview_window("context-menu") {
+        let _ = menu_win.hide();
+    }
+}
+
+#[tauri::command]
+fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<(), String> {
+    hide_context_menu(app.clone());
+
+    if let Some(section) = action.strip_prefix("nav:") {
+        let target = match section {
+            "pets" => SETTINGS_SECTION_PETS,
+            "agents" => SETTINGS_SECTION_AGENTS,
+            "preferences" => SETTINGS_SECTION_PREFERENCES,
+            "about" => SETTINGS_SECTION_ABOUT,
+            _ => SETTINGS_SECTION_PETS,
+        };
+        spawn_navigate_to_settings_section(&app, target);
+        return Ok(());
+    }
+
+    if let Some(state_id) = action.strip_prefix("preview:") {
+        let _ = app.emit_to(
+            EventTarget::webview_window("pet"),
+            pet_context_menu::PET_CONTEXT_MENU_ACTION_EVENT,
+            pet_context_menu::PetContextMenuAction::PreviewAction(state_id.to_string()),
+        );
+        return Ok(());
+    }
+
+    match action.as_str() {
+        "open-settings" => {
+            let _ = show_settings_window(&app);
+        }
+        "toggle-visibility" => {
+            let _ = handle_toggle_visibility(&app);
+        }
+        "hide-pet" => {
+            if let Some(window) = app.get_webview_window("pet") {
+                if window.is_visible().unwrap_or(false) {
+                    let _ = handle_toggle_visibility(&app);
+                }
+            }
+        }
+        "toggle-messages" => {
+            let _ = handle_toggle_messages(&app);
+        }
+        "reset-position" => {
+            let _ = handle_reset_position(&app);
+        }
+        "lang:zh-CN" => {
+            let _ = handle_set_locale(&app, LocalePreference::ZhCn);
+        }
+        "lang:en-US" => {
+            let _ = handle_set_locale(&app, LocalePreference::EnUs);
+        }
+        "quit" => {
+            if let Some(runtime) = app.try_state::<RuntimeManager>() {
+                runtime.shutdown();
+            }
+            std::process::exit(0);
+        }
+        _ => {}
+    }
+
+    Ok(())
+}
+
 fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> {
     let brand_text = format!(
         "{} · v{}",
@@ -901,27 +971,47 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
     )?;
 
     let tray_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
-    let tray = TrayIconBuilder::with_id("azurerose")
+    let mut tray_builder = TrayIconBuilder::with_id("azurerose")
         .tooltip("AzureRose")
         .icon(tray_icon)
         .icon_as_template(cfg!(target_os = "macos"))
-        .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
-        .on_tray_icon_event(|tray, event| {
-            if matches!(
-                event,
-                TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                } | TrayIconEvent::DoubleClick {
-                    button: MouseButton::Left,
-                    ..
-                }
-            ) {
+        .on_tray_icon_event(|tray, event| match event {
+            TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            }
+            | TrayIconEvent::DoubleClick {
+                button: MouseButton::Left,
+                ..
+            } => {
                 let _ = show_settings_window(tray.app_handle());
             }
-        })
+            #[cfg(target_os = "windows")]
+            TrayIconEvent::Click {
+                button: MouseButton::Right,
+                button_state: MouseButtonState::Up,
+                position,
+                ..
+            } => {
+                let _ = pet_context_menu::show_custom_context_menu(
+                    tray.app_handle(),
+                    "tray",
+                    position.x,
+                    position.y,
+                    true,
+                );
+            }
+            _ => {}
+        });
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        tray_builder = tray_builder.menu(&menu);
+    }
+
+    let tray = tray_builder
         .on_menu_event(|app, event| match event.id().as_ref() {
             TRAY_MENU_BRAND_HEADER_ID => { /* disabled, never fires */ }
             TRAY_MENU_VISIBILITY_ID => {
@@ -1147,6 +1237,11 @@ pub fn run() {
             if pet_window_event_needs_z_order_reassertion(window.label(), event) {
                 schedule_pet_window_z_order_reassertions(window.app_handle());
             }
+            if window.label() == "context-menu"
+                && matches!(event, tauri::WindowEvent::Focused(false))
+            {
+                let _ = window.hide();
+            }
             if window.label() == "settings" && matches!(event, tauri::WindowEvent::Focused(true)) {
                 prepare_settings_window_for_interaction(window.app_handle());
                 schedule_pet_window_z_order_reassertions(window.app_handle());
@@ -1202,6 +1297,8 @@ pub fn run() {
             get_runtime_status,
             open_settings_window,
             settings_window_ready,
+            hide_context_menu,
+            execute_context_menu_action,
             list_agent_adapters,
             install_agent_adapter,
             uninstall_agent_adapter,
