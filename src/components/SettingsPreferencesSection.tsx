@@ -1,6 +1,7 @@
+import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { RotateCcw } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
@@ -75,6 +76,35 @@ export function SettingsPreferencesSection({
   t,
 }: SettingsPreferencesSectionProps) {
   const [resetting, setResetting] = useState(false);
+  const [autostartEnabled, setAutostartEnabled] = useState(false);
+  const [autostartBusy, setAutostartBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void invoke<boolean>("get_autostart_enabled")
+      .then((enabled) => {
+        if (active) setAutostartEnabled(Boolean(enabled));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleAutostart = async (next: boolean) => {
+    if (autostartBusy) return;
+    setAutostartBusy(true);
+    try {
+      const confirmed = await invoke<boolean>("set_autostart_enabled", {
+        enabled: next,
+      });
+      setAutostartEnabled(Boolean(confirmed));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      setAutostartBusy(false);
+    }
+  };
   const sizePointerRef = useRef<{
     startClientX: number;
     startClientY: number;
@@ -141,6 +171,10 @@ export function SettingsPreferencesSection({
 
   const setEnableStartupAnimation = (enableStartupAnimation: boolean) =>
     setPetInteractions({ ...petInteractions, enableStartupAnimation });
+
+  const autoHideFullscreen = petInteractions.autoHideFullscreen ?? true;
+  const setAutoHideFullscreen = (next: boolean) =>
+    setPetInteractions({ ...petInteractions, autoHideFullscreen: next });
 
   return (
     <div className="settings-preferences">
@@ -211,6 +245,36 @@ export function SettingsPreferencesSection({
                       ? "switchStateOn"
                       : "switchStateOff",
                   )}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="settings-preferences-row">
+            <div className="settings-preferences-row-text">
+              <span className="settings-preferences-row-title">
+                {t("autoHideFullscreen")}
+              </span>
+              <p className="settings-preferences-row-description">
+                {t("autoHideFullscreenDescription")}
+              </p>
+            </div>
+            <div className="settings-preferences-row-control">
+              <div
+                className="settings-switch-row"
+                onClick={() => setAutoHideFullscreen(!autoHideFullscreen)}
+              >
+                <Switch
+                  aria-label={t("autoHideFullscreen")}
+                  checked={autoHideFullscreen}
+                  onCheckedChange={setAutoHideFullscreen}
+                />
+                <span
+                  aria-hidden="true"
+                  className="settings-switch-state"
+                  data-active={autoHideFullscreen ? "true" : "false"}
+                >
+                  {t(autoHideFullscreen ? "switchStateOn" : "switchStateOff")}
                 </span>
               </div>
             </div>
@@ -386,7 +450,42 @@ export function SettingsPreferencesSection({
       </section>
 
       <section className="settings-preferences-group">
+        <header className="settings-preferences-group-header">
+          {t("systemHeading")}
+        </header>
         <div className="settings-preferences-rows">
+          <div className="settings-preferences-row">
+            <div className="settings-preferences-row-text">
+              <span className="settings-preferences-row-title">
+                {t("launchAtStartup")}
+              </span>
+              <p className="settings-preferences-row-description">
+                {t("launchAtStartupDescription")}
+              </p>
+            </div>
+            <div className="settings-preferences-row-control">
+              <div
+                className="settings-switch-row"
+                data-disabled={autostartBusy ? "true" : undefined}
+                onClick={() => void handleToggleAutostart(!autostartEnabled)}
+              >
+                <Switch
+                  aria-label={t("launchAtStartup")}
+                  checked={autostartEnabled}
+                  disabled={autostartBusy}
+                  onCheckedChange={(checked) => void handleToggleAutostart(checked)}
+                />
+                <span
+                  aria-hidden="true"
+                  className="settings-switch-state"
+                  data-active={autostartEnabled ? "true" : "false"}
+                >
+                  {t(autostartEnabled ? "switchStateOn" : "switchStateOff")}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <div className="settings-preferences-row">
             <span
               className="settings-preferences-row-title"

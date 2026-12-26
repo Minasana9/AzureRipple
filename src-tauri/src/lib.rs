@@ -1,8 +1,10 @@
 pub mod agents;
 pub mod app_state;
+pub mod autostart;
 pub mod commands;
 pub mod config_store;
 pub mod diagnostics;
+pub mod fullscreen_guard;
 pub mod hook_cli;
 pub mod i18n;
 pub mod pet_context_menu;
@@ -23,6 +25,7 @@ use pet_package::PetSummary;
 use runtime_server::{RuntimeManager, RuntimeSnapshot, RuntimeUpdate};
 use sound_pack::SoundPackSummary;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
@@ -103,6 +106,8 @@ const SETTINGS_SECTION_PETS: &str = "pets";
 const SETTINGS_SECTION_AGENTS: &str = "agents";
 const SETTINGS_SECTION_PREFERENCES: &str = "preferences";
 const SETTINGS_SECTION_ABOUT: &str = "about";
+
+static SKIP_INITIAL_SETTINGS_REVEAL: AtomicBool = AtomicBool::new(false);
 
 const SETTINGS_NAVIGATE_EVENT: &str = "azurerose-navigate-to-section";
 const SETTINGS_INITIAL_SECTION_GLOBAL: &str = "__AZUREROSE_INITIAL_SETTINGS_SECTION__";
@@ -417,8 +422,10 @@ fn toggle_pet_window_visibility(app: tauri::AppHandle) -> Result<bool, String> {
     };
     let visible = window.is_visible().map_err(|error| error.to_string())?;
     if visible {
+        fullscreen_guard::clear_hidden_by_fullscreen();
         window.hide().map_err(|error| error.to_string())?;
     } else {
+        fullscreen_guard::clear_hidden_by_fullscreen();
         // Re-apply the full z-order policy synchronously instead of a plain
         // tauri show call. [NSWindow makeKeyAndOrderFront:] does not reliably
         // land an NSPanel onto another app's fullscreen Space; the panel
@@ -464,9 +471,11 @@ fn set_pet_interactions(
     app: tauri::AppHandle,
     prefs: PetInteractionPrefs,
 ) -> Result<AppState, String> {
+    let auto_hide_fullscreen = prefs.auto_hide_fullscreen;
     let state = ConfigStore::from_home()
         .and_then(|store| store.set_pet_interactions(prefs))
         .map_err(localize_store_error)?;
+    fullscreen_guard::set_enabled(&app, auto_hide_fullscreen);
     emit_app_state_changed(&app, &state)?;
     Ok(state)
 }
@@ -774,12 +783,26 @@ async fn open_settings_window(app: tauri::AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn settings_window_ready(app: tauri::AppHandle) -> Result<(), String> {
+    if SKIP_INITIAL_SETTINGS_REVEAL.swap(false, Ordering::SeqCst) {
+        return Ok(());
+    }
     if let Some(window) = app.get_webview_window("settings") {
         if !window.is_visible().unwrap_or(false) {
             reveal_settings_window(&app, &window)?;
         }
     }
     Ok(())
+}
+
+#[tauri::command]
+fn get_autostart_enabled() -> bool {
+    autostart::is_enabled()
+}
+
+#[tauri::command]
+fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
+    autostart::set_enabled(enabled)?;
+    Ok(autostart::is_enabled())
 }
 
 #[tauri::command]
@@ -1188,6 +1211,9 @@ pub fn run() {
     // pets — the pet sprite never renders, the startup animation never triggers,
     // and the window ends up as a tiny sliver.
     init_builtin_dirs_from_exe();
+    if std::env::args().any(|arg| arg == "--minimized") {
+        SKIP_INITIAL_SETTINGS_REVEAL.store(true, Ordering::SeqCst);
+    }
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let _ = show_settings_window(app);
@@ -1216,6 +1242,7 @@ pub fn run() {
             let startup_app_state = store.ensure_ready()?;
             let bg_store = store.clone();
             std::thread::spawn(move || {
+                autostart::sync_if_enabled();
                 if let Ok(manager) = AgentManager::from_home(bg_store.root()) {
                     let _ = run_agent_auto_install_once(&bg_store, &manager);
                 }
@@ -1245,6 +1272,11 @@ pub fn run() {
                 }
             }
             install_pet_window_z_order_guard(app.handle());
+            fullscreen_guard::set_enabled(
+                app.handle(),
+                startup_app_state.pet_interactions.auto_hide_fullscreen,
+            );
+            fullscreen_guard::start_monitor(app.handle().clone());
             schedule_pet_window_z_order_reassertions(app.handle());
             refresh_tray_menu(app.handle(), &startup_app_state);
             // Safety net: emit the final app state so windows that loaded before
@@ -1317,6 +1349,8 @@ pub fn run() {
             get_runtime_status,
             open_settings_window,
             settings_window_ready,
+            get_autostart_enabled,
+            set_autostart_enabled,
             hide_context_menu,
             execute_context_menu_action,
             list_agent_adapters,

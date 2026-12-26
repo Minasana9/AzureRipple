@@ -1,7 +1,14 @@
 use std::{
+    sync::atomic::{AtomicBool, Ordering},
     thread,
     time::{Duration, Instant},
 };
+
+static HIDDEN_BY_FULLSCREEN: AtomicBool = AtomicBool::new(false);
+
+pub fn set_hidden_by_fullscreen(hidden: bool) {
+    HIDDEN_BY_FULLSCREEN.store(hidden, Ordering::SeqCst);
+}
 
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
@@ -196,6 +203,9 @@ pub fn keep_pet_window_on_top(window: &WebviewWindow) -> tauri::Result<()> {
 
 pub fn reassert_pet_window_on_top(app: &AppHandle) {
     if !pet_window_reassertion_allowed(settings_window_is_focused(app)) {
+        return;
+    }
+    if HIDDEN_BY_FULLSCREEN.load(Ordering::SeqCst) {
         return;
     }
     if let Some(window) = app.get_webview_window("pet") {

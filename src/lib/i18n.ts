@@ -46,6 +46,10 @@ const messages = {
     contextMenuPreviewActions: "Preview Action",
     contextMenuPreviewAuto: "Back to Auto",
     locateCurrent: "Find current pet",
+    launchAtStartup: "Launch at startup",
+    launchAtStartupDescription:
+      "Automatically start AzureRose in the tray when you sign in.",
+    systemHeading: "System",
     language: "Language",
     messageDisplay: "Display count",
     messageDisplayAll: "All agents",
@@ -68,6 +72,9 @@ const messages = {
     enableStartupAnimation: "Startup animation",
     enableStartupAnimationDescription:
       "Play the pet animation when the app starts.",
+    autoHideFullscreen: "Fullscreen hide-and-seek",
+    autoHideFullscreenDescription:
+      "Auto-hide during fullscreen games (including borderless), videos, or presentations.",
     interactionCooldown: "Interaction cooldown",
     interactionCooldownShort: "Short",
     interactionCooldownNormal: "Normal",
@@ -142,6 +149,9 @@ const messages = {
     contextMenuPreviewActions: "切换动作 / 预览表情",
     contextMenuPreviewAuto: "恢复自动模式",
     locateCurrent: "定位当前宠物",
+    launchAtStartup: "开机自启动",
+    launchAtStartupDescription: "登录系统时自动在后台托盘启动 AzureRose",
+    systemHeading: "系统",
     language: "语言",
     messageDisplay: "显示条数",
     messageDisplayAll: "全部 Agent",
@@ -163,6 +173,9 @@ const messages = {
     enableClickSounds: "宠物音效",
     enableStartupAnimation: "启动动画",
     enableStartupAnimationDescription: "应用启动时播放宠物动画",
+    autoHideFullscreen: "全屏自动躲猫猫",
+    autoHideFullscreenDescription:
+      "全屏游戏（含无边框全屏）、看剧或演示时自动躲起，切回桌面再冒头",
     interactionCooldown: "互动冷却",
     interactionCooldownShort: "短",
     interactionCooldownNormal: "标准",

@@ -152,6 +152,22 @@ export function PetWindow() {
     startScale: number;
     startSize: PetWindowSize;
   } | null>(null);
+  const [fullscreenHidden, setFullscreenHidden] = useState(false);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    void listen<boolean>("azurerose-fullscreen-peek", (event) => {
+      setFullscreenHidden(Boolean(event.payload));
+    }).then((cleanup) => {
+      if (disposed) cleanup();
+      else unlisten = cleanup;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
 
   const { openMenu: openPetContextMenu } = usePetContextMenu({
     labels: {
@@ -452,6 +468,7 @@ export function PetWindow() {
           data-fit-pet={
             displayedAgentMessages.length === 0 && !displayedPlayfulBubble
           }
+          data-fullscreen-hidden={fullscreenHidden ? "true" : undefined}
           ref={stackRef}
           style={
             selectedPet

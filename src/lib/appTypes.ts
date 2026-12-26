@@ -72,12 +72,14 @@ export type PetInteractionPrefs = {
   enableClickSounds: boolean;
   cooldownStyle: CooldownStyle;
   enableStartupAnimation: boolean;
+  autoHideFullscreen?: boolean;
 };
 
 export const defaultPetInteractionPrefs: PetInteractionPrefs = {
   enableClickSounds: true,
   cooldownStyle: "normal",
   enableStartupAnimation: true,
+  autoHideFullscreen: true,
 };
 
 export type AppState = {

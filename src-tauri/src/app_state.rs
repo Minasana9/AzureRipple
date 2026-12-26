@@ -43,6 +43,10 @@ fn default_enable_startup_animation() -> bool {
     true
 }
 
+fn default_auto_hide_fullscreen() -> bool {
+    true
+}
+
 fn default_agent_message_visible() -> bool {
     true
 }
@@ -58,6 +62,8 @@ pub struct PetInteractionPrefs {
     pub cooldown_style: CooldownStyle,
     #[serde(default = "default_enable_startup_animation")]
     pub enable_startup_animation: bool,
+    #[serde(default = "default_auto_hide_fullscreen")]
+    pub auto_hide_fullscreen: bool,
 }
 
 impl Default for PetInteractionPrefs {
@@ -66,6 +72,7 @@ impl Default for PetInteractionPrefs {
             enable_click_sounds: true,
             cooldown_style: CooldownStyle::Normal,
             enable_startup_animation: true,
+            auto_hide_fullscreen: true,
         }
     }
 }
