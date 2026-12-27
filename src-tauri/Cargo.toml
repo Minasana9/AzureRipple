@@ -1,6 +1,6 @@
 [package]
 name = "azurerose"
-version = "2.0.0"
+version = "2.0.1"
 description = "Local desktop pet companion for Agent CLI workflows"
 authors = ["AzureRose contributors"]
 edition = "2021"

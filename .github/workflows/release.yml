@@ -2,13 +2,14 @@ name: Release Windows (Auto-Updater)
 
 on:
   push:
-    tags:
-      - 'v*'
-      - 'V*'
+    branches:
+      - main
+    paths:
+      - 'src-tauri/tauri.conf.json'
   workflow_dispatch:
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-windows-main
   cancel-in-progress: false
 
 permissions:
@@ -21,31 +22,60 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Read version from tauri.conf.json
+        id: version
+        shell: pwsh
+        run: |
+          $conf = Get-Content -Path "src-tauri/tauri.conf.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+          $ver = "$($conf.version)".Trim()
+          if (-not $ver) {
+            Write-Error "Failed to read version from src-tauri/tauri.conf.json"
+            exit 1
+          }
+          $tag = "v$ver"
+          Write-Host "Detected version: $ver (tag: $tag)"
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+
+          $existing = git ls-remote --tags origin "refs/tags/$tag"
+          if ($existing -and "${{ github.event_name }}" -ne "workflow_dispatch") {
+            Write-Host "Tag $tag already exists on origin; skipping duplicate release."
+            "should_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+          } else {
+            "should_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+          }
+
       - name: Setup pnpm
+        if: steps.version.outputs.should_release == 'true'
         uses: pnpm/action-setup@v4
         with:
           version: 9
 
       - name: Setup Node.js
+        if: steps.version.outputs.should_release == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
 
       - name: Setup Rust stable
+        if: steps.version.outputs.should_release == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
       - name: Rust cache
+        if: steps.version.outputs.should_release == 'true'
         uses: swatinem/rust-cache@v2
         with:
           workspaces: ./src-tauri -> target
 
       - name: Install frontend dependencies
+        if: steps.version.outputs.should_release == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Load release notes
+        if: steps.version.outputs.should_release == 'true'
         id: notes
         shell: pwsh
         run: |
@@ -60,14 +90,15 @@ jobs:
           "$eof" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
 
       - name: Build, sign, and upload Windows installer + latest.json
+        if: steps.version.outputs.should_release == 'true'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'AzureRose ${{ github.ref_name }}'
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: 'AzureRose ${{ steps.version.outputs.tag }}'
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false

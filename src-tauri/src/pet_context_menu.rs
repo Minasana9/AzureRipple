@@ -165,12 +165,72 @@ pub fn show_custom_context_menu(
 
     if let Some(m) = monitor {
         let area = m.work_area();
-        let min_x = area.position.x as f64;
-        let min_y = area.position.y as f64;
-        let max_x = (area.position.x + area.size.width as i32) as f64 - phys_w;
-        let max_y = (area.position.y + area.size.height as i32) as f64 - phys_h;
-        target_x = target_x.clamp(min_x, max_x.max(min_x));
-        target_y = target_y.clamp(min_y, max_y.max(min_y));
+        let pad = 8.0 * scale;
+        let min_x = area.position.x as f64 + pad;
+        let min_y = area.position.y as f64 + pad;
+        let area_right = (area.position.x + area.size.width as i32) as f64 - pad;
+        let area_bottom = (area.position.y + area.size.height as i32) as f64 - pad;
+        let max_x = (area_right - phys_w).max(min_x);
+        let max_y = (area_bottom - phys_h).max(min_y);
+
+        let placed_around_pet = if mode == "pet" {
+            if let Some(pet_win) = app.get_webview_window("pet") {
+                if let (Ok(pet_pos), Ok(pet_size)) =
+                    (pet_win.outer_position(), pet_win.outer_size())
+                {
+                    let pet_left = pet_pos.x as f64;
+                    let pet_top = pet_pos.y as f64;
+                    let pet_right = pet_left + pet_size.width as f64;
+                    let pet_bottom = pet_top + pet_size.height as f64;
+                    let gap = 8.0 * scale;
+                    let centered_x =
+                        ((pet_left + pet_right) / 2.0 - phys_w / 2.0).clamp(min_x, max_x);
+                    let centered_y =
+                        ((pet_top + pet_bottom) / 2.0 - phys_h / 2.0).clamp(min_y, max_y);
+
+                    let above_y = pet_top - phys_h - gap;
+                    let below_y = pet_bottom + gap;
+                    let left_x = pet_left - phys_w - gap;
+                    let right_x = pet_right + gap;
+
+                    if above_y >= min_y {
+                        target_x = centered_x;
+                        target_y = above_y;
+                    } else if below_y + phys_h <= area_bottom {
+                        target_x = centered_x;
+                        target_y = below_y;
+                    } else if left_x >= min_x {
+                        target_x = left_x;
+                        target_y = centered_y;
+                    } else if right_x + phys_w <= area_right {
+                        target_x = right_x;
+                        target_y = centered_y;
+                    } else {
+                        // Tiny screen fallback: pick whichever horizontal side has more space.
+                        let space_left = pet_left - min_x;
+                        let space_right = area_right - pet_right;
+                        target_x = if space_left >= space_right {
+                            left_x.clamp(min_x, max_x)
+                        } else {
+                            right_x.clamp(min_x, max_x)
+                        };
+                        target_y = centered_y;
+                    }
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+
+        if !placed_around_pet {
+            target_x = target_x.clamp(min_x, max_x);
+            target_y = target_y.clamp(min_y, max_y);
+        }
     }
 
     let store = crate::config_store::ConfigStore::from_home().map_err(|e| e.to_string())?;
@@ -214,6 +274,25 @@ pub fn show_custom_context_menu(
     #[cfg(target_os = "windows")]
     let _ = menu_win.set_shadow(false);
     menu_win.show().map_err(|e| e.to_string())?;
+    let _ = menu_win.set_always_on_top(true);
+    #[cfg(target_os = "windows")]
+    if let Ok(hwnd) = menu_win.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+        };
+        unsafe {
+            let _ = SetWindowPos(
+                HWND(hwnd.0),
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            );
+        }
+    }
     let _ = menu_win.set_focus();
     Ok(())
 }

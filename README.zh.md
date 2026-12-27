@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./src/assets/logo.png" alt="AzureRose Logo" width="112" />
   <h1>AzureRose</h1>
-  <p><strong>清透「天蓝 + 樱花粉」马卡龙双色主题的本地 AI Agent 桌面宠物伴侣（V2.0.0）</strong></p>
+  <p><strong>清透「天蓝 + 樱花粉」马卡龙双色主题的本地 AI Agent 桌面宠物伴侣（V2.0.1）</strong></p>
   <p>基于 Tauri 2 + Rust + React 构建，纯本地运行、无云端依赖。支持自由导入自定义 / Codex 兼容宠物包，既可实时响应 8 款主流 AI Agent CLI 的工作状态，也能在日常无 Agent 时陪伴互动。</p>
 </div>
 
