@@ -10,9 +10,9 @@ Each "Don't" is a hard rule. Violating it is a failed run.
 - Don't show validation errors, clarifying questions, failure reports, or success summaries in a language that conflicts with the user's input language.
 - Don't ask for a target pet. Sound packs are global.
 - Don't generate sprite atlases, omni directional body atlases, pet packages, pet body art, or `pet.json`.
-- Don't read or write `$HOME/.azurerose/pets/`.
-- Don't write into the live `$HOME/.azurerose/sounds/` directory before validation passes.
-- Don't create staging under `$HOME/.azurerose/tmp/`; use the caller's default writable temporary directory instead.
+- Don't read or write `$HOME/.azureripple/pets/`.
+- Don't write into the live `$HOME/.azureripple/sounds/` directory before validation passes.
+- Don't create staging under `$HOME/.azureripple/tmp/`; use the caller's default writable temporary directory instead.
 - Don't leave a partial live directory behind if promotion fails.
 - Don't delete staging on failure. Leave it available for debugging.
 

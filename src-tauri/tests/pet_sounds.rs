@@ -1,4 +1,4 @@
-use azurerose_lib::config_store::ConfigStore;
+use azureripple_lib::config_store::ConfigStore;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -11,11 +11,11 @@ fn builtin_pets_dir() -> PathBuf {
 }
 
 fn make_store(temp: &tempfile::TempDir) -> ConfigStore {
-    ConfigStore::with_builtin_dir(temp.path().join(".azurerose"), builtin_pets_dir())
+    ConfigStore::with_builtin_dir(temp.path().join(".azureripple"), builtin_pets_dir())
 }
 
 #[test]
-fn removed_azurerose_pet_package_is_not_exposed_as_builtin_pet() {
+fn removed_azureripple_pet_package_is_not_exposed_as_builtin_pet() {
     let temp = tempfile::tempdir().unwrap();
     let store = make_store(&temp);
 
@@ -26,9 +26,9 @@ fn removed_azurerose_pet_package_is_not_exposed_as_builtin_pet() {
         .map(|pet| pet.id.as_str())
         .collect::<Vec<_>>();
 
-    assert!(pet_ids.contains(&"system:azurerose-neo"));
-    assert!(pet_ids.contains(&"system:azurerose-nia"));
-    assert!(!pet_ids.contains(&"system:azurerose"));
+    assert!(pet_ids.contains(&"system:azureripple-neo"));
+    assert!(pet_ids.contains(&"system:azureripple-nia"));
+    assert!(!pet_ids.contains(&"system:azureripple"));
 }
 
 #[test]
@@ -47,29 +47,29 @@ fn invalid_sound_entries_are_filtered_without_hiding_pet() {
   "frameHeight": 64,
   "gridColumns": 8,
   "gridRows": 9,
-  "azurerose": {
+  "azureripple": {
     "sound": {
       "interactionSounds": {
-        "click": "azurerose/sound/click.mp3",
+        "click": "azureripple/sound/click.mp3",
         "doubleClick": "/tmp/outside.mp3",
         "petted": "../escape.mp3",
-        "pettedSlow": "azurerose/sound/sigh.ogg",
-        "dragLand": "azurerose/other/wheee.mp3"
+        "pettedSlow": "azureripple/sound/sigh.ogg",
+        "dragLand": "azureripple/other/wheee.mp3"
       },
       "agentSounds": {
-        "thinking": "azurerose/sound/hmm.mp3",
-        "failed": "azurerose/sound/missing.mp3"
+        "thinking": "azureripple/sound/hmm.mp3",
+        "failed": "azureripple/sound/missing.mp3"
       }
     }
   }
 }"#,
     );
-    fs::create_dir_all(pet_dir.join("azurerose/sound")).unwrap();
-    fs::write(pet_dir.join("azurerose/sound/click.mp3"), b"click").unwrap();
-    fs::write(pet_dir.join("azurerose/sound/hmm.mp3"), b"hmm").unwrap();
-    fs::write(pet_dir.join("azurerose/sound/sigh.ogg"), b"ogg").unwrap();
-    fs::create_dir_all(pet_dir.join("azurerose/other")).unwrap();
-    fs::write(pet_dir.join("azurerose/other/wheee.mp3"), b"outside").unwrap();
+    fs::create_dir_all(pet_dir.join("azureripple/sound")).unwrap();
+    fs::write(pet_dir.join("azureripple/sound/click.mp3"), b"click").unwrap();
+    fs::write(pet_dir.join("azureripple/sound/hmm.mp3"), b"hmm").unwrap();
+    fs::write(pet_dir.join("azureripple/sound/sigh.ogg"), b"ogg").unwrap();
+    fs::create_dir_all(pet_dir.join("azureripple/other")).unwrap();
+    fs::write(pet_dir.join("azureripple/other/wheee.mp3"), b"outside").unwrap();
 
     let state = store.app_state().unwrap();
     let pet = state
@@ -104,16 +104,16 @@ fn oversized_sound_entries_are_filtered() {
   "frameHeight": 64,
   "gridColumns": 8,
   "gridRows": 9,
-  "azurerose": {
+  "azureripple": {
     "sound": {
       "interactionSounds": {
-        "click": "azurerose/sound/click.mp3"
+        "click": "azureripple/sound/click.mp3"
       }
     }
   }
 }"#,
     );
-    let sound_dir = pet_dir.join("azurerose/sound");
+    let sound_dir = pet_dir.join("azureripple/sound");
     fs::create_dir_all(&sound_dir).unwrap();
     let large = fs::File::create(sound_dir.join("click.mp3")).unwrap();
     large.set_len(SOUND_LIMIT_BYTES + 1).unwrap();
@@ -147,10 +147,10 @@ fn symlinked_sound_entries_are_filtered() {
   "frameHeight": 64,
   "gridColumns": 8,
   "gridRows": 9,
-  "azurerose": {
+  "azureripple": {
     "sound": {
       "interactionSounds": {
-        "click": "azurerose/sound/click.mp3"
+        "click": "azureripple/sound/click.mp3"
       }
     }
   }
@@ -158,7 +158,7 @@ fn symlinked_sound_entries_are_filtered() {
     );
     let outside_sound = temp.path().join("outside.mp3");
     fs::write(&outside_sound, b"outside").unwrap();
-    let sound_dir = pet_dir.join("azurerose/sound");
+    let sound_dir = pet_dir.join("azureripple/sound");
     fs::create_dir_all(&sound_dir).unwrap();
     symlink(&outside_sound, sound_dir.join("click.mp3")).unwrap();
 
@@ -191,10 +191,10 @@ fn sound_entries_through_symlinked_sound_directory_are_filtered() {
   "frameHeight": 64,
   "gridColumns": 8,
   "gridRows": 9,
-  "azurerose": {
+  "azureripple": {
     "sound": {
       "interactionSounds": {
-        "click": "azurerose/sound/click.mp3"
+        "click": "azureripple/sound/click.mp3"
       }
     }
   }
@@ -203,8 +203,8 @@ fn sound_entries_through_symlinked_sound_directory_are_filtered() {
     let outside_sound_dir = temp.path().join("outside-sound");
     fs::create_dir_all(&outside_sound_dir).unwrap();
     fs::write(outside_sound_dir.join("click.mp3"), b"outside").unwrap();
-    fs::create_dir_all(pet_dir.join("azurerose")).unwrap();
-    symlink(&outside_sound_dir, pet_dir.join("azurerose/sound")).unwrap();
+    fs::create_dir_all(pet_dir.join("azureripple")).unwrap();
+    symlink(&outside_sound_dir, pet_dir.join("azureripple/sound")).unwrap();
 
     let state = store.app_state().unwrap();
     let pet = state
@@ -233,7 +233,7 @@ fn import_pet_folder_preserves_valid_sound_resources() {
 
     assert!(store
         .root()
-        .join("pets/folder-sound-pet/azurerose/sound/click.mp3")
+        .join("pets/folder-sound-pet/azureripple/sound/click.mp3")
         .exists());
     assert!(pet
         .sounds
@@ -243,7 +243,7 @@ fn import_pet_folder_preserves_valid_sound_resources() {
         .click
         .as_ref()
         .unwrap()
-        .contains("folder-sound-pet/azurerose/sound/click.mp3"));
+        .contains("folder-sound-pet/azureripple/sound/click.mp3"));
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn import_pet_folder_from_relative_path_preserves_valid_sound_resources() {
 
     assert!(store
         .root()
-        .join("pets/relative-sound-pet/azurerose/sound/click.mp3")
+        .join("pets/relative-sound-pet/azureripple/sound/click.mp3")
         .exists());
     assert!(pet
         .sounds
@@ -275,7 +275,7 @@ fn import_pet_folder_from_relative_path_preserves_valid_sound_resources() {
         .click
         .as_ref()
         .unwrap()
-        .contains("relative-sound-pet/azurerose/sound/click.mp3"));
+        .contains("relative-sound-pet/azureripple/sound/click.mp3"));
 }
 
 #[test]
@@ -296,7 +296,7 @@ fn import_pet_folder_from_installed_package_preserves_package() {
         .unwrap();
 
     assert!(installed_dir.exists());
-    assert!(installed_dir.join("azurerose/sound/click.mp3").exists());
+    assert!(installed_dir.join("azureripple/sound/click.mp3").exists());
     assert!(pet
         .sounds
         .as_ref()
@@ -305,7 +305,7 @@ fn import_pet_folder_from_installed_package_preserves_package() {
         .click
         .as_ref()
         .unwrap()
-        .contains("reimport-sound-pet/azurerose/sound/click.mp3"));
+        .contains("reimport-sound-pet/azureripple/sound/click.mp3"));
 }
 
 #[test]
@@ -331,7 +331,7 @@ fn install_codex_pet_preserves_valid_sound_resources() {
 
     assert!(store
         .root()
-        .join("pets/codex-sound-pet/azurerose/sound/click.mp3")
+        .join("pets/codex-sound-pet/azureripple/sound/click.mp3")
         .exists());
     assert!(pet
         .sounds
@@ -341,7 +341,7 @@ fn install_codex_pet_preserves_valid_sound_resources() {
         .click
         .as_ref()
         .unwrap()
-        .contains("codex-sound-pet/azurerose/sound/click.mp3"));
+        .contains("codex-sound-pet/azureripple/sound/click.mp3"));
 }
 
 #[test]
@@ -362,10 +362,10 @@ fn import_pet_folder_preserves_manifest_metadata() {
   "frameHeight": 64,
   "gridColumns": 8,
   "gridRows": 9,
-  "azurerose": {
+  "azureripple": {
     "schemaVersion": 1,
     "displayNameZh": "元数据音效宠物",
-    "descriptionZh": "保留 azurerose 元数据",
+    "descriptionZh": "保留 azureripple 元数据",
     "behaviors": {
       "idle": {
         "row": 0
@@ -373,14 +373,14 @@ fn import_pet_folder_preserves_manifest_metadata() {
     },
     "sound": {
       "interactionSounds": {
-        "click": "azurerose/sound/click.mp3"
+        "click": "azureripple/sound/click.mp3"
       }
     }
   }
 }"#,
     );
-    fs::create_dir_all(source_dir.join("azurerose/sound")).unwrap();
-    fs::write(source_dir.join("azurerose/sound/click.mp3"), b"click").unwrap();
+    fs::create_dir_all(source_dir.join("azureripple/sound")).unwrap();
+    fs::write(source_dir.join("azureripple/sound/click.mp3"), b"click").unwrap();
 
     store.import_pet_folder(&source_dir).unwrap();
 
@@ -393,12 +393,12 @@ fn import_pet_folder_preserves_manifest_metadata() {
     assert_eq!(installed_manifest["displayNameZh"], "元数据音效宠物");
     assert_eq!(installed_manifest["descriptionZh"], "保留导入元数据");
     assert_eq!(installed_manifest["spritesheetPath"], "spritesheet.png");
-    assert_eq!(installed_manifest["azurerose"]["schemaVersion"], 1);
+    assert_eq!(installed_manifest["azureripple"]["schemaVersion"], 1);
     assert_eq!(
-        installed_manifest["azurerose"]["descriptionZh"],
-        "保留 azurerose 元数据"
+        installed_manifest["azureripple"]["descriptionZh"],
+        "保留 azureripple 元数据"
     );
-    assert_eq!(installed_manifest["azurerose"]["behaviors"]["idle"]["row"], 0);
+    assert_eq!(installed_manifest["azureripple"]["behaviors"]["idle"]["row"], 0);
 }
 
 fn create_pet_with_manifest(dir: &Path, manifest: &str) {
@@ -408,7 +408,7 @@ fn create_pet_with_manifest(dir: &Path, manifest: &str) {
 }
 
 fn create_sound_pet(dir: &Path, id: &str, display_name: &str) {
-    fs::create_dir_all(dir.join("azurerose/sound")).unwrap();
+    fs::create_dir_all(dir.join("azureripple/sound")).unwrap();
     fs::write(
         dir.join("pet.json"),
         format!(
@@ -420,10 +420,10 @@ fn create_sound_pet(dir: &Path, id: &str, display_name: &str) {
   "frameHeight": 64,
   "gridColumns": 8,
   "gridRows": 9,
-  "azurerose": {{
+  "azureripple": {{
     "sound": {{
       "interactionSounds": {{
-        "click": "azurerose/sound/click.mp3"
+        "click": "azureripple/sound/click.mp3"
       }}
     }}
   }}
@@ -432,5 +432,5 @@ fn create_sound_pet(dir: &Path, id: &str, display_name: &str) {
     )
     .unwrap();
     fs::write(dir.join("spritesheet.png"), b"sprite").unwrap();
-    fs::write(dir.join("azurerose/sound/click.mp3"), b"click").unwrap();
+    fs::write(dir.join("azureripple/sound/click.mp3"), b"click").unwrap();
 }

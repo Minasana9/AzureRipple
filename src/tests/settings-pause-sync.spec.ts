@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { createAppHarness, azurerose } from "./app-harness";
+import { createAppHarness, azureripple } from "./app-harness";
 
 test("show messages switch calls set_agent_message_visible and syncs across windows", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: true,
@@ -43,10 +43,10 @@ test("show messages switch calls set_agent_message_visible and syncs across wind
 test("pet visibility switch toggles the pet window", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: true,
@@ -78,10 +78,10 @@ test("pet visibility switch toggles the pet window", async ({ browser }) => {
 test("pet visibility switch follows system menu visibility changes", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: true,
@@ -95,12 +95,12 @@ test("pet visibility switch follows system menu visibility changes", async ({ br
   await expect(visibilityToggle).toHaveAttribute("aria-checked", "true");
 
   await settingsPage.evaluate(() => {
-    window.__azureroseTestEmit("azurerose-pet-window-visibility-changed", false);
+    window.__azurerippleTestEmit("azureripple-pet-window-visibility-changed", false);
   });
   await expect(visibilityToggle).toHaveAttribute("aria-checked", "false");
 
   await settingsPage.evaluate(() => {
-    window.__azureroseTestEmit("azurerose-pet-window-visibility-changed", true);
+    window.__azurerippleTestEmit("azureripple-pet-window-visibility-changed", true);
   });
   await expect(visibilityToggle).toHaveAttribute("aria-checked", "true");
 });

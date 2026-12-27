@@ -2,7 +2,7 @@ use super::helpers::{
     manager_with_fake_agent_names, manager_with_fake_agents, read_json, with_cleared_copilot_home,
     with_copilot_home, with_empty_copilot_home,
 };
-use azurerose_lib::agents::AgentManager;
+use azureripple_lib::agents::AgentManager;
 use serde_json::Value;
 use std::{
     fs,
@@ -27,11 +27,11 @@ fn copilot_install_writes_user_hook_file() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agents(&root, &home);
 
         let result = manager.install("copilot").unwrap();
-        let hooks = read_json(home.join(".copilot/hooks/azurerose.json"));
+        let hooks = read_json(home.join(".copilot/hooks/azureripple.json"));
 
         assert!(result.adapter.installed);
         assert_eq!(result.adapter.id, "copilot");
@@ -43,7 +43,7 @@ fn copilot_install_writes_user_hook_file() {
             assert_eq!(hook["timeoutSec"], 1);
             let bash = hook["bash"].as_str().unwrap();
             assert!(
-                bash.contains("azurerose-hook.sh"),
+                bash.contains("azureripple-hook.sh"),
                 "{event} missing helper: {bash}"
             );
             assert!(
@@ -59,13 +59,13 @@ fn copilot_home_overrides_default_user_hook_path() {
     with_copilot_home(|copilot_home| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agents(&root, &home);
 
         manager.install("copilot").unwrap();
 
-        assert!(copilot_home.join("hooks/azurerose.json").exists());
-        assert!(!home.join(".copilot/hooks/azurerose.json").exists());
+        assert!(copilot_home.join("hooks/azureripple.json").exists());
+        assert!(!home.join(".copilot/hooks/azureripple.json").exists());
     });
 }
 
@@ -74,22 +74,22 @@ fn empty_copilot_home_falls_back_to_default_user_hook_path() {
     with_empty_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agents(&root, &home);
 
         manager.install("copilot").unwrap();
 
-        assert!(home.join(".copilot/hooks/azurerose.json").exists());
-        assert!(!temp.path().join("hooks/azurerose.json").exists());
+        assert!(home.join(".copilot/hooks/azureripple.json").exists());
+        assert!(!temp.path().join("hooks/azureripple.json").exists());
     });
 }
 
 #[test]
-fn copilot_uninstall_removes_only_azurerose_hook_file_and_metadata() {
+fn copilot_uninstall_removes_only_azureripple_hook_file_and_metadata() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agents(&root, &home);
         let hooks_dir = home.join(".copilot/hooks");
         let user_hook = hooks_dir.join("user-owned.json");
@@ -101,7 +101,7 @@ fn copilot_uninstall_removes_only_azurerose_hook_file_and_metadata() {
         let result = manager.uninstall("copilot").unwrap();
 
         assert!(!result.adapter.installed);
-        assert!(!hooks_dir.join("azurerose.json").exists());
+        assert!(!hooks_dir.join("azureripple.json").exists());
         assert!(user_hook.exists());
         assert!(!root.join("adapters/copilot.json").exists());
     });
@@ -112,13 +112,13 @@ fn copilot_agent_stop_bash_command_outputs_empty_json_when_helper_is_missing() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agents(&root, &home);
 
         manager.install("copilot").unwrap();
-        fs::remove_file(root.join("hooks/azurerose-hook.sh")).unwrap();
+        fs::remove_file(root.join("hooks/azureripple-hook.sh")).unwrap();
 
-        let hooks = read_json(home.join(".copilot/hooks/azurerose.json"));
+        let hooks = read_json(home.join(".copilot/hooks/azureripple.json"));
         let command = single_event_hook(&hooks, "agentStop")["bash"]
             .as_str()
             .unwrap();
@@ -141,7 +141,7 @@ fn copilot_pre_tool_command_posts_camel_case_tool_payload() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let runtime = temp.path().join("runtime");
         let manager = manager_with_fake_agents(&root, &home);
 
@@ -190,13 +190,13 @@ fn copilot_pre_tool_command_posts_camel_case_tool_payload() {
             }
         });
 
-        let hooks = read_json(home.join(".copilot/hooks/azurerose.json"));
+        let hooks = read_json(home.join(".copilot/hooks/azureripple.json"));
         let command = single_event_hook(&hooks, "preToolUse")["bash"]
             .as_str()
             .unwrap();
         let mut child = Command::new("bash")
             .args(["-c", command])
-            .env("AZUREROSE_RUNTIME_DIR", &runtime)
+            .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -232,7 +232,7 @@ fn copilot_user_prompt_command_posts_prompt_summary() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let runtime = temp.path().join("runtime");
         let manager = manager_with_fake_agents(&root, &home);
 
@@ -281,13 +281,13 @@ fn copilot_user_prompt_command_posts_prompt_summary() {
             }
         });
 
-        let hooks = read_json(home.join(".copilot/hooks/azurerose.json"));
+        let hooks = read_json(home.join(".copilot/hooks/azureripple.json"));
         let command = single_event_hook(&hooks, "userPromptSubmitted")["bash"]
             .as_str()
             .unwrap();
         let mut child = Command::new("bash")
             .args(["-c", command])
-            .env("AZUREROSE_RUNTIME_DIR", &runtime)
+            .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -323,7 +323,7 @@ fn forged_copilot_helper_mentions_are_not_current_install() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let hooks = home.join(".copilot/hooks/azurerose.json");
+        let hooks = home.join(".copilot/hooks/azureripple.json");
         fs::create_dir_all(hooks.parent().unwrap()).unwrap();
 
         let mut events = serde_json::Map::new();
@@ -332,7 +332,7 @@ fn forged_copilot_helper_mentions_are_not_current_install() {
                 event.to_string(),
                 serde_json::json!([{
                     "type": "command",
-                    "bash": format!("if [ -f '/tmp/not-helper' ]; then echo azurerose-hook.sh copilot {kind}; else echo \"{{}}\"; fi"),
+                    "bash": format!("if [ -f '/tmp/not-helper' ]; then echo azureripple-hook.sh copilot {kind}; else echo \"{{}}\"; fi"),
                     "timeoutSec": 1
                 }]),
             );
@@ -346,7 +346,7 @@ fn forged_copilot_helper_mentions_are_not_current_install() {
             .unwrap(),
         )
         .unwrap();
-        let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+        let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
         let summary = manager.inspect("copilot").unwrap();
 
@@ -359,7 +359,7 @@ fn commented_copilot_helper_mentions_are_not_current_install() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let hooks = home.join(".copilot/hooks/azurerose.json");
+        let hooks = home.join(".copilot/hooks/azureripple.json");
         fs::create_dir_all(hooks.parent().unwrap()).unwrap();
 
         let mut events = serde_json::Map::new();
@@ -368,7 +368,7 @@ fn commented_copilot_helper_mentions_are_not_current_install() {
                 event.to_string(),
                 serde_json::json!([{
                     "type": "command",
-                    "bash": format!("if [ -f '/tmp/not-helper' ]; then '/tmp/not-helper' # azurerose-hook.sh copilot {kind}; else echo \"{{}}\"; fi"),
+                    "bash": format!("if [ -f '/tmp/not-helper' ]; then '/tmp/not-helper' # azureripple-hook.sh copilot {kind}; else echo \"{{}}\"; fi"),
                     "timeoutSec": 1
                 }]),
             );
@@ -382,7 +382,7 @@ fn commented_copilot_helper_mentions_are_not_current_install() {
             .unwrap(),
         )
         .unwrap();
-        let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+        let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
         let summary = manager.inspect("copilot").unwrap();
 
@@ -395,7 +395,7 @@ fn mismatched_guard_and_invocation_paths_are_not_current_install() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let hooks = home.join(".copilot/hooks/azurerose.json");
+        let hooks = home.join(".copilot/hooks/azureripple.json");
         fs::create_dir_all(hooks.parent().unwrap()).unwrap();
 
         let mut events = serde_json::Map::new();
@@ -404,7 +404,7 @@ fn mismatched_guard_and_invocation_paths_are_not_current_install() {
                 event.to_string(),
                 serde_json::json!([{
                     "type": "command",
-                    "bash": format!("if [ -f '/tmp/not-helper' ]; then '/tmp/azurerose-hook.sh' copilot {kind}; else echo \"{{}}\"; fi"),
+                    "bash": format!("if [ -f '/tmp/not-helper' ]; then '/tmp/azureripple-hook.sh' copilot {kind}; else echo \"{{}}\"; fi"),
                     "timeoutSec": 1
                 }]),
             );
@@ -418,7 +418,7 @@ fn mismatched_guard_and_invocation_paths_are_not_current_install() {
             .unwrap(),
         )
         .unwrap();
-        let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+        let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
         let summary = manager.inspect("copilot").unwrap();
 
@@ -427,11 +427,11 @@ fn mismatched_guard_and_invocation_paths_are_not_current_install() {
 }
 
 #[test]
-fn stale_azurerose_helper_paths_are_not_current_install() {
+fn stale_azureripple_helper_paths_are_not_current_install() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let hooks = home.join(".copilot/hooks/azurerose.json");
+        let hooks = home.join(".copilot/hooks/azureripple.json");
         fs::create_dir_all(hooks.parent().unwrap()).unwrap();
 
         let mut events = serde_json::Map::new();
@@ -440,7 +440,7 @@ fn stale_azurerose_helper_paths_are_not_current_install() {
                 event.to_string(),
                 serde_json::json!([{
                     "type": "command",
-                    "bash": format!("if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' copilot {kind}; else echo \"{{}}\"; fi"),
+                    "bash": format!("if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' copilot {kind}; else echo \"{{}}\"; fi"),
                     "timeoutSec": 1
                 }]),
             );
@@ -454,7 +454,7 @@ fn stale_azurerose_helper_paths_are_not_current_install() {
             .unwrap(),
         )
         .unwrap();
-        let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+        let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
         let summary = manager.inspect("copilot").unwrap();
 
@@ -468,15 +468,15 @@ fn copilot_install_is_unsupported_on_windows() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agents(&root, &home);
 
         let error = manager.install("copilot").unwrap_err().to_string();
 
         assert!(error.contains("Copilot CLI"));
         assert!(error.contains("Windows"));
-        assert!(!home.join(".copilot/hooks/azurerose.json").exists());
-        assert!(!root.join("hooks/azurerose-hook.sh").exists());
+        assert!(!home.join(".copilot/hooks/azureripple.json").exists());
+        assert!(!root.join("hooks/azureripple-hook.sh").exists());
     });
 }
 
@@ -519,8 +519,8 @@ fn copilot_install_rejects_invalid_existing_hook_file_without_overwriting() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
-        let hooks = home.join(".copilot/hooks/azurerose.json");
+        let root = temp.path().join(".azureripple");
+        let hooks = home.join(".copilot/hooks/azureripple.json");
         fs::create_dir_all(hooks.parent().unwrap()).unwrap();
         fs::write(&hooks, "{not valid json").unwrap();
         let manager = manager_with_fake_agents(&root, &home);
@@ -538,7 +538,7 @@ fn copilot_install_rejects_missing_cli_without_writing_hooks() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager =
             AgentManager::new_with_exact_executable_search_paths(&root, &home, Vec::new());
 
@@ -546,7 +546,7 @@ fn copilot_install_rejects_missing_cli_without_writing_hooks() {
 
         assert!(error.contains("Copilot CLI"));
         assert!(error.contains("not installed"));
-        assert!(!home.join(".copilot/hooks/azurerose.json").exists());
+        assert!(!home.join(".copilot/hooks/azureripple.json").exists());
         assert!(!root.join("adapters/copilot.json").exists());
     });
 }
@@ -556,18 +556,18 @@ fn copilot_install_finds_fake_copilot_executable() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let manager = manager_with_fake_agent_names(&root, &home, &["copilot"]);
 
         let result = manager.install("copilot").unwrap();
 
         assert!(result.adapter.installed);
-        assert!(home.join(".copilot/hooks/azurerose.json").exists());
+        assert!(home.join(".copilot/hooks/azureripple.json").exists());
     });
 }
 
 fn single_event_hook<'a>(hooks: &'a Value, event: &str) -> &'a Value {
     let entries = hooks["hooks"][event].as_array().unwrap();
-    assert_eq!(entries.len(), 1, "{event} should have one AzureRose hook");
+    assert_eq!(entries.len(), 1, "{event} should have one AzureRipple hook");
     &entries[0]
 }

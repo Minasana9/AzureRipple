@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createAppHarness, azurerose } from "./app-harness";
+import { createAppHarness, azureripple } from "./app-harness";
 
 const sectionCases = [
   { section: "agents", heading: "Agent integrations" },
@@ -12,10 +12,10 @@ const sectionCases = [
 test("navigate-to-section event activates each settings tab", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: true,
@@ -31,11 +31,11 @@ test("navigate-to-section event activates each settings tab", async ({ browser }
       ({ event, payload }) => {
         (
           window as unknown as {
-            __azureroseTestEmit: (e: string, p: unknown) => void;
+            __azurerippleTestEmit: (e: string, p: unknown) => void;
           }
-        ).__azureroseTestEmit(event, payload);
+        ).__azurerippleTestEmit(event, payload);
       },
-      { event: "azurerose-navigate-to-section", payload: section },
+      { event: "azureripple-navigate-to-section", payload: section },
     );
 
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();

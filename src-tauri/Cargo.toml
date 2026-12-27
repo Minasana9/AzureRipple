@@ -1,19 +1,19 @@
 [package]
-name = "azurerose"
+name = "azureripple"
 version = "2.0.1"
 description = "Local desktop pet companion for Agent CLI workflows"
-authors = ["AzureRose contributors"]
+authors = ["AzureRipple contributors"]
 edition = "2021"
 
 [lib]
-name = "azurerose_lib"
+name = "azureripple_lib"
 path = "src/lib.rs"
 
 [[bin]]
 # macOS uses the executable filename for the Dock label when no .app bundle
-# is present (i.e. `pnpm tauri dev`). Capitalize so the Dock shows "AzureRose"
+# is present (i.e. `pnpm tauri dev`). Capitalize so the Dock shows "AzureRipple"
 # in dev as it already does in the bundled .app via CFBundleName.
-name = "AzureRose"
+name = "AzureRipple"
 path = "src/main.rs"
 
 [build-dependencies]

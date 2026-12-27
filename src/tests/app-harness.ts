@@ -133,64 +133,64 @@ type HarnessMonitor = {
   };
 };
 
-const appStateChangedEvent = "azurerose-app-state-changed";
+const appStateChangedEvent = "azureripple-app-state-changed";
 const defaultHarnessUserAgent =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36";
 
-export const azurerose: PetSummary = {
-  id: "azurerose",
-  slug: "azurerose",
-  displayName: "AzureRose",
-  description: "Default AzureRose pet",
+export const azureripple: PetSummary = {
+  id: "azureripple",
+  slug: "azureripple",
+  displayName: "AzureRipple",
+  description: "Default AzureRipple pet",
   frameWidth: 192,
   frameHeight: 208,
   gridColumns: 8,
   gridRows: 9,
   builtIn: true,
-  spritePath: "/pets/azurerose/spritesheet.webp",
+  spritePath: "/pets/azureripple/spritesheet.webp",
 };
 
-export const azureroseWithSounds: PetSummary = {
-  ...azurerose,
+export const azurerippleWithSounds: PetSummary = {
+  ...azureripple,
   sounds: {
     interactionSounds: {
-      click: "/pets/azurerose/azurerose/sound/click.mp3",
-      doubleClick: "/pets/azurerose/azurerose/sound/surprised.mp3",
-      petted: "/pets/azurerose/azurerose/sound/purr.mp3",
-      pettedSlow: "/pets/azurerose/azurerose/sound/sigh.mp3",
-      dragLand: "/pets/azurerose/azurerose/sound/wheee.mp3",
+      click: "/pets/azureripple/azureripple/sound/click.mp3",
+      doubleClick: "/pets/azureripple/azureripple/sound/surprised.mp3",
+      petted: "/pets/azureripple/azureripple/sound/purr.mp3",
+      pettedSlow: "/pets/azureripple/azureripple/sound/sigh.mp3",
+      dragLand: "/pets/azureripple/azureripple/sound/wheee.mp3",
     },
     agentSounds: {
-      thinking: "/pets/azurerose/azurerose/sound/hmm.mp3",
-      editing: "/pets/azurerose/azurerose/sound/tap.mp3",
-      inspecting: "/pets/azurerose/azurerose/sound/peek.mp3",
-      awaitingApproval: "/pets/azurerose/azurerose/sound/wait.mp3",
-      celebrating: "/pets/azurerose/azurerose/sound/yay.mp3",
-      failed: "/pets/azurerose/azurerose/sound/oof.mp3",
+      thinking: "/pets/azureripple/azureripple/sound/hmm.mp3",
+      editing: "/pets/azureripple/azureripple/sound/tap.mp3",
+      inspecting: "/pets/azureripple/azureripple/sound/peek.mp3",
+      awaitingApproval: "/pets/azureripple/azureripple/sound/wait.mp3",
+      celebrating: "/pets/azureripple/azureripple/sound/yay.mp3",
+      failed: "/pets/azureripple/azureripple/sound/oof.mp3",
     },
   },
 };
 
-export const azureroseSoundPack: SoundPackSummary = {
-  id: "system:azurerose",
-  slug: "azurerose",
-  displayName: "AzureRose",
+export const azurerippleSoundPack: SoundPackSummary = {
+  id: "system:azureripple",
+  slug: "azureripple",
+  displayName: "AzureRipple",
   builtIn: true,
   sounds: {
     interactionSounds: {
-      click: "/sounds/azurerose/click.mp3",
-      doubleClick: "/sounds/azurerose/surprised.mp3",
-      petted: "/sounds/azurerose/purr.mp3",
-      pettedSlow: "/sounds/azurerose/sigh.mp3",
-      dragLand: "/sounds/azurerose/wheee.mp3",
+      click: "/sounds/azureripple/click.mp3",
+      doubleClick: "/sounds/azureripple/surprised.mp3",
+      petted: "/sounds/azureripple/purr.mp3",
+      pettedSlow: "/sounds/azureripple/sigh.mp3",
+      dragLand: "/sounds/azureripple/wheee.mp3",
     },
     agentSounds: {
-      thinking: "/sounds/azurerose/hmm.mp3",
-      editing: "/sounds/azurerose/tap.mp3",
-      inspecting: "/sounds/azurerose/peek.mp3",
-      awaitingApproval: "/sounds/azurerose/wait.mp3",
-      celebrating: "/sounds/azurerose/yay.mp3",
-      failed: "/sounds/azurerose/oof.mp3",
+      thinking: "/sounds/azureripple/hmm.mp3",
+      editing: "/sounds/azureripple/tap.mp3",
+      inspecting: "/sounds/azureripple/peek.mp3",
+      awaitingApproval: "/sounds/azureripple/wait.mp3",
+      celebrating: "/sounds/azureripple/yay.mp3",
+      failed: "/sounds/azureripple/oof.mp3",
     },
   },
 };
@@ -271,7 +271,7 @@ export const antigravityAdapter: AdapterSummary = {
 export const copilotAdapter: AdapterSummary = {
   id: "copilot",
   displayName: "Copilot CLI",
-  configPath: "/home/.copilot/hooks/azurerose.json",
+  configPath: "/home/.copilot/hooks/azureripple.json",
   installed: false,
   healthy: false,
   message: "Configuration path not created yet",
@@ -280,7 +280,7 @@ export const copilotAdapter: AdapterSummary = {
 export const piAdapter: AdapterSummary = {
   id: "pi",
   displayName: "Pi",
-  configPath: "/home/.pi/agent/extensions/azurerose/index.ts",
+  configPath: "/home/.pi/agent/extensions/azureripple/index.ts",
   installed: false,
   healthy: false,
   message: "Configuration path not created yet",
@@ -297,19 +297,19 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
   let importPreviews = options.importPreviews ?? [];
   const dialogOpenPaths = [...(options.dialogOpenPaths ?? [])];
   let state: AppState = options.state ?? {
-    currentPetId: azurerose.id,
-    currentSoundPackId: azureroseSoundPack.id,
+    currentPetId: azureripple.id,
+    currentSoundPackId: azurerippleSoundPack.id,
     locale: "en-US",
     localePreference: "en-US",
-    pets: [azurerose],
-    soundPacks: [azureroseSoundPack],
+    pets: [azureripple],
+    soundPacks: [azurerippleSoundPack],
     onboardingComplete: false,
     petWindowSize: 40,
     agentMessageDisplay: "all",
     agentMessageVisible: true,
   };
   if (state.soundPacks === undefined) {
-    state = { ...state, soundPacks: [azureroseSoundPack] };
+    state = { ...state, soundPacks: [azurerippleSoundPack] };
   }
   if (state.currentSoundPackId === undefined) {
     state = {
@@ -365,7 +365,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
     await Promise.all(
       pages.map((targetPage) =>
         targetPage.evaluate(
-          ({ event, payload }) => window.__azureroseTestEmit(event, payload),
+          ({ event, payload }) => window.__azurerippleTestEmit(event, payload),
           { event: appStateChangedEvent, payload: state },
         ),
       ),
@@ -376,7 +376,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
     await Promise.all(
       pages.map((targetPage) =>
         targetPage.evaluate(
-          ({ event, payload }) => window.__azureroseTestEmit(event, payload),
+          ({ event, payload }) => window.__azurerippleTestEmit(event, payload),
           {
             event: "pet-state-changed",
             payload: {
@@ -398,9 +398,9 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
       await page.addInitScript((section) => {
         (
           window as typeof window & {
-            __AZUREROSE_INITIAL_SETTINGS_SECTION__?: string;
+            __AZURERIPPLE_INITIAL_SETTINGS_SECTION__?: string;
           }
-        ).__AZUREROSE_INITIAL_SETTINGS_SECTION__ = section;
+        ).__AZURERIPPLE_INITIAL_SETTINGS_SECTION__ = section;
       }, pageOptions.initialSettingsSection);
     }
     if (options.windowSizes?.[label]) {
@@ -413,7 +413,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
     );
 
     await page.exposeBinding(
-      "__azureroseInvoke",
+      "__azurerippleInvoke",
       async (source, command: string, args: Record<string, unknown> = {}) => {
         calls.push({ command, args });
         const configuredDelayMs = options.commandDelayMs?.[command] ?? 0;
@@ -539,7 +539,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
           await Promise.all(
             pages.map((targetPage) =>
               targetPage.evaluate(
-                ({ event, payload }) => window.__azureroseTestEmit(event, payload),
+                ({ event, payload }) => window.__azurerippleTestEmit(event, payload),
                 { event: args.event as string, payload: args.payload },
               ),
             ),
@@ -643,9 +643,9 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
           await Promise.all(
             pages.map((targetPage) =>
               targetPage.evaluate(
-                ({ event, payload }) => window.__azureroseTestEmit(event, payload),
+                ({ event, payload }) => window.__azurerippleTestEmit(event, payload),
                 {
-                  event: "azurerose-pet-window-visibility-changed",
+                  event: "azureripple-pet-window-visibility-changed",
                   payload: petVisible,
                 },
               ),
@@ -676,7 +676,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
         if (command === "remove_pet") {
           state = {
             ...state,
-            currentPetId: state.currentPetId === args.petId ? azurerose.id : state.currentPetId,
+            currentPetId: state.currentPetId === args.petId ? azureripple.id : state.currentPetId,
             pets: state.pets.filter((pet) => pet.id !== args.petId),
           };
           await emitAppState();
@@ -695,7 +695,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
                   installed,
                   healthy: installed,
                   message: installed
-                    ? "AzureRose hook installed"
+                    ? "AzureRipple hook installed"
                     : "Configuration path not created yet",
                 }
               : adapter,
@@ -726,10 +726,10 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
       const callbacks = new Map<number, (payload: unknown) => void>();
       const listeners: Listener[] = [];
 
-      window.__azurerosePlayedSoundUrls = [];
+      window.__azureripplePlayedSoundUrls = [];
       HTMLMediaElement.prototype.play = function () {
         const rawSrc = (this as HTMLAudioElement).getAttribute("src");
-        window.__azurerosePlayedSoundUrls.push(
+        window.__azureripplePlayedSoundUrls.push(
           rawSrc || (this as HTMLAudioElement).currentSrc || (this as HTMLAudioElement).src,
         );
         return Promise.resolve();
@@ -781,17 +781,17 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
             return null;
           }
           if (command === "plugin:event|emit" || command === "plugin:event|emit_to") {
-            return window.__azureroseInvoke(command, args);
+            return window.__azurerippleInvoke(command, args);
           }
           if (command === "plugin:window|get_all_windows") {
             return ["pet", "settings"];
           }
-          return window.__azureroseInvoke(command, args);
+          return window.__azurerippleInvoke(command, args);
         },
       };
-      window.__azureroseTestListenerCount = (event: string) =>
+      window.__azurerippleTestListenerCount = (event: string) =>
         listeners.filter((listener) => listener.event === event).length;
-      window.__azureroseTestEmit = (event: string, payload: unknown) => {
+      window.__azurerippleTestEmit = (event: string, payload: unknown) => {
         for (const listener of listeners) {
           if (listener.event !== event) {
             continue;
@@ -838,18 +838,18 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
       messages: payload.messages,
     };
     await page.evaluate(
-      ({ event, payload: data }) => window.__azureroseTestEmit(event, data),
+      ({ event, payload: data }) => window.__azurerippleTestEmit(event, data),
       { event: "pet-state-changed", payload },
     );
   }
 
   async function playedSoundUrls(page: Page) {
-    return page.evaluate(() => window.__azurerosePlayedSoundUrls);
+    return page.evaluate(() => window.__azureripplePlayedSoundUrls);
   }
 
   async function clearPlayedSoundUrls(page: Page) {
     await page.evaluate(() => {
-      window.__azurerosePlayedSoundUrls = [];
+      window.__azureripplePlayedSoundUrls = [];
     });
   }
 
@@ -863,8 +863,8 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
       await Promise.all(
         pages.map((targetPage) =>
           targetPage.evaluate(
-            ({ event, payload }) => window.__azureroseTestEmit(event, payload),
-            { event: "azurerose-pet-context-menu-action", payload: action },
+            ({ event, payload }) => window.__azurerippleTestEmit(event, payload),
+            { event: "azureripple-pet-context-menu-action", payload: action },
           ),
         ),
       );
@@ -872,7 +872,7 @@ export async function createAppHarness(browser: Browser, options: AppHarnessOpti
     emitRuntimeUpdate,
     invocations: (command: string) => calls.filter((call) => call.command === command),
     listenerCount: (page: Page, event: string) =>
-      page.evaluate((targetEvent) => window.__azureroseTestListenerCount(targetEvent), event),
+      page.evaluate((targetEvent) => window.__azurerippleTestListenerCount(targetEvent), event),
     openPage,
     playedSoundUrls,
     setCodexPets: (nextCodexPets: PetSummary[]) => {
@@ -900,10 +900,10 @@ declare global {
       convertFileSrc: (filePath: string) => string;
       invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
     };
-    __azureroseInvoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
-    __azurerosePlayedSoundUrls: string[];
-    __azureroseScrolledPetIds: string[];
-    __azureroseTestListenerCount: (event: string) => number;
-    __azureroseTestEmit: (event: string, payload: unknown) => void;
+    __azurerippleInvoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+    __azureripplePlayedSoundUrls: string[];
+    __azurerippleScrolledPetIds: string[];
+    __azurerippleTestListenerCount: (event: string) => number;
+    __azurerippleTestEmit: (event: string, payload: unknown) => void;
   }
 }

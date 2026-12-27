@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use azurerose_lib::agents::AgentManager;
+use azureripple_lib::agents::AgentManager;
 use serde_json::Value;
 use std::{env, ffi::OsString, fs, path::PathBuf, sync::Mutex};
 

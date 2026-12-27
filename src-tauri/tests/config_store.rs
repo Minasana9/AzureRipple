@@ -1,4 +1,4 @@
-use azurerose_lib::{
+use azureripple_lib::{
     app_state::AgentMessageDisplay,
     config_store::ConfigStore,
     i18n::{Locale, LocalePreference},
@@ -6,16 +6,16 @@ use azurerose_lib::{
 use std::{fs, path::Path, path::PathBuf};
 
 const NON_DEFAULT_BUILTIN_PET_ID: &str = "dragon";
-const PRIMARY_BUILTIN_PET_ID: &str = "azurerose-neo";
-const SECONDARY_BUILTIN_PET_ID: &str = "azurerose-nia";
-const TERTIARY_BUILTIN_PET_ID: &str = "azurerose-mecha";
+const PRIMARY_BUILTIN_PET_ID: &str = "azureripple-neo";
+const SECONDARY_BUILTIN_PET_ID: &str = "azureripple-nia";
+const TERTIARY_BUILTIN_PET_ID: &str = "azureripple-mecha";
 
 fn builtin_pets_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/pets")
 }
 
 fn make_store(temp: &tempfile::TempDir) -> ConfigStore {
-    ConfigStore::with_builtin_dir(temp.path().join(".azurerose"), builtin_pets_dir())
+    ConfigStore::with_builtin_dir(temp.path().join(".azureripple"), builtin_pets_dir())
 }
 
 #[test]
@@ -25,14 +25,14 @@ fn ensure_ready_initializes_default_pet_tree_without_copying_builtins() {
 
     let state = store.ensure_ready().unwrap();
 
-    assert_eq!(state.current_pet_id, "system:azurerose-neo");
+    assert_eq!(state.current_pet_id, "system:azureripple-neo");
     assert!(!state.onboarding_complete);
     assert_eq!(state.agent_message_display, AgentMessageDisplay::All);
-    assert!(state.pets.iter().any(|pet| pet.id == "system:azurerose-neo"));
+    assert!(state.pets.iter().any(|pet| pet.id == "system:azureripple-neo"));
     assert!(store.root().join("config.json").exists());
     assert!(store.root().join("runtime").exists());
     // Built-in pets are not copied to the user dir under the new architecture.
-    assert!(!store.root().join("pets/azurerose-neo").exists());
+    assert!(!store.root().join("pets/azureripple-neo").exists());
     assert!(!store
         .root()
         .join("pets")
@@ -57,9 +57,9 @@ fn list_pets_exposes_all_builtin_packages_from_resource_dir() {
         .find(|pet| pet.id == format!("system:{NON_DEFAULT_BUILTIN_PET_ID}"))
         .unwrap();
 
-    assert!(ids.contains(&"system:azurerose-neo"));
-    assert!(ids.contains(&"system:azurerose-nia"));
-    assert!(ids.contains(&"system:azurerose-mecha"));
+    assert!(ids.contains(&"system:azureripple-neo"));
+    assert!(ids.contains(&"system:azureripple-nia"));
+    assert!(ids.contains(&"system:azureripple-mecha"));
     assert!(ids.contains(&format!("system:{NON_DEFAULT_BUILTIN_PET_ID}").as_str()));
     assert!(dragon.built_in);
 }
@@ -77,14 +77,14 @@ fn list_pets_returns_user_imports_alongside_builtins() {
         .iter()
         .find(|pet| pet.id == "user:desk-cat")
         .unwrap();
-    let azurerose_neo = state
+    let azureripple_neo = state
         .pets
         .iter()
-        .find(|pet| pet.id == "system:azurerose-neo")
+        .find(|pet| pet.id == "system:azureripple-neo")
         .unwrap();
 
     assert!(!desk_cat.built_in);
-    assert!(azurerose_neo.built_in);
+    assert!(azureripple_neo.built_in);
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn list_pets_orders_brand_pets_then_user_imports_then_other_builtins() {
 
     let pets = store.list_pets().unwrap();
 
-    assert_eq!(pets[0].id, "system:azurerose-neo");
+    assert_eq!(pets[0].id, "system:azureripple-neo");
     assert_eq!(pets[1].id, format!("system:{SECONDARY_BUILTIN_PET_ID}"));
     assert_eq!(pets[2].id, format!("system:{TERTIARY_BUILTIN_PET_ID}"));
 
@@ -139,21 +139,21 @@ fn list_pets_orders_brand_pets_then_user_imports_then_other_builtins() {
         .enumerate()
         .filter_map(|(idx, pet)| (!pet.built_in).then_some((idx, pet.id.as_str())))
         .collect::<Vec<_>>();
-    let builtin_non_azurerose_indices = pets
+    let builtin_non_azureripple_indices = pets
         .iter()
         .enumerate()
         .filter_map(|(idx, pet)| {
             (pet.built_in
-                && pet.id != "system:azurerose-neo"
-                && pet.id != "system:azurerose-nia"
-                && pet.id != "system:azurerose-mecha")
+                && pet.id != "system:azureripple-neo"
+                && pet.id != "system:azureripple-nia"
+                && pet.id != "system:azureripple-mecha")
                 .then_some((idx, pet.id.as_str()))
         })
         .collect::<Vec<_>>();
 
     // Every user import must come before any non-priority built-in.
     let max_user_idx = user_indices.iter().map(|(idx, _)| *idx).max().unwrap();
-    let min_builtin_idx = builtin_non_azurerose_indices
+    let min_builtin_idx = builtin_non_azureripple_indices
         .iter()
         .map(|(idx, _)| *idx)
         .min()
@@ -170,15 +170,15 @@ fn ensure_ready_preserves_user_pet_that_shadows_builtin_id() {
     let temp = tempfile::tempdir().unwrap();
     let store = make_store(&temp);
     fs::create_dir_all(store.root().join("pets")).unwrap();
-    create_user_pet(store.root(), PRIMARY_BUILTIN_PET_ID, "User AzureRose Neo");
+    create_user_pet(store.root(), PRIMARY_BUILTIN_PET_ID, "User AzureRipple Neo");
     create_user_pet(store.root(), "desk-cat", "Desk Cat");
 
     let state = store.ensure_ready().unwrap();
 
-    assert!(store.root().join("pets/azurerose-neo").exists());
+    assert!(store.root().join("pets/azureripple-neo").exists());
     assert!(store.root().join("pets/desk-cat").exists());
-    assert!(state.pets.iter().any(|pet| pet.id == "system:azurerose-neo"));
-    assert!(state.pets.iter().any(|pet| pet.id == "user:azurerose-neo"));
+    assert!(state.pets.iter().any(|pet| pet.id == "system:azureripple-neo"));
+    assert!(state.pets.iter().any(|pet| pet.id == "user:azureripple-neo"));
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn remove_pet_deletes_user_pet_and_falls_back_when_current() {
 
     let state = store.remove_pet("user:desk-cat").unwrap();
 
-    assert_eq!(state.current_pet_id, "system:azurerose-neo");
+    assert_eq!(state.current_pet_id, "system:azureripple-neo");
     assert!(!state.pets.iter().any(|pet| pet.id == "user:desk-cat"));
     assert!(!store.root().join("pets/desk-cat").exists());
 }
@@ -361,7 +361,7 @@ fn remove_pet_rejects_built_in_pet() {
     let store = make_store(&temp);
     store.ensure_ready().unwrap();
 
-    let error = store.remove_pet("system:azurerose-neo").unwrap_err();
+    let error = store.remove_pet("system:azureripple-neo").unwrap_err();
 
     assert!(error.to_string().contains("built-in"));
 }
@@ -409,7 +409,7 @@ fn app_state_exposes_default_locale() {
     let store = make_store(&temp);
 
     let state = store.ensure_ready().unwrap();
-    let expected = azurerose_lib::i18n::default_locale();
+    let expected = azureripple_lib::i18n::default_locale();
 
     assert_eq!(state.locale, expected);
     assert_eq!(
@@ -449,7 +449,7 @@ fn legacy_system_locale_preference_is_migrated_to_detected_locale() {
     fs::write(&config_path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
 
     let state = store.ensure_ready().unwrap();
-    let expected = azurerose_lib::i18n::default_locale();
+    let expected = azureripple_lib::i18n::default_locale();
 
     assert_eq!(state.locale, expected);
     assert_eq!(
@@ -508,7 +508,7 @@ fn list_pets_hides_broken_user_packages_without_crashing() {
     let pets = store.list_pets().unwrap();
     let ids = pets.iter().map(|pet| pet.id.as_str()).collect::<Vec<_>>();
 
-    assert!(ids.contains(&"system:azurerose-neo"));
+    assert!(ids.contains(&"system:azureripple-neo"));
     assert!(ids.contains(&"user:good-pet"));
     assert!(!ids.contains(&"user:broken-pet"));
 }
@@ -688,7 +688,7 @@ fn set_agent_message_visible_persists_and_round_trips() {
     assert!(!updated.agent_message_visible);
 
     // Open a fresh handle pointed at the same root; field must survive.
-    let reopened = ConfigStore::with_builtin_dir(temp.path().join(".azurerose"), builtin_pets_dir());
+    let reopened = ConfigStore::with_builtin_dir(temp.path().join(".azureripple"), builtin_pets_dir());
     let state = reopened.app_state().unwrap();
     assert!(!state.agent_message_visible);
 }
@@ -696,12 +696,12 @@ fn set_agent_message_visible_persists_and_round_trips() {
 #[test]
 fn legacy_config_missing_agent_message_visible_defaults_to_true() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     fs::create_dir_all(&root).unwrap();
     // Write a config.json that resembles the old schema — no agentMessageVisible key.
     fs::write(
         root.join("config.json"),
-        r#"{"currentPetId":"azurerose","onboardingComplete":false,"petWindowSize":30}"#,
+        r#"{"currentPetId":"azureripple","onboardingComplete":false,"petWindowSize":30}"#,
     )
     .unwrap();
 
@@ -729,18 +729,18 @@ fn set_agent_auto_install_complete_persists_and_round_trips() {
 
     store.set_agent_auto_install_complete(true).unwrap();
 
-    let reopened = ConfigStore::with_builtin_dir(temp.path().join(".azurerose"), builtin_pets_dir());
+    let reopened = ConfigStore::with_builtin_dir(temp.path().join(".azureripple"), builtin_pets_dir());
     assert!(reopened.agent_auto_install_complete().unwrap());
 }
 
 #[test]
 fn legacy_config_missing_agent_auto_install_complete_defaults_to_false() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     fs::create_dir_all(&root).unwrap();
     fs::write(
         root.join("config.json"),
-        r#"{"currentPetId":"azurerose","onboardingComplete":false,"petWindowSize":30}"#,
+        r#"{"currentPetId":"azureripple","onboardingComplete":false,"petWindowSize":30}"#,
     )
     .unwrap();
 
@@ -752,7 +752,7 @@ fn legacy_config_missing_agent_auto_install_complete_defaults_to_false() {
 #[test]
 fn legacy_raw_user_current_pet_id_migrates_to_user_runtime_id() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     create_pet_package(&root.join("pets/desk-cat"), "desk-cat", "Desk Cat");
     write_legacy_config(&root, "desk-cat");
     let store = ConfigStore::with_builtin_dir(root.clone(), builtin_pets_dir());
@@ -768,7 +768,7 @@ fn legacy_raw_user_current_pet_id_migrates_to_user_runtime_id() {
 #[test]
 fn legacy_raw_builtin_current_pet_id_migrates_to_system_runtime_id() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     write_legacy_config(&root, NON_DEFAULT_BUILTIN_PET_ID);
     let store = ConfigStore::with_builtin_dir(root.clone(), builtin_pets_dir());
 
@@ -783,7 +783,7 @@ fn legacy_raw_builtin_current_pet_id_migrates_to_system_runtime_id() {
 #[test]
 fn legacy_raw_builtin_id_prefers_system_when_user_shadow_exists() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     create_pet_package(
         &root.join("pets").join(NON_DEFAULT_BUILTIN_PET_ID),
         NON_DEFAULT_BUILTIN_PET_ID,
@@ -834,8 +834,8 @@ fn app_state_exposes_namespaced_runtime_pet_ids() {
 
     let state = store.ensure_ready().unwrap();
 
-    assert_eq!(state.current_pet_id, "system:azurerose-neo");
-    assert!(state.pets.iter().any(|pet| pet.id == "system:azurerose-neo"));
+    assert_eq!(state.current_pet_id, "system:azureripple-neo");
+    assert!(state.pets.iter().any(|pet| pet.id == "system:azureripple-neo"));
     assert!(state
         .pets
         .iter()
@@ -884,7 +884,7 @@ fn removing_system_pet_is_rejected_by_namespace() {
     let store = make_store(&temp);
     store.ensure_ready().unwrap();
 
-    let error = store.remove_pet("system:azurerose-neo").unwrap_err();
+    let error = store.remove_pet("system:azureripple-neo").unwrap_err();
 
     assert!(error.to_string().contains("built-in"));
 }

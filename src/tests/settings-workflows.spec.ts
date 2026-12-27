@@ -9,7 +9,7 @@ import {
   goku,
   nebula,
   piAdapter,
-  azurerose,
+  azureripple,
 } from "./app-harness";
 import type { PetSummary } from "./app-harness";
 
@@ -45,12 +45,12 @@ test("turning off an agent clears its pet window message", async ({ browser }) =
         ...codexAdapter,
         installed: true,
         healthy: true,
-        message: "AzureRose hook installed",
+        message: "AzureRipple hook installed",
       },
     ],
   });
   const petPage = await harness.openPage("pet");
-  await expect(petPage.getByRole("img", { name: "AzureRose" })).toBeVisible();
+  await expect(petPage.getByRole("img", { name: "AzureRipple" })).toBeVisible();
   await harness.emitRuntimeUpdate(petPage, {
     currentState: { state: "running" },
     messages: [
@@ -107,7 +107,7 @@ test("agent integration config path abbreviates mac home paths", async ({ browse
         configPath: "/Users/elu/.codex/hooks.json",
         installed: true,
         healthy: true,
-        message: "AzureRose hook installed",
+        message: "AzureRipple hook installed",
       },
     ],
   });
@@ -137,7 +137,7 @@ test("agent integrations render Cursor and Pi in adapter order", async ({
       {
         id: "opencode",
         displayName: "OpenCode",
-        configPath: "/home/.config/opencode/plugins/azurerose.js",
+        configPath: "/home/.config/opencode/plugins/azureripple.js",
         installed: false,
         healthy: false,
         message: "Configuration path not created yet",
@@ -310,9 +310,9 @@ test("antigravity integration switch installs and uninstalls the adapter", async
 test("settings page uses Chinese copy from app locale", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "zh-CN",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -330,9 +330,9 @@ test("settings page uses Chinese copy from app locale", async ({ browser }) => {
 test("settings page uses English copy from app locale", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -355,10 +355,10 @@ test("settings page uses English copy from app locale", async ({ browser }) => {
 test("language switch persists preference and updates settings copy", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -372,14 +372,14 @@ test("language switch persists preference and updates settings copy", async ({ b
     "aria-checked",
     "true",
   );
-  await expect(page.getByText("Choose the display language for AzureRose.")).toHaveCount(0);
+  await expect(page.getByText("Choose the display language for AzureRipple.")).toHaveCount(0);
 
   await languageGroup.getByRole("radio", { name: "中文" }).click();
 
   await expect(
     page.getByRole("radiogroup", { name: "语言" }).getByRole("radio", { name: "中文" }),
   ).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText("选择 AzureRose 的显示语言。")).toHaveCount(0);
+  await expect(page.getByText("选择 AzureRipple 的显示语言。")).toHaveCount(0);
   expect(harness.calls).toContainEqual({
     command: "set_locale_preference",
     args: { localePreference: "zh-CN" },
@@ -389,10 +389,10 @@ test("language switch persists preference and updates settings copy", async ({ b
 test("display count preference toggles between latest and all", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       agentMessageDisplay: "latest",
     },
@@ -421,10 +421,10 @@ test("display count preference toggles between latest and all", async ({ browser
 test("display count defaults to all agents", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -445,9 +445,9 @@ test("refresh list reloads settings data", async ({ browser }) => {
       get_app_state: 1_000,
     },
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -477,9 +477,9 @@ test("refresh list reloads settings data", async ({ browser }) => {
 test("pet list toolbar filters installed pets by source", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
-      pets: [azurerose, goku, nebula],
+      pets: [azureripple, goku, nebula],
       onboardingComplete: false,
     },
   });
@@ -487,21 +487,21 @@ test("pet list toolbar filters installed pets by source", async ({ browser }) =>
   const typeFilter = page.getByRole("combobox", { name: "Pet type" });
 
   await expect(typeFilter).toHaveText("All");
-  await expect(page.getByRole("button", { name: "AzureRose" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AzureRipple" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Goku" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Nebula" })).toBeVisible();
 
   await typeFilter.click();
   await page.getByRole("option", { name: "Built-in" }).click();
 
-  await expect(page.getByRole("button", { name: "AzureRose" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AzureRipple" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Goku" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Nebula" })).toHaveCount(0);
 
   await typeFilter.click();
   await page.getByRole("option", { name: "Custom" }).click();
 
-  await expect(page.getByRole("button", { name: "AzureRose" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "AzureRipple" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Goku" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Nebula" })).toBeVisible();
 });
@@ -509,9 +509,9 @@ test("pet list toolbar filters installed pets by source", async ({ browser }) =>
 test("pet list toolbar searches installed pets", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
-      pets: [azurerose, goku, nebula],
+      pets: [azureripple, goku, nebula],
       onboardingComplete: false,
     },
   });
@@ -521,7 +521,7 @@ test("pet list toolbar searches installed pets", async ({ browser }) => {
   await search.fill("stellar");
 
   await expect(page.getByRole("button", { name: "Nebula" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "AzureRose" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "AzureRipple" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Goku" })).toHaveCount(0);
 
   await search.fill("missing");
@@ -560,8 +560,8 @@ test("removing an installed non-current pet refreshes the installed list", async
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose, goku],
+      currentPetId: azureripple.id,
+      pets: [azureripple, goku],
       onboardingComplete: false,
     },
   });
@@ -582,7 +582,7 @@ test("the current installed pet is marked active and cannot be removed", async (
   const harness = await createAppHarness(browser, {
     state: {
       currentPetId: goku.id,
-      pets: [azurerose, goku],
+      pets: [azureripple, goku],
       onboardingComplete: false,
     },
   });
@@ -598,8 +598,8 @@ test("pet package cards animate inline sprites while hovered", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose, goku],
+      currentPetId: azureripple.id,
+      pets: [azureripple, goku],
       onboardingComplete: false,
     },
   });
@@ -628,8 +628,8 @@ test("pet window size setting uses a slider and updates the pet window", async (
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 70,
     },
@@ -673,8 +673,8 @@ test("pet window size slider keeps the latest value when commands resolve out of
       set_pet_window_size: [250, 0],
     },
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 40,
     },
@@ -759,8 +759,8 @@ test("settings tip box presents custom pet guidance without an import button", a
 test("pet interactions settings sub-section renders all controls", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
       locale: "en-US",
       petInteractions: { enableClickSounds: false, cooldownStyle: "normal", enableStartupAnimation: true },
@@ -783,8 +783,8 @@ test("pet interactions settings sub-section renders all controls", async ({ brow
 test("pet interactions cooldown radio calls set_pet_interactions", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
       locale: "en-US",
       petInteractions: { enableClickSounds: false, cooldownStyle: "normal", enableStartupAnimation: true },
@@ -807,8 +807,8 @@ test("pet interactions cooldown radio calls set_pet_interactions", async ({ brow
 test("pet sounds switch calls set_pet_interactions", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
       locale: "en-US",
       petInteractions: { enableClickSounds: false, cooldownStyle: "lazy", enableStartupAnimation: true },

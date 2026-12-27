@@ -76,7 +76,7 @@ pub struct PetManifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actions: Option<PetCustomActions>,
     #[serde(default)]
-    pub azurerose: Option<AzureRoseMetadata>,
+    pub azureripple: Option<AzureRippleMetadata>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, serde_json::Value>,
 }
@@ -94,7 +94,7 @@ impl PetManifest {
 
     fn resolved_custom_actions(&self, grid_rows: u32) -> Option<PetCustomActions> {
         let top = self.actions.as_ref();
-        let nested = self.azurerose.as_ref().and_then(|meta| meta.actions.as_ref());
+        let nested = self.azureripple.as_ref().and_then(|meta| meta.actions.as_ref());
         let catch = top
             .and_then(|a| a.catch.clone())
             .or_else(|| nested.and_then(|a| a.catch.clone()))
@@ -141,7 +141,7 @@ pub struct PetCustomActions {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AzureRoseMetadata {
+pub struct AzureRippleMetadata {
     #[serde(default)]
     pub sound: Option<PetSounds>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -288,7 +288,7 @@ pub fn collect_pet_sounds(manifest: &PetManifest, package_dir: &Path) -> Option<
 }
 
 fn collect_embedded_pet_sounds(manifest: &PetManifest, package_dir: &Path) -> Option<PetSounds> {
-    let raw_sounds = manifest.azurerose.as_ref()?.sound.as_ref()?;
+    let raw_sounds = manifest.azureripple.as_ref()?.sound.as_ref()?;
     let sounds = PetSounds {
         interaction_sounds: PetInteractionSounds {
             click: valid_sound_path(raw_sounds.interaction_sounds.click.as_deref(), package_dir),
@@ -369,7 +369,7 @@ fn valid_sound_path(raw: Option<&str>, package_dir: &Path) -> Option<String> {
             .extension()
             .and_then(|extension| extension.to_str())
             != Some("mp3")
-        || !relative_path.starts_with(Path::new("azurerose/sound"))
+        || !relative_path.starts_with(Path::new("azureripple/sound"))
         || relative_path.components().any(|component| {
             matches!(
                 component,
@@ -390,7 +390,7 @@ fn valid_sound_path(raw: Option<&str>, package_dir: &Path) -> Option<String> {
     }
 
     let canonical_sound_path = fs::canonicalize(&sound_path).ok()?;
-    if !canonical_sound_path.starts_with(package_root.join("azurerose/sound")) {
+    if !canonical_sound_path.starts_with(package_root.join("azureripple/sound")) {
         return None;
     }
 

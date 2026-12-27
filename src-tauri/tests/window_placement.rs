@@ -1,5 +1,5 @@
 mod app_state {
-    pub use azurerose_lib::app_state::*;
+    pub use azureripple_lib::app_state::*;
 }
 
 mod subject {
@@ -333,8 +333,8 @@ mod subject {
             .nth(1)
             .expect("settings window config should be present");
 
-        assert!(settings_window_config.contains("\"title\": \"AzureRose\""));
-        assert!(!settings_window_config.contains("\"title\": \"AzureRose Settings\""));
+        assert!(settings_window_config.contains("\"title\": \"AzureRipple\""));
+        assert!(!settings_window_config.contains("\"title\": \"AzureRipple Settings\""));
     }
 
     #[test]

@@ -2,14 +2,14 @@ use super::helpers::{
     manager_with_fake_agent_names, manager_with_fake_agents, read_json, with_cleared_copilot_home,
     with_opencode_config_dir,
 };
-use azurerose_lib::{agents::AgentManager, config_store::ConfigStore, run_agent_auto_install_once};
+use azureripple_lib::{agents::AgentManager, config_store::ConfigStore, run_agent_auto_install_once};
 use std::fs;
 
 #[test]
 fn list_exposes_each_platform_adapter() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
-        let manager = AgentManager::new(temp.path().join(".azurerose"), temp.path().join("home"));
+        let manager = AgentManager::new(temp.path().join(".azureripple"), temp.path().join("home"));
 
         let adapters = manager
             .list()
@@ -39,7 +39,7 @@ fn adapters_install_repair_and_uninstall_real_config_files() {
     with_opencode_config_dir(|opencode_config_dir| {
         with_cleared_copilot_home(|| {
             let temp = tempfile::tempdir().unwrap();
-            let root = temp.path().join(".azurerose");
+            let root = temp.path().join(".azureripple");
             let home = temp.path().join("home");
             let manager = manager_with_fake_agents(&root, &home);
 
@@ -62,7 +62,7 @@ fn adapters_install_repair_and_uninstall_real_config_files() {
                     "{adapter_id} should write adapter metadata"
                 );
                 assert!(
-                    root.join("hooks/azurerose-hook.sh").exists(),
+                    root.join("hooks/azureripple-hook.sh").exists(),
                     "{adapter_id} should ensure the shared helper"
                 );
                 assert_adapter_config_contains_marker(adapter_id, &home, opencode_config_dir);
@@ -101,46 +101,46 @@ fn assert_adapter_config_contains_marker(
     match adapter_id {
         "codex" => {
             let value = read_json(home.join(".codex/hooks.json"));
-            assert!(value.to_string().contains("azurerose-hook.sh"));
+            assert!(value.to_string().contains("azureripple-hook.sh"));
             assert!(value.to_string().contains("codex"));
             let config = fs::read_to_string(home.join(".codex/config.toml")).unwrap();
             assert!(config.contains("hooks = true"));
         }
         "cursor" => {
             let value = read_json(home.join(".cursor/hooks.json"));
-            assert!(value.to_string().contains("azurerose-hook.sh"));
+            assert!(value.to_string().contains("azureripple-hook.sh"));
             assert!(value.to_string().contains("cursor"));
         }
         "claude-code" => {
             let value = read_json(home.join(".claude/settings.json"));
-            assert!(value.to_string().contains("azurerose-hook.sh"));
+            assert!(value.to_string().contains("azureripple-hook.sh"));
             assert!(value.to_string().contains("claude-code"));
         }
         "gemini" => {
             let value = read_json(home.join(".gemini/settings.json"));
-            assert!(value.to_string().contains("azurerose-hook.sh"));
+            assert!(value.to_string().contains("azureripple-hook.sh"));
             assert!(value.to_string().contains("gemini"));
         }
         "antigravity" => {
             let value = read_json(home.join(".gemini/config/hooks.json"));
-            assert!(value.to_string().contains("azurerose-hook.sh"));
+            assert!(value.to_string().contains("azureripple-hook.sh"));
             assert!(value.to_string().contains("antigravity"));
-            assert!(value.to_string().contains("azurerose-antigravity"));
+            assert!(value.to_string().contains("azureripple-antigravity"));
         }
         "opencode" => {
-            let content = fs::read_to_string(opencode_config_dir.join("plugins/azurerose.js")).unwrap();
-            assert!(content.contains("azurerose-managed-hook"));
+            let content = fs::read_to_string(opencode_config_dir.join("plugins/azureripple.js")).unwrap();
+            assert!(content.contains("azureripple-managed-hook"));
         }
         "copilot" => {
-            let value = read_json(home.join(".copilot/hooks/azurerose.json"));
-            assert!(value.to_string().contains("azurerose-hook.sh"));
+            let value = read_json(home.join(".copilot/hooks/azureripple.json"));
+            assert!(value.to_string().contains("azureripple-hook.sh"));
             assert!(value.to_string().contains("copilot"));
         }
         "pi" => {
             let content =
-                fs::read_to_string(home.join(".pi/agent/extensions/azurerose/index.ts")).unwrap();
-            assert!(content.contains("azurerosePiExtension"));
-            let marker = read_json(home.join(".pi/agent/extensions/azurerose/.azurerose-managed.json"));
+                fs::read_to_string(home.join(".pi/agent/extensions/azureripple/index.ts")).unwrap();
+            assert!(content.contains("azureripplePiExtension"));
+            let marker = read_json(home.join(".pi/agent/extensions/azureripple/.azureripple-managed.json"));
             assert_eq!(marker["managed"], true);
         }
         _ => unreachable!("unknown adapter"),
@@ -160,25 +160,25 @@ fn assert_adapter_config_does_not_contain_marker(
         "antigravity" => {
             let content =
                 fs::read_to_string(home.join(".gemini/config/hooks.json")).unwrap_or_default();
-            assert!(!content.contains("azurerose-antigravity"));
+            assert!(!content.contains("azureripple-antigravity"));
         }
-        "opencode" => assert!(!opencode_config_dir.join("plugins/azurerose.js").exists()),
-        "copilot" => assert!(!home.join(".copilot/hooks/azurerose.json").exists()),
-        "pi" => assert!(!home.join(".pi/agent/extensions/azurerose").exists()),
+        "opencode" => assert!(!opencode_config_dir.join("plugins/azureripple.js").exists()),
+        "copilot" => assert!(!home.join(".copilot/hooks/azureripple.json").exists()),
+        "pi" => assert!(!home.join(".pi/agent/extensions/azureripple").exists()),
         _ => unreachable!("unknown adapter"),
     }
 }
 
 fn assert_json_file_lacks_marker(path: impl AsRef<std::path::Path>) {
     let content = fs::read_to_string(path).unwrap_or_default();
-    assert!(!content.contains("azurerose-hook.sh"));
+    assert!(!content.contains("azureripple-hook.sh"));
 }
 
 #[test]
 fn auto_install_detected_agents_installs_only_available_cli_adapters() {
     with_cleared_copilot_home(|| {
         let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().join(".azurerose");
+        let root = temp.path().join(".azureripple");
         let home = temp.path().join("home");
         let manager = manager_with_fake_agent_names(
             &root,
@@ -207,18 +207,18 @@ fn auto_install_detected_agents_installs_only_available_cli_adapters() {
         assert!(home.join(".codex/hooks.json").exists());
         assert!(home.join(".cursor/hooks.json").exists());
         assert!(home.join(".gemini/config/hooks.json").exists());
-        assert!(home.join(".copilot/hooks/azurerose.json").exists());
+        assert!(home.join(".copilot/hooks/azureripple.json").exists());
         assert!(home.join(".gemini/settings.json").exists());
-        assert!(home.join(".pi/agent/extensions/azurerose/index.ts").exists());
+        assert!(home.join(".pi/agent/extensions/azureripple/index.ts").exists());
         assert!(!home.join(".claude/settings.json").exists());
-        assert!(!home.join(".config/opencode/plugins/azurerose.js").exists());
+        assert!(!home.join(".config/opencode/plugins/azureripple.js").exists());
     });
 }
 
 #[test]
 fn auto_install_detected_agents_skips_already_installed_hooks_without_rewriting() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let home = temp.path().join("home");
     let manager = manager_with_fake_agent_names(&root, &home, &["codex"]);
 
@@ -240,7 +240,7 @@ fn auto_install_detected_agents_skips_already_installed_hooks_without_rewriting(
 #[test]
 fn auto_install_detected_agents_continues_after_adapter_failure() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let home = temp.path().join("home");
     let claude_settings = home.join(".claude/settings.json");
     fs::create_dir_all(claude_settings.parent().unwrap()).unwrap();
@@ -263,7 +263,7 @@ fn auto_install_detected_agents_continues_after_adapter_failure() {
 #[test]
 fn run_agent_auto_install_once_sets_completion_marker_and_preserves_later_uninstall() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let home = temp.path().join("home");
     let store = ConfigStore::new(&root);
     store.ensure_ready().unwrap();
@@ -282,20 +282,20 @@ fn run_agent_auto_install_once_sets_completion_marker_and_preserves_later_uninst
     assert!(second.skipped.is_empty());
     assert!(second.failed.is_empty());
     let hooks = fs::read_to_string(home.join(".codex/hooks.json")).unwrap_or_default();
-    assert!(!hooks.contains("azurerose-hook.sh"));
+    assert!(!hooks.contains("azureripple-hook.sh"));
 }
 
 #[test]
 fn run_agent_auto_install_once_restores_helper_when_missing_after_completion() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let home = temp.path().join("home");
     let store = ConfigStore::new(&root);
     store.ensure_ready().unwrap();
     let manager = manager_with_fake_agent_names(&root, &home, &["codex"]);
 
     run_agent_auto_install_once(&store, &manager).unwrap();
-    let helper = root.join("hooks/azurerose-hook.sh");
+    let helper = root.join("hooks/azureripple-hook.sh");
     assert!(helper.exists());
     assert!(store.agent_auto_install_complete().unwrap());
 
@@ -316,7 +316,7 @@ fn run_agent_auto_install_once_restores_helper_when_missing_after_completion() {
 #[test]
 fn run_agent_auto_install_once_marks_complete_even_when_adapter_fails() {
     let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let home = temp.path().join("home");
     let store = ConfigStore::new(&root);
     store.ensure_ready().unwrap();

@@ -10,7 +10,7 @@ use std::{
 const MAX_STDIN_BYTES: u64 = 64 * 1024;
 const HTTP_TIMEOUT: Duration = Duration::from_millis(450);
 
-/// If invoked as `AzureRose.exe --hook <agent> <kind>`, runs the lightweight
+/// If invoked as `AzureRipple.exe --hook <agent> <kind>`, runs the lightweight
 /// event forwarder synchronously without initializing Tauri or single-instance
 /// locks, and returns `Some(exit_code)`.
 pub fn try_run_hook_from_args() -> Option<i32> {
@@ -81,9 +81,9 @@ fn write_hook_output(agent: &str, kind: &str) {
 }
 
 fn load_runtime_credentials() -> Option<(String, String)> {
-    let runtime_dir = env::var_os("AZUREROSE_RUNTIME_DIR")
+    let runtime_dir = env::var_os("AZURERIPPLE_RUNTIME_DIR")
         .map(PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|h| h.join(".azurerose").join("runtime")))?;
+        .or_else(|| dirs::home_dir().map(|h| h.join(".azureripple").join("runtime")))?;
 
     let endpoint = fs::read_to_string(runtime_dir.join("event-endpoint"))
         .ok()?

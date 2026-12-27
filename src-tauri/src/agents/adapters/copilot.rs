@@ -56,7 +56,7 @@ impl CliAdapter for CopilotCliAdapter {
     }
 
     fn config_path(&self, home: &Path) -> PathBuf {
-        copilot_home(home).join("hooks").join("azurerose.json")
+        copilot_home(home).join("hooks").join("azureripple.json")
     }
 
     fn ensure_supported(&self) -> Result<(), AdapterError> {
@@ -88,7 +88,7 @@ impl CliAdapter for CopilotCliAdapter {
 
         #[cfg(not(windows))]
         {
-            copilot_config_has_azurerose_hooks(config_path, self.id(), &manager.helper_path())
+            copilot_config_has_azureripple_hooks(config_path, self.id(), &manager.helper_path())
         }
     }
 
@@ -145,7 +145,7 @@ fn copilot_hooks_file(adapter_id: &str, helper_path: &Path) -> Value {
     })
 }
 
-fn copilot_config_has_azurerose_hooks(
+fn copilot_config_has_azureripple_hooks(
     path: &Path,
     adapter_id: &str,
     expected_helper_path: &Path,
@@ -184,11 +184,11 @@ fn hook_entry_matches_event(
             .get("bash")
             .and_then(Value::as_str)
             .is_some_and(|command| {
-                is_copilot_azurerose_command(command, adapter_id, kind, expected_helper_path)
+                is_copilot_azureripple_command(command, adapter_id, kind, expected_helper_path)
             })
 }
 
-fn is_copilot_azurerose_command(
+fn is_copilot_azureripple_command(
     command: &str,
     adapter_id: &str,
     kind: &str,
@@ -208,7 +208,7 @@ fn is_copilot_azurerose_command(
     };
 
     let then_invocation = then_invocation.trim();
-    invocation_matches_azurerose_helper(
+    invocation_matches_azureripple_helper(
         then_invocation,
         adapter_id,
         kind,
@@ -226,7 +226,7 @@ fn parse_guard_path(segment: &str) -> Option<String> {
     }
 }
 
-fn invocation_matches_azurerose_helper(
+fn invocation_matches_azureripple_helper(
     invocation: &str,
     adapter_id: &str,
     kind: &str,

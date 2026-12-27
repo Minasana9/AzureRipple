@@ -8,11 +8,11 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub(crate) const AZUREROSE_MARKER: &str = "azurerose-managed-hook";
+pub(crate) const AZURERIPPLE_MARKER: &str = "azureripple-managed-hook";
 #[cfg(windows)]
-pub(crate) const HELPER_NAME: &str = "azurerose-hook.cmd";
+pub(crate) const HELPER_NAME: &str = "azureripple-hook.cmd";
 #[cfg(not(windows))]
-pub(crate) const HELPER_NAME: &str = "azurerose-hook.sh";
+pub(crate) const HELPER_NAME: &str = "azureripple-hook.sh";
 
 static ADAPTERS: [&dyn CliAdapter; 8] = [
     adapters::CLAUDE_CODE,
@@ -76,9 +76,9 @@ pub enum AdapterError {
         display_name: String,
         platform: &'static str,
     },
-    #[error("Pi extension directory already exists and is not AzureRose-managed: {0}")]
+    #[error("Pi extension directory already exists and is not AzureRipple-managed: {0}")]
     UnmanagedPiExtension(PathBuf),
-    #[error("Pi extension directory is not AzureRose-managed: {0}")]
+    #[error("Pi extension directory is not AzureRipple-managed: {0}")]
     UnmanagedPiExtensionRemoval(PathBuf),
 }
 
@@ -101,22 +101,22 @@ pub(crate) trait CliAdapter: Sync {
 
 #[derive(Debug, Clone)]
 pub struct AgentManager {
-    azurerose_root: PathBuf,
+    azureripple_root: PathBuf,
     home: PathBuf,
     executable_search_paths: Vec<PathBuf>,
 }
 
 impl AgentManager {
-    pub fn from_home(azurerose_root: impl Into<PathBuf>) -> Result<Self, AdapterError> {
+    pub fn from_home(azureripple_root: impl Into<PathBuf>) -> Result<Self, AdapterError> {
         let home = dirs::home_dir().ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotFound, "home directory was not found")
         })?;
-        Ok(Self::new(azurerose_root, home))
+        Ok(Self::new(azureripple_root, home))
     }
 
-    pub fn new(azurerose_root: impl Into<PathBuf>, home: impl Into<PathBuf>) -> Self {
+    pub fn new(azureripple_root: impl Into<PathBuf>, home: impl Into<PathBuf>) -> Self {
         Self::new_with_executable_search_paths(
-            azurerose_root,
+            azureripple_root,
             home,
             env::var_os("PATH")
                 .map(|path| env::split_paths(&path).collect())
@@ -125,13 +125,13 @@ impl AgentManager {
     }
 
     pub fn new_with_executable_search_paths(
-        azurerose_root: impl Into<PathBuf>,
+        azureripple_root: impl Into<PathBuf>,
         home: impl Into<PathBuf>,
         executable_search_paths: Vec<PathBuf>,
     ) -> Self {
         let home = home.into();
         Self {
-            azurerose_root: azurerose_root.into(),
+            azureripple_root: azureripple_root.into(),
             executable_search_paths: executable_search_paths_with_defaults(
                 &home,
                 executable_search_paths,
@@ -141,12 +141,12 @@ impl AgentManager {
     }
 
     pub fn new_with_exact_executable_search_paths(
-        azurerose_root: impl Into<PathBuf>,
+        azureripple_root: impl Into<PathBuf>,
         home: impl Into<PathBuf>,
         executable_search_paths: Vec<PathBuf>,
     ) -> Self {
         Self {
-            azurerose_root: azurerose_root.into(),
+            azureripple_root: azureripple_root.into(),
             home: home.into(),
             executable_search_paths,
         }
@@ -171,9 +171,9 @@ impl AgentManager {
             installed,
             healthy: installed,
             message: if installed {
-                "AzureRose hook installed".to_string()
+                "AzureRipple hook installed".to_string()
             } else if config_path.exists() {
-                "Configuration found; AzureRose hook not installed".to_string()
+                "Configuration found; AzureRipple hook not installed".to_string()
             } else {
                 "Configuration path not created yet".to_string()
             },
@@ -248,7 +248,7 @@ impl AgentManager {
     }
 
     pub(crate) fn helper_path(&self) -> PathBuf {
-        self.azurerose_root.join("hooks").join(HELPER_NAME)
+        self.azureripple_root.join("hooks").join(HELPER_NAME)
     }
 
     fn adapter_executable_available(&self, adapter: &dyn CliAdapter) -> bool {
@@ -290,7 +290,7 @@ impl AgentManager {
             .and_then(|name| name.to_str())
             .unwrap_or("config");
         let path = self
-            .azurerose_root
+            .azureripple_root
             .join("backups")
             .join(adapter_id)
             .join(format!("{}-{file_name}.bak", now_ms()));
@@ -344,7 +344,7 @@ impl AgentManager {
     }
 
     fn metadata_path(&self, adapter_id: &str) -> PathBuf {
-        self.azurerose_root
+        self.azureripple_root
             .join("adapters")
             .join(format!("{adapter_id}.json"))
     }
@@ -374,7 +374,7 @@ pub(crate) fn install_json_hooks(
 ) -> Result<(), AdapterError> {
     manager.backup_file(adapter_id, path)?;
     let mut value = read_json_object_optional(path)?.unwrap_or_else(|| json!({}));
-    remove_azurerose_hooks(&mut value, adapter_id);
+    remove_azureripple_hooks(&mut value, adapter_id);
     merge_hook_entries(
         &mut value,
         adapter_id,
@@ -398,12 +398,12 @@ pub(crate) fn remove_json_hooks(
 
     manager.backup_file(adapter_id, path)?;
     let mut value = read_json_object_required(path)?;
-    remove_azurerose_hooks(&mut value, adapter_id);
+    remove_azureripple_hooks(&mut value, adapter_id);
     write_json_atomic(path, &value)?;
     Ok(())
 }
 
-pub(crate) fn json_config_has_azurerose_hook(
+pub(crate) fn json_config_has_azureripple_hook(
     path: &Path,
     adapter_id: &str,
 ) -> Result<bool, AdapterError> {
@@ -416,14 +416,14 @@ pub(crate) fn json_config_has_azurerose_hook(
                     groups.as_array().is_some_and(|groups| {
                         groups
                             .iter()
-                            .any(|group| hook_group_has_azurerose_command(group, adapter_id))
+                            .any(|group| hook_group_has_azureripple_command(group, adapter_id))
                     })
                 })
             })
     }))
 }
 
-pub(crate) fn json_config_has_azurerose_hooks(
+pub(crate) fn json_config_has_azureripple_hooks(
     path: &Path,
     adapter_id: &str,
     events: &[HookEvent],
@@ -464,14 +464,14 @@ fn hook_group_matches_event(group: &Value, adapter_id: &str, event: &HookEvent) 
                     .get("command")
                     .and_then(Value::as_str)
                     .is_some_and(|command| {
-                        is_azurerose_command(command, adapter_id)
+                        is_azureripple_command(command, adapter_id)
                             && command.contains(&format!(" {}", event.kind))
                     })
             })
         })
 }
 
-fn hook_group_has_azurerose_command(group: &Value, adapter_id: &str) -> bool {
+fn hook_group_has_azureripple_command(group: &Value, adapter_id: &str) -> bool {
     group
         .get("hooks")
         .and_then(Value::as_array)
@@ -480,7 +480,7 @@ fn hook_group_has_azurerose_command(group: &Value, adapter_id: &str) -> bool {
                 handler
                     .get("command")
                     .and_then(Value::as_str)
-                    .is_some_and(|command| is_azurerose_command(command, adapter_id))
+                    .is_some_and(|command| is_azureripple_command(command, adapter_id))
             })
         })
 }
@@ -507,7 +507,7 @@ fn merge_hook_entries(
                 "type": "command",
                 "command": hook_command(adapter_id, helper_path, event.kind),
                 "timeout": timeout,
-                "statusMessage": "Updating AzureRose"
+                "statusMessage": "Updating AzureRipple"
             }]
         });
         if let Some(matcher) = event.matcher {
@@ -523,7 +523,7 @@ fn merge_hook_entries(
     Ok(())
 }
 
-fn remove_azurerose_hooks(value: &mut Value, adapter_id: &str) {
+fn remove_azureripple_hooks(value: &mut Value, adapter_id: &str) {
     let Some(hooks) = value.get_mut("hooks").and_then(Value::as_object_mut) else {
         return;
     };
@@ -537,7 +537,7 @@ fn remove_azurerose_hooks(value: &mut Value, adapter_id: &str) {
                     !handler
                         .get("command")
                         .and_then(Value::as_str)
-                        .is_some_and(|command| is_azurerose_command(command, adapter_id))
+                        .is_some_and(|command| is_azureripple_command(command, adapter_id))
                 });
             }
         }
@@ -550,7 +550,7 @@ fn remove_azurerose_hooks(value: &mut Value, adapter_id: &str) {
     }
 }
 
-fn is_azurerose_command(command: &str, adapter_id: &str) -> bool {
+fn is_azureripple_command(command: &str, adapter_id: &str) -> bool {
     command.contains(HELPER_NAME) && command.contains(&format!(" {adapter_id} "))
 }
 
@@ -583,10 +583,10 @@ fn hook_command(adapter_id: &str, helper_path: &Path, kind: &str) -> String {
 fn windows_helper_script() -> String {
     let exe_path = env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "AzureRose.exe".to_string());
+        .unwrap_or_else(|_| "AzureRipple.exe".to_string());
     format!(
         "@echo off\r\n\
-         REM {AZUREROSE_MARKER}\r\n\
+         REM {AZURERIPPLE_MARKER}\r\n\
          if not exist \"{exe_path}\" goto :fallback\r\n\
          \"{exe_path}\" --hook %~1 %~2\r\n\
          exit /b 0\r\n\
@@ -621,7 +621,7 @@ fn hook_default_output(adapter_id: &str, kind: &str) -> &'static str {
 #[cfg(any(not(windows), test))]
 fn helper_script() -> &'static str {
     r#"#!/bin/sh
-# azurerose-managed-hook
+# azureripple-managed-hook
 agent="${1:-unknown}"
 kind="${2:-unknown}"
 input="$(cat)"
@@ -684,7 +684,7 @@ for field in file_path:file_path filePath:filePath file:file path:path command:c
     break
   fi
 done
-runtime="${AZUREROSE_RUNTIME_DIR:-$HOME/.azurerose/runtime}"
+runtime="${AZURERIPPLE_RUNTIME_DIR:-$HOME/.azureripple/runtime}"
 endpoint="$(cat "$runtime/event-endpoint" 2>/dev/null)" || { hook_output ; exit 0; }
 token="$(cat "$runtime/event-token" 2>/dev/null)" || { hook_output ; exit 0; }
 [ -n "$endpoint" ] && [ -n "$token" ] || { hook_output ; exit 0; }

@@ -5,29 +5,29 @@ use std::fs;
 fn pi_install_writes_managed_extension() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     let result = manager.install("pi").unwrap();
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
     let index = fs::read_to_string(extension_dir.join("index.ts")).unwrap();
-    let marker = read_json(extension_dir.join(".azurerose-managed.json"));
+    let marker = read_json(extension_dir.join(".azureripple-managed.json"));
 
     assert!(result.adapter.installed);
     assert_eq!(result.adapter.id, "pi");
     assert_eq!(result.adapter.display_name, "Pi");
-    assert_eq!(marker["app"], "azurerose");
+    assert_eq!(marker["app"], "azureripple");
     assert_eq!(marker["integration"], "pi");
     assert_eq!(marker["managed"], true);
-    assert!(index.contains("azurerosePiExtension"));
+    assert!(index.contains("azureripplePiExtension"));
     assert!(index.contains("before_agent_start"));
     assert!(index.contains("tool_call"));
     assert!(index.contains("tool_result"));
     assert!(index.contains("agent_end"));
     assert!(index.contains("session_shutdown"));
-    assert!(index.contains(".azurerose"));
+    assert!(index.contains(".azureripple"));
     assert!(index.contains("/v1/events"));
-    assert!(index.contains("azurerose-managed-pi-extension"));
+    assert!(index.contains("azureripple-managed-pi-extension"));
     assert!(index.contains("url.protocol !== \"http:\""));
     assert!(index.contains("\"127.0.0.1\""));
     assert!(index.contains("\"localhost\""));
@@ -45,12 +45,12 @@ fn pi_install_writes_managed_extension() {
 fn pi_install_updates_existing_managed_extension() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let root = temp.path().join(".azureripple");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
     fs::create_dir_all(&extension_dir).unwrap();
     fs::write(
-        extension_dir.join(".azurerose-managed.json"),
-        r#"{"app":"azurerose","integration":"pi","managed":true,"version":1}"#,
+        extension_dir.join(".azureripple-managed.json"),
+        r#"{"app":"azureripple","integration":"pi","managed":true,"version":1}"#,
     )
     .unwrap();
     fs::write(extension_dir.join("index.ts"), "old").unwrap();
@@ -59,7 +59,7 @@ fn pi_install_updates_existing_managed_extension() {
     manager.install("pi").unwrap();
 
     let index = fs::read_to_string(extension_dir.join("index.ts")).unwrap();
-    assert!(index.contains("azurerosePiExtension"));
+    assert!(index.contains("azureripplePiExtension"));
     assert!(!index.contains("old"));
 }
 
@@ -67,8 +67,8 @@ fn pi_install_updates_existing_managed_extension() {
 fn pi_install_refuses_unmanaged_extension_directory() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let root = temp.path().join(".azureripple");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
     fs::create_dir_all(&extension_dir).unwrap();
     fs::write(extension_dir.join("index.ts"), "user extension").unwrap();
     let manager = manager_with_fake_agents(&root, &home);
@@ -86,12 +86,12 @@ fn pi_install_refuses_unmanaged_extension_directory() {
 fn pi_inspect_rejects_managed_marker_with_stale_extension_source() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let root = temp.path().join(".azureripple");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
     fs::create_dir_all(&extension_dir).unwrap();
     fs::write(
-        extension_dir.join(".azurerose-managed.json"),
-        r#"{"app":"azurerose","integration":"pi","managed":true,"version":1}"#,
+        extension_dir.join(".azureripple-managed.json"),
+        r#"{"app":"azureripple","integration":"pi","managed":true,"version":1}"#,
     )
     .unwrap();
     fs::write(extension_dir.join("index.ts"), "stale user content").unwrap();
@@ -107,18 +107,18 @@ fn pi_inspect_rejects_managed_marker_with_stale_extension_source() {
 fn pi_inspect_rejects_pre_hardening_generated_extension_source() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let root = temp.path().join(".azureripple");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
     fs::create_dir_all(&extension_dir).unwrap();
     fs::write(
-        extension_dir.join(".azurerose-managed.json"),
-        r#"{"app":"azurerose","integration":"pi","managed":true,"version":1}"#,
+        extension_dir.join(".azureripple-managed.json"),
+        r#"{"app":"azureripple","integration":"pi","managed":true,"version":1}"#,
     )
     .unwrap();
     fs::write(
         extension_dir.join("index.ts"),
-        r#"// azurerose-managed-pi-extension
-export default function azurerosePiExtension(pi) {
+        r#"// azureripple-managed-pi-extension
+export default function azureripplePiExtension(pi) {
   pi.on("before_agent_start", () => {});
   pi.on("tool_call", () => {});
   pi.on("tool_result", () => {});
@@ -142,14 +142,14 @@ fn pi_install_refuses_symlinked_extension_directory() {
 
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let extension_parent = home.join(".pi/agent/extensions");
-    let extension_dir = extension_parent.join("azurerose");
+    let extension_dir = extension_parent.join("azureripple");
     let target_dir = temp.path().join("target-extension");
     fs::create_dir_all(&target_dir).unwrap();
     fs::write(
-        target_dir.join(".azurerose-managed.json"),
-        r#"{"app":"azurerose","integration":"pi","managed":true,"version":1}"#,
+        target_dir.join(".azureripple-managed.json"),
+        r#"{"app":"azureripple","integration":"pi","managed":true,"version":1}"#,
     )
     .unwrap();
     fs::create_dir_all(&extension_parent).unwrap();
@@ -167,9 +167,9 @@ fn pi_install_refuses_symlinked_extension_directory() {
 fn pi_uninstall_removes_only_managed_extension() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
 
     manager.install("pi").unwrap();
     assert!(extension_dir.exists());
@@ -185,15 +185,15 @@ fn pi_uninstall_removes_only_managed_extension() {
 fn pi_uninstall_refuses_unmanaged_extension_directory() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
-    let extension_dir = home.join(".pi/agent/extensions/azurerose");
+    let root = temp.path().join(".azureripple");
+    let extension_dir = home.join(".pi/agent/extensions/azureripple");
     fs::create_dir_all(&extension_dir).unwrap();
     fs::write(extension_dir.join("index.ts"), "user extension").unwrap();
     let manager = manager_with_fake_agents(&root, &home);
 
     let error = manager.uninstall("pi").unwrap_err().to_string();
 
-    assert!(error.contains("Pi extension directory is not AzureRose-managed"));
+    assert!(error.contains("Pi extension directory is not AzureRipple-managed"));
     assert!(extension_dir.exists());
 }
 
@@ -204,24 +204,24 @@ fn pi_uninstall_refuses_symlinked_extension_directory() {
 
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let extension_parent = home.join(".pi/agent/extensions");
-    let extension_dir = extension_parent.join("azurerose");
+    let extension_dir = extension_parent.join("azureripple");
     let target_dir = temp.path().join("target-extension");
     fs::create_dir_all(&target_dir).unwrap();
     fs::write(
-        target_dir.join(".azurerose-managed.json"),
-        r#"{"app":"azurerose","integration":"pi","managed":true,"version":1}"#,
+        target_dir.join(".azureripple-managed.json"),
+        r#"{"app":"azureripple","integration":"pi","managed":true,"version":1}"#,
     )
     .unwrap();
-    fs::write(target_dir.join("index.ts"), "azurerose-managed-pi-extension").unwrap();
+    fs::write(target_dir.join("index.ts"), "azureripple-managed-pi-extension").unwrap();
     fs::create_dir_all(&extension_parent).unwrap();
     symlink(&target_dir, &extension_dir).unwrap();
     let manager = manager_with_fake_agents(&root, &home);
 
     let error = manager.uninstall("pi").unwrap_err().to_string();
 
-    assert!(error.contains("Pi extension directory is not AzureRose-managed"));
+    assert!(error.contains("Pi extension directory is not AzureRipple-managed"));
     assert!(extension_dir.exists());
     assert!(target_dir.exists());
 }

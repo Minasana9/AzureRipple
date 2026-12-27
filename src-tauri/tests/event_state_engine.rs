@@ -1,4 +1,4 @@
-use azurerose_lib::runtime_state::{EventStateEngine, PetStateId, RuntimeEvent};
+use azureripple_lib::runtime_state::{EventStateEngine, PetStateId, RuntimeEvent};
 use serde_json::json;
 
 fn tool_before_with_command(command: &str) -> RuntimeEvent {

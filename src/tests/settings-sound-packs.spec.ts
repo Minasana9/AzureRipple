@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import {
-  azurerose,
-  azureroseSoundPack,
+  azureripple,
+  azurerippleSoundPack,
   createAppHarness,
   retroSoundPack,
 } from "./app-harness";
@@ -17,18 +17,18 @@ const customRetroSoundPack = {
 const expectEnglishSoundPackOptions = async (page: Page) => {
   await expect(page.getByText("Built-in sounds")).toBeVisible();
   await expect(page.getByText("Custom sounds")).toBeVisible();
-  await expect(page.getByRole("option", { name: "AzureRose" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "AzureRipple" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Retro" })).toBeVisible();
 };
 
 test("settings groups built-in and custom sound packs", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "en-US",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
       petInteractions: { enableClickSounds: false, cooldownStyle: "normal", enableStartupAnimation: true },
     },
@@ -41,7 +41,7 @@ test("settings groups built-in and custom sound packs", async ({ browser }) => {
   await soundPack.click();
 
   await expectEnglishSoundPackOptions(page);
-  await expect(page.getByText("system:azurerose")).toHaveCount(0);
+  await expect(page.getByText("system:azureripple")).toHaveCount(0);
   await expect(page.getByText("user:retro")).toHaveCount(0);
 });
 
@@ -50,11 +50,11 @@ test("sound pack dropdown is grouped before the pet sounds switch", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "en-US",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
       petInteractions: { enableClickSounds: false, cooldownStyle: "normal", enableStartupAnimation: true },
     },
@@ -94,11 +94,11 @@ test("settings groups Chinese built-in and custom sound packs", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "zh-CN",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
     },
   });
@@ -109,9 +109,9 @@ test("settings groups Chinese built-in and custom sound packs", async ({
 
   await expect(page.getByText("内置音效")).toBeVisible();
   await expect(page.getByText("自定义音效")).toBeVisible();
-  await expect(page.getByRole("option", { name: "AzureRose" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "AzureRipple" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Retro" })).toBeVisible();
-  await expect(page.getByText("system:azurerose")).toHaveCount(0);
+  await expect(page.getByText("system:azureripple")).toHaveCount(0);
   await expect(page.getByText("user:retro")).toHaveCount(0);
 });
 
@@ -120,11 +120,11 @@ test("sound pack dropdown opens with keyboard and closes with escape", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "en-US",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
     },
   });
@@ -150,11 +150,11 @@ test("sound pack dropdown selects options with keyboard navigation", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "en-US",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
     },
   });
@@ -177,11 +177,11 @@ test("sound pack dropdown selects options with keyboard navigation", async ({
 test("selecting a sound pack persists runtime id", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "en-US",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
     },
   });
@@ -206,11 +206,11 @@ test("sound pack selection blocks duplicate selections while pending", async ({
   const harness = await createAppHarness(browser, {
     commandDelayMs: { select_sound_pack: 300 },
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
       locale: "en-US",
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, customRetroSoundPack],
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, customRetroSoundPack],
       onboardingComplete: false,
     },
   });
@@ -232,10 +232,10 @@ test("sound pack selection blocks duplicate selections while pending", async ({
 test("no sound packs disables dropdown", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       currentSoundPackId: "",
       locale: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       soundPacks: [],
       onboardingComplete: false,
     },

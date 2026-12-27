@@ -7,19 +7,19 @@ use serde_json::{json, Value};
 
 use super::super::{
     ensure_parent, read_json_object_optional, read_json_object_required, write_atomic,
-    write_json_atomic, AdapterError, AgentManager, CliAdapter, AZUREROSE_MARKER,
+    write_json_atomic, AdapterError, AgentManager, CliAdapter, AZURERIPPLE_MARKER,
 };
 
 pub(super) static ADAPTER: OpenCodeAdapter = OpenCodeAdapter;
-const PLUGIN_ENTRY: &str = "./plugins/azurerose.js";
+const PLUGIN_ENTRY: &str = "./plugins/azureripple.js";
 
 /// OpenCode 适配器
 ///
 /// 该适配器采用插件注入的方式与 OpenCode 集成：
-/// - 修改文件: `~/.config/opencode/plugins/azurerose.js` (路径受环境变量影响)
+/// - 修改文件: `~/.config/opencode/plugins/azureripple.js` (路径受环境变量影响)
 /// - 改动内容: 创建一个独立的 JavaScript 插件文件。
-///   该插件通过 OpenCode 的插件系统导出 `AzureRosePlugin`，监听 TUI 提示、工具执行、
-///   权限询问及会话状态等事件，并通过 `fetch` 直接将事件发送到 AzureRose 的运行时服务器。
+///   该插件通过 OpenCode 的插件系统导出 `AzureRipplePlugin`，监听 TUI 提示、工具执行、
+///   权限询问及会话状态等事件，并通过 `fetch` 直接将事件发送到 AzureRipple 的运行时服务器。
 pub(super) struct OpenCodeAdapter;
 
 impl CliAdapter for OpenCodeAdapter {
@@ -32,7 +32,7 @@ impl CliAdapter for OpenCodeAdapter {
     }
 
     fn config_path(&self, home: &Path) -> PathBuf {
-        opencode_config_dir(home).join("plugins").join("azurerose.js")
+        opencode_config_dir(home).join("plugins").join("azureripple.js")
     }
 
     fn is_installed(
@@ -44,7 +44,7 @@ impl CliAdapter for OpenCodeAdapter {
             .is_file()
             .then(|| fs::read_to_string(config_path).ok())
             .flatten()
-            .is_some_and(|content| content.contains(AZUREROSE_MARKER));
+            .is_some_and(|content| content.contains(AZURERIPPLE_MARKER));
         Ok(plugin_installed
             && opencode_config_has_plugin(&opencode_json_path_for_plugin(config_path))?)
     }
@@ -67,7 +67,7 @@ impl CliAdapter for OpenCodeAdapter {
         }
 
         let content = fs::read_to_string(&path)?;
-        if content.contains(AZUREROSE_MARKER) {
+        if content.contains(AZURERIPPLE_MARKER) {
             manager.backup_file(self.id(), &path)?;
             fs::remove_file(&path)?;
         }
@@ -111,7 +111,7 @@ fn opencode_config_has_plugin(path: &Path) -> Result<bool, AdapterError> {
         value
             .get("plugin")
             .and_then(Value::as_array)
-            .is_some_and(|plugins| plugins.iter().any(is_azurerose_plugin_entry))
+            .is_some_and(|plugins| plugins.iter().any(is_azureripple_plugin_entry))
     }))
 }
 
@@ -127,7 +127,7 @@ fn install_opencode_plugin_entry(path: &Path) -> Result<(), AdapterError> {
     let plugins = plugins
         .as_array_mut()
         .ok_or_else(|| AdapterError::InvalidJson(path.to_path_buf()))?;
-    if !plugins.iter().any(is_azurerose_plugin_entry) {
+    if !plugins.iter().any(is_azureripple_plugin_entry) {
         plugins.push(json!(PLUGIN_ENTRY));
     }
     write_json_atomic(path, &value)
@@ -136,17 +136,17 @@ fn install_opencode_plugin_entry(path: &Path) -> Result<(), AdapterError> {
 fn remove_opencode_plugin_entry(path: &Path) -> Result<(), AdapterError> {
     let mut value = read_json_object_required(path)?;
     if let Some(plugins) = value.get_mut("plugin").and_then(Value::as_array_mut) {
-        plugins.retain(|entry| !is_azurerose_plugin_entry(entry));
+        plugins.retain(|entry| !is_azureripple_plugin_entry(entry));
     }
     write_json_atomic(path, &value)
 }
 
-fn is_azurerose_plugin_entry(value: &Value) -> bool {
+fn is_azureripple_plugin_entry(value: &Value) -> bool {
     value.as_str() == Some(PLUGIN_ENTRY)
 }
 
 fn plugin_source() -> &'static str {
-    r#"// azurerose-managed-hook
+    r#"// azureripple-managed-hook
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -192,7 +192,7 @@ function postJson(endpoint, token, payload) {
 }
 
 async function post(kind, tool, toolInput) {
-  const runtime = process.env.AZUREROSE_RUNTIME_DIR || path.join(os.homedir(), ".azurerose", "runtime");
+  const runtime = process.env.AZURERIPPLE_RUNTIME_DIR || path.join(os.homedir(), ".azureripple", "runtime");
   let endpoint = "";
   let token = "";
   try {
@@ -205,7 +205,7 @@ async function post(kind, tool, toolInput) {
   await postJson(endpoint, token, { agent: "opencode", kind, tool: tool || "", toolInput: toolInput || undefined });
 }
 
-export const AzureRosePlugin = async () => ({
+export const AzureRipplePlugin = async () => ({
   event: async (event) => {
     const type = event.event.type;
     if (type === "tui.prompt.append") await post("user.prompt", "");

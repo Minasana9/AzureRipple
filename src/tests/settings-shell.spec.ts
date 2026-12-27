@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   codexAdapter,
   createAppHarness,
-  azurerose,
+  azureripple,
 } from "./app-harness";
 
 test("default section is Pets on first open", async ({ browser }) => {
@@ -203,7 +203,7 @@ test("delayed settings event registration keeps one navigation listener", async 
   const page = await harness.openPage("settings");
 
   await expect
-    .poll(() => harness.listenerCount(page, "azurerose-navigate-to-section"))
+    .poll(() => harness.listenerCount(page, "azureripple-navigate-to-section"))
     .toBe(1);
 });
 
@@ -212,9 +212,9 @@ test("reopening settings returns to Pets section (non-persistent)", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });

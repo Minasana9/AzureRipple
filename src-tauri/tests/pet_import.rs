@@ -1,4 +1,4 @@
-use azurerose_lib::{
+use azureripple_lib::{
     config_store::ConfigStore,
     i18n::Locale,
     pet_import::{
@@ -36,7 +36,7 @@ fn builtin_pets_dir() -> PathBuf {
 }
 
 fn make_store(temp: &tempfile::TempDir) -> ConfigStore {
-    ConfigStore::with_builtin_dir(temp.path().join(".azurerose"), builtin_pets_dir())
+    ConfigStore::with_builtin_dir(temp.path().join(".azureripple"), builtin_pets_dir())
 }
 
 fn create_pet_package(root: &Path, storage_id: &str, manifest_id: &str, display_name: &str) {
@@ -62,7 +62,7 @@ fn create_pet_package(root: &Path, storage_id: &str, manifest_id: &str, display_
 }
 
 #[test]
-fn preview_session_directory_is_under_azurerose_root() {
+fn preview_session_directory_is_under_azureripple_root() {
     let _guard = HOME_ENV_LOCK.lock().unwrap();
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
@@ -72,10 +72,10 @@ fn preview_session_directory_is_under_azurerose_root() {
     };
     env::set_var("HOME", &home);
 
-    let session = azurerose_lib::create_pet_import_session().unwrap();
+    let session = azureripple_lib::create_pet_import_session().unwrap();
 
     assert!(home
-        .join(".azurerose")
+        .join(".azureripple")
         .join("import-previews")
         .join(session.session_id)
         .exists());
@@ -298,8 +298,8 @@ fn discard_import_session_rejects_malformed_or_unknown_session_id() {
     let temp = tempfile::tempdir().unwrap();
     let store = make_store(&temp);
 
-    assert!(azurerose_lib::pet_import::discard_import_session(&store, "../bad-session").is_err());
-    assert!(azurerose_lib::pet_import::discard_import_session(&store, "session-unknown").is_err());
+    assert!(azureripple_lib::pet_import::discard_import_session(&store, "../bad-session").is_err());
+    assert!(azureripple_lib::pet_import::discard_import_session(&store, "session-unknown").is_err());
     assert!(!store.import_previews_dir().join("bad-session").exists());
     assert!(!store.import_previews_dir().join("session-unknown").exists());
 }
@@ -378,8 +378,8 @@ fn commit_import_previews_imports_only_selected_previews() {
 fn commit_import_previews_allows_system_id_collision() {
     let temp = tempfile::tempdir().unwrap();
     let store = make_store(&temp);
-    let source_dir = temp.path().join("azurerose-neo");
-    create_pet_package(temp.path(), "azurerose-neo", "azurerose-neo", "Local AzureRose Neo");
+    let source_dir = temp.path().join("azureripple-neo");
+    create_pet_package(temp.path(), "azureripple-neo", "azureripple-neo", "Local AzureRipple Neo");
 
     let session = create_import_session(&store).unwrap();
     let batch = preview_folder_imports(&store, &session.session_id, &[source_dir]).unwrap();
@@ -396,13 +396,13 @@ fn commit_import_previews_allows_system_id_collision() {
         .state
         .pets
         .iter()
-        .any(|pet| pet.id == "system:azurerose-neo"));
+        .any(|pet| pet.id == "system:azureripple-neo"));
     assert!(result
         .state
         .pets
         .iter()
-        .any(|pet| pet.id == "user:azurerose-neo"));
-    assert!(store.root().join("pets/azurerose-neo/pet.json").exists());
+        .any(|pet| pet.id == "user:azureripple-neo"));
+    assert!(store.root().join("pets/azureripple-neo/pet.json").exists());
 }
 
 #[test]
@@ -436,7 +436,7 @@ fn commit_import_previews_preserves_source_storage_id_without_rewriting_manifest
     assert!(!raw_manifest.contains("user:"));
     assert!(!store
         .root()
-        .join("pets/desk-cat-2/.azurerose-import-preview.json")
+        .join("pets/desk-cat-2/.azureripple-import-preview.json")
         .exists());
 }
 
@@ -454,7 +454,7 @@ fn commit_import_previews_falls_back_to_manifest_id_for_older_previews_without_m
             .import_previews_dir()
             .join(&session.session_id)
             .join(&batch.previews[0].preview_id)
-            .join(".azurerose-import-preview.json"),
+            .join(".azureripple-import-preview.json"),
     )
     .unwrap();
 
@@ -655,7 +655,7 @@ fn commit_import_previews_rejects_unsafe_metadata_storage_id_without_installing(
             .import_previews_dir()
             .join(&session.session_id)
             .join(&preview.preview_id)
-            .join(".azurerose-import-preview.json"),
+            .join(".azureripple-import-preview.json"),
         format!(
             r#"{{
   "previewId": "{}",
@@ -697,7 +697,7 @@ fn commit_import_previews_rejects_mismatched_preview_metadata_without_installing
             .import_previews_dir()
             .join(&session.session_id)
             .join(&preview.preview_id)
-            .join(".azurerose-import-preview.json"),
+            .join(".azureripple-import-preview.json"),
         r#"{
   "previewId": "other-preview",
   "intendedStorageId": "desk-cat",
@@ -735,7 +735,7 @@ fn commit_import_previews_rejects_mismatched_intended_pet_id_metadata_without_in
             .import_previews_dir()
             .join(&session.session_id)
             .join(&preview.preview_id)
-            .join(".azurerose-import-preview.json"),
+            .join(".azureripple-import-preview.json"),
         format!(
             r#"{{
   "previewId": "{}",

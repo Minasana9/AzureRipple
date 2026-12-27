@@ -1,9 +1,9 @@
-const azureroseDevLogEnabled = import.meta.env.DEV;
+const azurerippleDevLogEnabled = import.meta.env.DEV;
 
-export function azureroseDevLog(stage: string, payload: unknown) {
-  if (!azureroseDevLogEnabled) {
+export function azurerippleDevLog(stage: string, payload: unknown) {
+  if (!azurerippleDevLogEnabled) {
     return;
   }
 
-  console.debug(`[azurerose:${stage}]`, payload);
+  console.debug(`[azureripple:${stage}]`, payload);
 }

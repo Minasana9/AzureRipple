@@ -22,10 +22,10 @@ import type {
 } from "../lib/appTypes";
 import { defaultPetInteractionPrefs } from "../lib/appTypes";
 import { defaultPetWindowSize } from "../lib/petWindowUi";
-import { azureroseDevLog } from "../lib/devLogger";
+import { azurerippleDevLog } from "../lib/devLogger";
 
-const APP_STATE_CHANGED_EVENT = "azurerose-app-state-changed";
-const PET_WINDOW_VISIBILITY_CHANGED_EVENT = "azurerose-pet-window-visibility-changed";
+const APP_STATE_CHANGED_EVENT = "azureripple-app-state-changed";
+const PET_WINDOW_VISIBILITY_CHANGED_EVENT = "azureripple-pet-window-visibility-changed";
 
 let adaptersLoadPromise: Promise<void> | null = null;
 let petVisibleLoadPromise: Promise<void> | null = null;
@@ -157,7 +157,7 @@ export function useBootstrapAppStore(): void {
           petState: runtime.currentState.state,
           agentMessages: runtime.messages,
         });
-        azureroseDevLog("frontend.snapshot.loaded", {
+        azurerippleDevLog("frontend.snapshot.loaded", {
           currentState: runtime.currentState,
           messages: runtime.messages,
         });
@@ -192,7 +192,7 @@ export function useBootstrapAppStore(): void {
     };
 
     subscribe<RuntimeUpdate>("pet-state-changed", (payload) => {
-      azureroseDevLog("frontend.event.pet-state-changed", {
+      azurerippleDevLog("frontend.event.pet-state-changed", {
         currentState: payload.currentState,
         messages: payload.messages,
         agentMessageVisible: appStore.get().appState?.agentMessageVisible ?? true,

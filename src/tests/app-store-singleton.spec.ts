@@ -1,20 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-import { createAppHarness, azurerose, goku } from "./app-harness";
+import { createAppHarness, azureripple, goku } from "./app-harness";
 
 test("PetWindow bootstrap issues exactly one logical fetch (no dual-instance)", async ({
   browser,
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
 
   const page = await harness.openPage("pet");
-  await expect(page.getByRole("img", { name: "AzureRose" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "AzureRipple" })).toBeVisible();
 
   // React Strict Mode double-mounts the bootstrap effect, so each invoke runs
   // exactly twice. The dual-instance bug (PetWindow + useLayeredPetState both
@@ -32,14 +32,14 @@ test("dismissed agent message stays dismissed across pet-state events", async ({
 }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
 
   const page = await harness.openPage("pet");
-  await expect(page.getByRole("img", { name: "AzureRose" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "AzureRipple" })).toBeVisible();
 
   const agentMessage = {
     agent: "codex",
@@ -92,8 +92,8 @@ test("app harness commit import preserves selected pet and reports missing previ
       },
     ],
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -119,8 +119,8 @@ test("app harness commit import preserves selected pet and reports missing previ
       },
     ],
     state: expect.objectContaining({
-      currentPetId: azurerose.id,
-      pets: [azurerose, goku],
+      currentPetId: azureripple.id,
+      pets: [azureripple, goku],
     }),
   });
 });

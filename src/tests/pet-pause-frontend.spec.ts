@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { createAppHarness, azurerose } from "./app-harness";
+import { createAppHarness, azureripple } from "./app-harness";
 
 test("pet window hides agent messages when agentMessageVisible is false", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: false,
@@ -22,8 +22,8 @@ test("pet window hides agent messages when agentMessageVisible is false", async 
 
   // Emit a runtime update while messages are hidden — the bubble must stay hidden.
   await petPage.evaluate(({ event, payload }) => {
-    (window as unknown as { __azureroseTestEmit: (e: string, p: unknown) => void })
-      .__azureroseTestEmit(event, payload);
+    (window as unknown as { __azurerippleTestEmit: (e: string, p: unknown) => void })
+      .__azurerippleTestEmit(event, payload);
   }, {
     event: "pet-state-changed",
     payload: {
@@ -45,15 +45,15 @@ test("pet window hides agent messages when agentMessageVisible is false", async 
 
   // Show messages via app-state-changed, then emit another runtime update — must render now.
   await petPage.evaluate(({ event, payload }) => {
-    (window as unknown as { __azureroseTestEmit: (e: string, p: unknown) => void })
-      .__azureroseTestEmit(event, payload);
+    (window as unknown as { __azurerippleTestEmit: (e: string, p: unknown) => void })
+      .__azurerippleTestEmit(event, payload);
   }, {
-    event: "azurerose-app-state-changed",
+    event: "azureripple-app-state-changed",
     payload: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: true,
@@ -61,8 +61,8 @@ test("pet window hides agent messages when agentMessageVisible is false", async 
   });
 
   await petPage.evaluate(({ event, payload }) => {
-    (window as unknown as { __azureroseTestEmit: (e: string, p: unknown) => void })
-      .__azureroseTestEmit(event, payload);
+    (window as unknown as { __azurerippleTestEmit: (e: string, p: unknown) => void })
+      .__azurerippleTestEmit(event, payload);
   }, {
     event: "pet-state-changed",
     payload: {
@@ -85,10 +85,10 @@ test("pet window hides agent messages when agentMessageVisible is false", async 
 test("hiding messages removes already visible pet message bubbles immediately", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: true,
@@ -113,15 +113,15 @@ test("hiding messages removes already visible pet message bubbles immediately", 
   await expect(petPage.locator('[data-testid="pet-agent-message"]')).toHaveCount(1);
 
   await petPage.evaluate(({ event, payload }) => {
-    (window as unknown as { __azureroseTestEmit: (e: string, p: unknown) => void })
-      .__azureroseTestEmit(event, payload);
+    (window as unknown as { __azurerippleTestEmit: (e: string, p: unknown) => void })
+      .__azurerippleTestEmit(event, payload);
   }, {
-    event: "azurerose-app-state-changed",
+    event: "azureripple-app-state-changed",
     payload: {
-      currentPetId: azurerose.id,
+      currentPetId: azureripple.id,
       locale: "en-US",
       localePreference: "en-US",
-      pets: [azurerose],
+      pets: [azureripple],
       onboardingComplete: false,
       petWindowSize: 30,
       agentMessageVisible: false,

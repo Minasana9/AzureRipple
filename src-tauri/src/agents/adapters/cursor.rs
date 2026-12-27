@@ -61,7 +61,7 @@ impl CliAdapter for CursorAdapter {
         manager: &AgentManager,
         config_path: &Path,
     ) -> Result<bool, AdapterError> {
-        cursor_config_has_azurerose_hooks(config_path, self.id(), &manager.helper_path())
+        cursor_config_has_azureripple_hooks(config_path, self.id(), &manager.helper_path())
     }
 
     fn install(&self, manager: &AgentManager) -> Result<(), AdapterError> {
@@ -147,14 +147,14 @@ fn remove_cursor_hooks(
             !entry
                 .get("command")
                 .and_then(Value::as_str)
-                .is_some_and(|command| is_cursor_azurerose_command(command, adapter_id))
+                .is_some_and(|command| is_cursor_azureripple_command(command, adapter_id))
         });
     }
 
     Ok(())
 }
 
-fn cursor_config_has_azurerose_hooks(
+fn cursor_config_has_azureripple_hooks(
     path: &Path,
     adapter_id: &str,
     expected_helper_path: &Path,
@@ -176,7 +176,7 @@ fn cursor_config_has_azurerose_hooks(
                         .get("command")
                         .and_then(Value::as_str)
                         .is_some_and(|command| {
-                            is_cursor_azurerose_kind_command(
+                            is_cursor_azureripple_kind_command(
                                 command,
                                 adapter_id,
                                 event.kind,
@@ -188,11 +188,11 @@ fn cursor_config_has_azurerose_hooks(
     }))
 }
 
-fn is_cursor_azurerose_command(command: &str, adapter_id: &str) -> bool {
+fn is_cursor_azureripple_command(command: &str, adapter_id: &str) -> bool {
     cursor_command_matches(command, adapter_id, None, None)
 }
 
-fn is_cursor_azurerose_kind_command(
+fn is_cursor_azureripple_kind_command(
     command: &str,
     adapter_id: &str,
     kind: &str,

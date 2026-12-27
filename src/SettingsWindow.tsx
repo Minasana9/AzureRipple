@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
-import azureroseLogoUrl from "./assets/logo.png";
+import azurerippleLogoUrl from "./assets/logo.png";
 import { ErrorView, LoadingView } from "./components/AppShell";
 import { SettingsAboutSection } from "./components/SettingsAboutSection";
 import { SettingsAgentsSection } from "./components/SettingsAgentsSection";
@@ -52,7 +52,7 @@ const NAV_ITEMS: SettingsNavItem[] = [
 
 declare global {
   interface Window {
-    __AZUREROSE_INITIAL_SETTINGS_SECTION__?: unknown;
+    __AZURERIPPLE_INITIAL_SETTINGS_SECTION__?: unknown;
   }
 }
 
@@ -61,7 +61,7 @@ function isSettingsSectionId(value: unknown): value is SettingsSectionId {
 }
 
 function initialSettingsSection(): SettingsSectionId {
-  const section = window.__AZUREROSE_INITIAL_SETTINGS_SECTION__;
+  const section = window.__AZURERIPPLE_INITIAL_SETTINGS_SECTION__;
   return isSettingsSectionId(section) ? section : "pets";
 }
 
@@ -178,7 +178,7 @@ export function SettingsWindow() {
   useEffect(() => {
     let dispose: (() => void) | undefined;
     let disposed = false;
-    void listen<SettingsSectionId>("azurerose-navigate-to-section", (event) => {
+    void listen<SettingsSectionId>("azureripple-navigate-to-section", (event) => {
       setActiveSection(event.payload);
     }).then((cleanup) => {
       if (disposed) {
@@ -319,9 +319,9 @@ export function SettingsWindow() {
               aria-hidden="true"
               className="settings-logo-image"
               draggable={false}
-              src={azureroseLogoUrl}
+              src={azurerippleLogoUrl}
             />
-            <span className="settings-brand-name">AzureRose</span>
+            <span className="settings-brand-name">AzureRipple</span>
           </div>
           <SettingsNav
             active={activeSection}

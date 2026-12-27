@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ShelfFileEntry } from "../lib/appTypes";
 
-const STORAGE_KEY = "azurerose:file-shelf:v1";
+const STORAGE_KEY = "azureripple:file-shelf:v1";
 const CATCH_ANIMATION_MS = 850;
 const CATCH_BUBBLE_MS = 2_200;
 

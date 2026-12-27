@@ -53,15 +53,15 @@ fn capabilities_allow_pet_window_frontend_resizing() {
 }
 
 #[test]
-fn azurerose_sticker_generation_skill_is_removed() {
+fn azureripple_sticker_generation_skill_is_removed() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let repo_root = manifest_dir
         .parent()
         .expect("src-tauri has a parent repo root");
 
     assert!(
-        !repo_root.join("skills/azurerose-sticker").exists(),
-        "azurerose-sticker generation skill should not be shipped"
+        !repo_root.join("skills/azureripple-sticker").exists(),
+        "azureripple-sticker generation skill should not be shipped"
     );
 
     for path in [
@@ -71,9 +71,9 @@ fn azurerose_sticker_generation_skill_is_removed() {
     ] {
         let contents = fs::read_to_string(repo_root.join(path)).expect("read repo document");
         assert!(
-            !contents.contains("azurerose-sticker")
+            !contents.contains("azureripple-sticker")
                 && !contents.contains("stickers/")
-                && !contents.contains(".azurerose/stickers")
+                && !contents.contains(".azureripple/stickers")
                 && !contents.contains("贴纸"),
             "{path} should not document sticker generation"
         );

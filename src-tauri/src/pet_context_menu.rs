@@ -4,8 +4,8 @@ use tauri::{
     Position, Size,
 };
 
-pub const PET_CONTEXT_MENU_ACTION_EVENT: &str = "azurerose-pet-context-menu-action";
-pub const CONTEXT_MENU_OPEN_EVENT: &str = "azurerose-context-menu-open";
+pub const PET_CONTEXT_MENU_ACTION_EVENT: &str = "azureripple-pet-context-menu-action";
+pub const CONTEXT_MENU_OPEN_EVENT: &str = "azureripple-context-menu-open";
 pub const PET_CONTEXT_MENU_MESSAGES_ID: &str = "pet-context-menu-toggle-messages";
 pub const PET_CONTEXT_MENU_SETTINGS_ID: &str = "pet-context-menu-open-settings";
 pub const PET_CONTEXT_MENU_HIDE_ID: &str = "pet-context-menu-hide-pet";

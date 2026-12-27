@@ -1,7 +1,7 @@
-// Compile-time check that the public symbol `azurerose_lib::commands::reset_pet_window_position`
+// Compile-time check that the public symbol `azureripple_lib::commands::reset_pet_window_position`
 // exists at the expected module path. Renaming or moving the command will fail this test.
 
-use azurerose_lib::commands::reset_pet_window_position;
+use azureripple_lib::commands::reset_pet_window_position;
 
 #[test]
 fn reset_pet_window_position_command_symbol_exists() {

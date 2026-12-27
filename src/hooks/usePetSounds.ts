@@ -7,7 +7,7 @@ import type {
   PetSounds,
   PetStateId,
 } from "../lib/appTypes";
-import { azureroseDevLog } from "../lib/devLogger";
+import { azurerippleDevLog } from "../lib/devLogger";
 
 export type InteractionSoundKey = keyof PetInteractionSounds;
 export type AgentSoundKey = keyof PetAgentSounds;
@@ -67,13 +67,13 @@ export function usePetSounds({
       sound.currentTime = 0;
       try {
         void sound.play().catch((error: unknown) => {
-          azureroseDevLog("frontend.pet-sound.play-failed", {
+          azurerippleDevLog("frontend.pet-sound.play-failed", {
             message: error instanceof Error ? error.message : String(error),
             url,
           });
         });
       } catch (error) {
-        azureroseDevLog("frontend.pet-sound.play-failed", {
+        azurerippleDevLog("frontend.pet-sound.play-failed", {
           message: error instanceof Error ? error.message : String(error),
           url,
         });

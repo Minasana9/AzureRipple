@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  azureroseSoundPack,
-  azureroseWithSounds,
+  azurerippleSoundPack,
+  azurerippleWithSounds,
   createAppHarness,
   retroSoundPack,
 } from "./app-harness";
@@ -15,8 +15,8 @@ function soundState({
   enableClickSounds?: boolean;
 } = {}) {
   return {
-    currentPetId: azureroseWithSounds.id,
-    pets: [azureroseWithSounds],
+    currentPetId: azurerippleWithSounds.id,
+    pets: [azurerippleWithSounds],
     onboardingComplete: false,
     agentMessageVisible,
     petInteractions: { enableClickSounds, cooldownStyle: "normal" as const, enableStartupAnimation: true },
@@ -32,7 +32,7 @@ test("enabled interaction sound plays on successful click", async ({ browser }) 
   await page.locator(".pet-sprite-frame").dispatchEvent("click", { button: 0, detail: 1 });
 
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/click.mp3",
+    "/sounds/azureripple/click.mp3",
   ]);
 });
 
@@ -43,8 +43,8 @@ test("interaction sound plays from selected sound pack instead of selected pet",
     state: {
       ...soundState(),
       currentSoundPackId: retroSoundPack.id,
-      soundPacks: [azureroseSoundPack, retroSoundPack],
-      pets: [azureroseWithSounds],
+      soundPacks: [azurerippleSoundPack, retroSoundPack],
+      pets: [azurerippleWithSounds],
       petInteractions: { enableClickSounds: true, cooldownStyle: "normal", enableStartupAnimation: true },
     },
   });
@@ -60,8 +60,8 @@ test("interaction sound plays from selected sound pack instead of selected pet",
 test("pet sounds default to enabled when interaction prefs are missing", async ({ browser }) => {
   const harness = await createAppHarness(browser, {
     state: {
-      currentPetId: azureroseWithSounds.id,
-      pets: [azureroseWithSounds],
+      currentPetId: azurerippleWithSounds.id,
+      pets: [azurerippleWithSounds],
       onboardingComplete: false,
       agentMessageVisible: true,
     },
@@ -71,7 +71,7 @@ test("pet sounds default to enabled when interaction prefs are missing", async (
   await page.locator(".pet-sprite-frame").dispatchEvent("click", { button: 0, detail: 1 });
 
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/click.mp3",
+    "/sounds/azureripple/click.mp3",
   ]);
 });
 
@@ -99,7 +99,7 @@ test("cooldown-suppressed gesture does not replay interaction sound", async ({ b
 
   await spriteFrame.dispatchEvent("click", { button: 0, detail: 1 });
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/click.mp3",
+    "/sounds/azureripple/click.mp3",
   ]);
 
   await harness.clearPlayedSoundUrls(page);
@@ -121,7 +121,7 @@ test("agent state transition plays mapped agent sound once", async ({ browser })
     messages: [{ agent: "codex", displayName: "Codex", text: "editing", updatedAtMs: 1 }],
   });
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/tap.mp3",
+    "/sounds/azureripple/tap.mp3",
   ]);
 
   await harness.clearPlayedSoundUrls(page);
@@ -147,7 +147,7 @@ test("thinking state plays the thinking agent sound", async ({ browser }) => {
   });
 
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/hmm.mp3",
+    "/sounds/azureripple/hmm.mp3",
   ]);
 });
 
@@ -207,7 +207,7 @@ test("enabling sounds while already non-silent waits for next state transition",
   await expect(page.locator(".pet-sprite")).toHaveAttribute("data-pet-state", "running");
 
   await page.evaluate(() =>
-    window.__azureroseInvoke("set_pet_interactions", {
+    window.__azurerippleInvoke("set_pet_interactions", {
       prefs: { enableClickSounds: true, cooldownStyle: "normal", enableStartupAnimation: true },
     }),
   );
@@ -221,7 +221,7 @@ test("enabling sounds while already non-silent waits for next state transition",
   });
 
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/peek.mp3",
+    "/sounds/azureripple/peek.mp3",
   ]);
 });
 

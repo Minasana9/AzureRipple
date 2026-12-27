@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 
 import type { PetStateId } from "../lib/appTypes";
 
-const PET_CONTEXT_MENU_ACTION_EVENT = "azurerose-pet-context-menu-action";
+const PET_CONTEXT_MENU_ACTION_EVENT = "azureripple-pet-context-menu-action";
 
 export type PetContextMenuPreviewItem = {
   id: PetStateId;

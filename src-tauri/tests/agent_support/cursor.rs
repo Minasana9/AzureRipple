@@ -22,7 +22,7 @@ const EVENTS: &[(&str, &str)] = &[
 fn cursor_install_merges_user_hooks() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks_path = home.join(".cursor/hooks.json");
     fs::create_dir_all(hooks_path.parent().unwrap()).unwrap();
     fs::write(
@@ -57,20 +57,20 @@ fn cursor_install_merges_user_hooks() {
         assert!(
             entries.iter().any(|entry| {
                 entry["command"].as_str().is_some_and(|command| {
-                    command.contains("azurerose-hook.sh")
+                    command.contains("azureripple-hook.sh")
                         && command.contains(&format!(" cursor {kind}"))
                 })
             }),
-            "{event} missing AzureRose hook"
+            "{event} missing AzureRipple hook"
         );
     }
 }
 
 #[test]
-fn cursor_install_is_idempotent_and_repair_keeps_one_azurerose_entry_per_event() {
+fn cursor_install_is_idempotent_and_repair_keeps_one_azureripple_entry_per_event() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("cursor").unwrap();
@@ -85,12 +85,12 @@ fn cursor_install_is_idempotent_and_repair_keeps_one_azurerose_entry_per_event()
             .iter()
             .filter(|entry| {
                 entry["command"].as_str().is_some_and(|command| {
-                    command.contains("azurerose-hook.sh")
+                    command.contains("azureripple-hook.sh")
                         && command.contains(&format!(" cursor {kind}"))
                 })
             })
             .count();
-        assert_eq!(count, 1, "{event} should have exactly one AzureRose hook");
+        assert_eq!(count, 1, "{event} should have exactly one AzureRipple hook");
     }
 }
 
@@ -98,7 +98,7 @@ fn cursor_install_is_idempotent_and_repair_keeps_one_azurerose_entry_per_event()
 fn cursor_install_accepts_cursor_agent_executable() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agent_names(&root, &home, &["cursor-agent"]);
 
     let result = manager.install("cursor").unwrap();
@@ -138,15 +138,15 @@ fn assert_cursor_install_detection_for_root_dir_name(root_dir_name: &str) {
     assert!(!uninstalled.adapter.installed);
 
     let hooks = read_json(home.join(".cursor/hooks.json"));
-    assert!(!hooks.to_string().contains("azurerose-hook.sh"));
+    assert!(!hooks.to_string().contains("azureripple-hook.sh"));
 }
 
 #[test]
 fn cursor_stale_helper_path_is_not_installed_and_install_repairs_it() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let stale_root = temp.path().join("stale-azurerose-root");
-    let current_root = temp.path().join("current-azurerose-root");
+    let stale_root = temp.path().join("stale-azureripple-root");
+    let current_root = temp.path().join("current-azureripple-root");
     let stale_manager = manager_with_fake_agents(&stale_root, &home);
     let current_manager = manager_with_fake_agents(&current_root, &home);
 
@@ -162,23 +162,23 @@ fn cursor_stale_helper_path_is_not_installed_and_install_repairs_it() {
     let serialized = hooks.to_string();
     assert!(serialized.contains(
         &current_root
-            .join("hooks/azurerose-hook.sh")
+            .join("hooks/azureripple-hook.sh")
             .to_string_lossy()
             .to_string()
     ));
     assert!(!serialized.contains(
         &stale_root
-            .join("hooks/azurerose-hook.sh")
+            .join("hooks/azureripple-hook.sh")
             .to_string_lossy()
             .to_string()
     ));
 }
 
 #[test]
-fn cursor_uninstall_removes_only_azurerose_hooks() {
+fn cursor_uninstall_removes_only_azureripple_hooks() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks_path = home.join(".cursor/hooks.json");
     fs::create_dir_all(hooks_path.parent().unwrap()).unwrap();
     fs::write(
@@ -205,7 +205,7 @@ fn cursor_uninstall_removes_only_azurerose_hooks() {
         .iter()
         .any(|entry| entry["command"] == "./user-hook.sh"));
     let serialized = hooks.to_string();
-    assert!(!serialized.contains("azurerose-hook.sh"));
+    assert!(!serialized.contains("azureripple-hook.sh"));
     assert!(!root.join("adapters/cursor.json").exists());
 }
 
@@ -213,7 +213,7 @@ fn cursor_uninstall_removes_only_azurerose_hooks() {
 fn cursor_uninstall_preserves_forged_mentions_and_unmanaged_events() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks_path = home.join(".cursor/hooks.json");
     fs::create_dir_all(hooks_path.parent().unwrap()).unwrap();
     fs::write(
@@ -222,10 +222,10 @@ fn cursor_uninstall_preserves_forged_mentions_and_unmanaged_events() {
             "version": 1,
             "hooks": {
                 "preToolUse": [
-                    { "command": "echo azurerose-hook.sh cursor tool.before" }
+                    { "command": "echo azureripple-hook.sh cursor tool.before" }
                 ],
                 "unmanagedEvent": [
-                    { "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' cursor tool.before; else echo '{}'; fi" }
+                    { "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' cursor tool.before; else echo '{}'; fi" }
                 ]
             }
         }))
@@ -243,11 +243,11 @@ fn cursor_uninstall_preserves_forged_mentions_and_unmanaged_events() {
 
     assert_eq!(
         hooks["hooks"]["preToolUse"][0]["command"],
-        "echo azurerose-hook.sh cursor tool.before"
+        "echo azureripple-hook.sh cursor tool.before"
     );
     assert_eq!(
         hooks["hooks"]["unmanagedEvent"][0]["command"],
-        "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' cursor tool.before; else echo '{}'; fi"
+        "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' cursor tool.before; else echo '{}'; fi"
     );
 }
 
@@ -255,7 +255,7 @@ fn cursor_uninstall_preserves_forged_mentions_and_unmanaged_events() {
 fn cursor_install_rejects_non_object_hooks_without_panicking() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks_path = home.join(".cursor/hooks.json");
     fs::create_dir_all(hooks_path.parent().unwrap()).unwrap();
     fs::write(
@@ -278,7 +278,7 @@ fn cursor_install_rejects_non_object_hooks_without_panicking() {
 fn cursor_install_rejects_non_array_event_hooks_without_panicking() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks_path = home.join(".cursor/hooks.json");
     fs::create_dir_all(hooks_path.parent().unwrap()).unwrap();
     fs::write(
@@ -303,14 +303,14 @@ fn cursor_install_rejects_non_array_event_hooks_without_panicking() {
 fn cursor_before_submit_prompt_outputs_continue_when_helper_is_missing() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("cursor").unwrap();
-    fs::remove_file(root.join("hooks/azurerose-hook.sh")).unwrap();
+    fs::remove_file(root.join("hooks/azureripple-hook.sh")).unwrap();
 
     let hooks = read_json(home.join(".cursor/hooks.json"));
-    let command = azurerose_command(&hooks, "beforeSubmitPrompt");
+    let command = azureripple_command(&hooks, "beforeSubmitPrompt");
     let output = Command::new("sh")
         .args(["-c", command])
         .stdin(Stdio::piped())
@@ -331,7 +331,7 @@ fn cursor_before_submit_prompt_outputs_continue_when_helper_is_missing() {
 fn cursor_pre_tool_command_posts_tool_input_summary() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let runtime = temp.path().join("runtime");
     let manager = manager_with_fake_agents(&root, &home);
 
@@ -380,10 +380,10 @@ fn cursor_pre_tool_command_posts_tool_input_summary() {
     });
 
     let hooks = read_json(home.join(".cursor/hooks.json"));
-    let command = azurerose_command(&hooks, "preToolUse");
+    let command = azureripple_command(&hooks, "preToolUse");
     let mut child = Command::new("sh")
         .args(["-c", command])
-        .env("AZUREROSE_RUNTIME_DIR", &runtime)
+        .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -413,7 +413,7 @@ fn cursor_pre_tool_command_posts_tool_input_summary() {
     assert!(request.contains(r#""toolInput":{"command":"pnpm test:rust"}"#));
 }
 
-fn azurerose_command<'a>(hooks: &'a serde_json::Value, event: &str) -> &'a str {
+fn azureripple_command<'a>(hooks: &'a serde_json::Value, event: &str) -> &'a str {
     hooks["hooks"][event]
         .as_array()
         .unwrap()
@@ -421,7 +421,7 @@ fn azurerose_command<'a>(hooks: &'a serde_json::Value, event: &str) -> &'a str {
         .find_map(|entry| {
             entry["command"]
                 .as_str()
-                .filter(|command| command.contains("azurerose-hook.sh"))
+                .filter(|command| command.contains("azureripple-hook.sh"))
         })
         .unwrap()
 }

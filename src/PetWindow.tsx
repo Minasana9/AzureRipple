@@ -120,7 +120,7 @@ export function PetWindow() {
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let disposed = false;
-    void listen<boolean>("azurerose-fullscreen-peek", (event) => {
+    void listen<boolean>("azureripple-fullscreen-peek", (event) => {
       setFullscreenHidden(Boolean(event.payload));
     }).then((cleanup) => {
       if (disposed) cleanup();

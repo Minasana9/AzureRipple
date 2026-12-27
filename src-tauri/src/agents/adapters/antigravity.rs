@@ -9,7 +9,7 @@ use super::super::{
 
 pub(super) static ADAPTER: AntigravityAdapter = AntigravityAdapter;
 
-const HOOK_KEY: &str = "azurerose-antigravity";
+const HOOK_KEY: &str = "azureripple-antigravity";
 
 struct AntigravityEvent {
     cli_event: &'static str,
@@ -65,7 +65,7 @@ impl CliAdapter for AntigravityAdapter {
         _manager: &AgentManager,
         config_path: &Path,
     ) -> Result<bool, AdapterError> {
-        antigravity_config_has_azurerose_hooks(config_path, self.id())
+        antigravity_config_has_azureripple_hooks(config_path, self.id())
     }
 
     fn install(&self, manager: &AgentManager) -> Result<(), AdapterError> {
@@ -137,7 +137,7 @@ fn antigravity_hook_entry(adapter_id: &str, helper_path: &Path) -> Value {
     Value::Object(entry)
 }
 
-fn antigravity_config_has_azurerose_hooks(path: &Path, adapter_id: &str) -> Result<bool, AdapterError> {
+fn antigravity_config_has_azureripple_hooks(path: &Path, adapter_id: &str) -> Result<bool, AdapterError> {
     let Some(value) = read_json_object_optional(path)? else {
         return Ok(false);
     };
@@ -149,11 +149,11 @@ fn antigravity_config_has_azurerose_hooks(path: &Path, adapter_id: &str) -> Resu
         entry
             .get(event.cli_event)
             .and_then(Value::as_array)
-            .is_some_and(|items| event_has_azurerose_command(items, adapter_id, event))
+            .is_some_and(|items| event_has_azureripple_command(items, adapter_id, event))
     }))
 }
 
-fn event_has_azurerose_command(items: &[Value], adapter_id: &str, event: &AntigravityEvent) -> bool {
+fn event_has_azureripple_command(items: &[Value], adapter_id: &str, event: &AntigravityEvent) -> bool {
     if event.matcher.is_some() {
         return items.iter().any(|group| {
             group.get("matcher").and_then(Value::as_str) == event.matcher
@@ -161,24 +161,24 @@ fn event_has_azurerose_command(items: &[Value], adapter_id: &str, event: &Antigr
                     .get("hooks")
                     .and_then(Value::as_array)
                     .is_some_and(|handlers| {
-                        handlers_have_azurerose_kind(handlers, adapter_id, event.kind)
+                        handlers_have_azureripple_kind(handlers, adapter_id, event.kind)
                     })
         });
     }
 
-    handlers_have_azurerose_kind(items, adapter_id, event.kind)
+    handlers_have_azureripple_kind(items, adapter_id, event.kind)
 }
 
-fn handlers_have_azurerose_kind(handlers: &[Value], adapter_id: &str, kind: &str) -> bool {
+fn handlers_have_azureripple_kind(handlers: &[Value], adapter_id: &str, kind: &str) -> bool {
     handlers.iter().any(|handler| {
         handler
             .get("command")
             .and_then(Value::as_str)
-            .is_some_and(|command| is_antigravity_azurerose_command(command, adapter_id, kind))
+            .is_some_and(|command| is_antigravity_azureripple_command(command, adapter_id, kind))
     })
 }
 
-fn is_antigravity_azurerose_command(command: &str, adapter_id: &str, kind: &str) -> bool {
+fn is_antigravity_azureripple_command(command: &str, adapter_id: &str, kind: &str) -> bool {
     if let Some(call_idx) = command.find("(call \"") {
         let rest = &command[call_idx + "(call \"".len()..];
         if let Some(end_quote) = rest.find('"') {
@@ -202,11 +202,11 @@ fn is_antigravity_azurerose_command(command: &str, adapter_id: &str, kind: &str)
         segment
             .trim()
             .strip_prefix("then ")
-            .is_some_and(|invocation| invocation_matches_azurerose_helper(invocation, adapter_id, kind))
+            .is_some_and(|invocation| invocation_matches_azureripple_helper(invocation, adapter_id, kind))
     })
 }
 
-fn invocation_matches_azurerose_helper(invocation: &str, adapter_id: &str, kind: &str) -> bool {
+fn invocation_matches_azureripple_helper(invocation: &str, adapter_id: &str, kind: &str) -> bool {
     let Some(rest) = invocation.strip_prefix('\'') else {
         return false;
     };

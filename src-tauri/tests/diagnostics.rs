@@ -1,4 +1,4 @@
-use azurerose_lib::diagnostics::RotatingLog;
+use azureripple_lib::diagnostics::RotatingLog;
 use std::fs;
 
 #[test]

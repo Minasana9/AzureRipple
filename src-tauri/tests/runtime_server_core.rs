@@ -1,4 +1,4 @@
-use azurerose_lib::{
+use azureripple_lib::{
     diagnostics::RotatingLog,
     runtime_server::{handle_http_request, RuntimeCore, RuntimeServerError, RuntimeToken},
     runtime_state::{PetStateId, RuntimeEvent},

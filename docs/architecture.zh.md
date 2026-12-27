@@ -1,18 +1,18 @@
-# AzureRose 架构
+# AzureRipple 架构
 
 [English](./architecture.md)
 
-AzureRose 是一个 local-first 的桌面宠物客户端，面向 AI Agent CLI 工作流。它的核心思路很简单：Agent CLI 发出小型生命周期事件，AzureRose 把这些事件转换成宠物行为，而用户可以替换宠物和音效资源，不需要改运行时。
+AzureRipple 是一个 local-first 的桌面宠物客户端，面向 AI Agent CLI 工作流。它的核心思路很简单：Agent CLI 发出小型生命周期事件，AzureRipple 把这些事件转换成宠物行为，而用户可以替换宠物和音效资源，不需要改运行时。
 
-架构上，AzureRose 有意保持模块化。Agent 集成、宠物包、音效包、Skill 生成资产都通过稳定契约接入，而不是依赖写死的实现假设。
+架构上，AzureRipple 有意保持模块化。Agent 集成、宠物包、音效包、Skill 生成资产都通过稳定契约接入，而不是依赖写死的实现假设。
 
 ## 设计原则
 
-- **默认本地优先** — runtime 状态、用户包、生成的 hooks、偏好设置都在用户机器上；AzureRose 不依赖云服务观察 Agent 活动。
-- **Agent 会话不能被 AzureRose 阻塞** — hooks 是短生命周期调用，快速超时；AzureRose 未运行时静默退出。
+- **默认本地优先** — runtime 状态、用户包、生成的 hooks、偏好设置都在用户机器上；AzureRipple 不依赖云服务观察 Agent 活动。
+- **Agent 会话不能被 AzureRipple 阻塞** — hooks 是短生命周期调用，快速超时；AzureRipple 未运行时静默退出。
 - **在边界处归一化** — 不同 Agent 的 hook 名称和 payload 形态不同，但应用内部只看一组小型共享事件词表。
 - **资源包优先于硬编码资产** — 内置宠物和音效也使用与用户资产一致的包模型；应用扫描包，而不是在 UI 中写死资产列表。
-- **Skill 是一等生成入口** — 宠物和音效生成通过 AzureRose Skills 描述，让 Agent 可以生成资产并安装到应用运行目录。
+- **Skill 是一等生成入口** — 宠物和音效生成通过 AzureRipple Skills 描述，让 Agent 可以生成资产并安装到应用运行目录。
 - **UI 使用派生状态，不直接消费原始流** — 前端消费 app state、派生后的宠物状态和消息，不解释 Agent 原始 payload。
 - **安全是架构边界** — 外部输入包括配置文件、本地 HTTP 事件、JSON manifest、图片和 MP3；每类输入在使用前都要解析、限定范围、校验。
 
@@ -30,11 +30,11 @@ Agent CLI hooks
                   └─ React 宠物窗口 + 设置窗口 + 自定义右键菜单窗口
 ```
 
-Tauri 应用是唯一长期运行的进程，并通过 `tauri-plugin-single-instance` 保证单实例运行（重复启动时直接唤醒已有设置窗口，不产生多余托盘进程）。Agent CLI 只知道调用本地 helper 或插件。如果应用不可用，Agent 会话应当像 AzureRose 不存在一样继续运行。
+Tauri 应用是唯一长期运行的进程，并通过 `tauri-plugin-single-instance` 保证单实例运行（重复启动时直接唤醒已有设置窗口，不产生多余托盘进程）。Agent CLI 只知道调用本地 helper 或插件。如果应用不可用，Agent 会话应当像 AzureRipple 不存在一样继续运行。
 
 ## Runtime 事件模型
 
-AzureRose 把 Agent 活动看成一条小型事件流：提交提示、工具开始、工具结束、等待权限、会话停止、会话错误。各 Agent 专属的事件名会在 runtime 边界被转换为这组通用词表。
+AzureRipple 把 Agent 活动看成一条小型事件流：提交提示、工具开始、工具结束、等待权限、会话停止、会话错误。各 Agent 专属的事件名会在 runtime 边界被转换为这组通用词表。
 
 Rust Core 负责状态派生。它把事件映射成 thinking、editing、inspecting、waiting、celebrating、failed 等稳定 UI 概念。前端再把这些 Agent 派生状态与本地互动状态组合起来，例如悬停、点击、长按、拖拽和 idle 行为。
 
@@ -42,7 +42,7 @@ Rust Core 负责状态派生。它把事件映射成 thinking、editing、inspec
 
 ## Agent 集成
 
-每个支持的 Agent 都是一个 adapter。Adapter 知道该 Agent 的 hook 配置在哪里、如何判断 AzureRose 是否已安装，以及如何只添加或移除 AzureRose 自己拥有的条目。
+每个支持的 Agent 都是一个 adapter。Adapter 知道该 Agent 的 hook 配置在哪里、如何判断 AzureRipple 是否已安装，以及如何只添加或移除 AzureRipple 自己拥有的条目。
 
 共享 manager 负责 adapter 周围的工程策略：安全备份、尽可能原子写入、可执行文件检测、repair 即重新安装、首次启动时一次性自动安装。新增 Agent 时，理想情况是新增一个 adapter 和对应测试，而不是改宠物渲染或设置架构。
 
@@ -50,20 +50,20 @@ Rust Core 负责状态派生。它把事件映射成 thinking、editing、inspec
 
 ## 资源包
 
-宠物是 Codex 兼容包：manifest 加 spritesheet。AzureRose 不要求宠物必须是像素风；只要包遵循 Codex 宠物格式，并提供预期动画行，就可以被选择。
+宠物是 Codex 兼容包：manifest 加 spritesheet。AzureRipple 不要求宠物必须是像素风；只要包遵循 Codex 宠物格式，并提供预期动画行，就可以被选择。
 
 音效与视觉资源分开建模。宠物可以携带自己的音效，用户也可以选择全局音效包。这样一个视觉宠物可以搭配不同声音身份，生成的音效包也可以跨宠物复用。
 
-AzureRose 默认不预装内置宠物（仅保留 `assets/sounds` 下的内置 `azurerose` 音效包）。用户资产位于 `~/.azurerose`，导入流程会先暂存预览再提交，避免损坏包直接进入活跃状态。
+AzureRipple 默认不预装内置宠物（仅保留 `assets/sounds` 下的内置 `azureripple` 音效包）。用户资产位于 `~/.azureripple`，导入流程会先暂存预览再提交，避免损坏包直接进入活跃状态。
 
 ## Skill 支持
 
-`skills/` 目录描述了 AzureRose 面向 agentic workflow 的资产创建入口：
+`skills/` 目录描述了 AzureRipple 面向 agentic workflow 的资产创建入口：
 
-- `azurerose-gen` 通过 `$hatch-pet` 完成宠物生成与视觉 QA，然后把完成包安装到 `~/.azurerose/pets`。
-- `azurerose-sound` 在 `~/.azurerose/sounds` 下创建全局 11 段式 MP3 音效包。
+- `azureripple-gen` 通过 `$hatch-pet` 完成宠物生成与视觉 QA，然后把完成包安装到 `~/.azureripple/pets`。
+- `azureripple-sound` 在 `~/.azureripple/sounds` 下创建全局 11 段式 MP3 音效包。
 
-这让创意生成留在应用运行时之外。应用只需要理解包契约；Skills 负责生成质量、冲突安全 id、校验流程和安装。结果是 AzureRose 可以支持新的生成角色和声音风格，而不需要把生成逻辑写进 app。
+这让创意生成留在应用运行时之外。应用只需要理解包契约；Skills 负责生成质量、冲突安全 id、校验流程和安装。结果是 AzureRipple 可以支持新的生成角色和声音风格，而不需要把生成逻辑写进 app。
 
 ## 前端模型
 
@@ -87,4 +87,4 @@ Rust 负责 OS 集成、持久化、Agent hook 改写、runtime 事件处理、�
 - Playwright 测试覆盖前端流程、跨窗口同步、手势、动画分层、音效和设置行为。
 - 包与 Skill 文档描述生成资产的输入/输出契约，让新内容可以在不修改应用代码的情况下被校验。
 
-修改架构时，优先加强这些契约，而不是增加特例。AzureRose 在 Agent 专属细节留在 adapters、生成资产细节留在 Skills、runtime 维持小而稳定事件语言时，最容易维护。
+修改架构时，优先加强这些契约，而不是增加特例。AzureRipple 在 Agent 专属细节留在 adapters、生成资产细节留在 Skills、runtime 维持小而稳定事件语言时，最容易维护。

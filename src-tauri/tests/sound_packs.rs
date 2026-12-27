@@ -1,4 +1,4 @@
-use azurerose_lib::config_store::ConfigStore;
+use azureripple_lib::config_store::ConfigStore;
 use std::{env, fs, path::PathBuf};
 
 fn builtin_pets_dir() -> PathBuf {
@@ -11,7 +11,7 @@ fn builtin_sounds_dir() -> PathBuf {
 
 fn make_store(temp: &tempfile::TempDir) -> ConfigStore {
     ConfigStore::with_builtin_dirs(
-        temp.path().join(".azurerose"),
+        temp.path().join(".azureripple"),
         builtin_pets_dir(),
         builtin_sounds_dir(),
     )
@@ -45,9 +45,9 @@ fn discovers_builtin_and_user_sound_packs() {
     let state = store.ensure_ready().unwrap();
 
     assert!(state.sound_packs.iter().any(|pack| {
-        pack.id == "system:azurerose"
-            && pack.slug == "azurerose"
-            && pack.display_name == "AzureRose"
+        pack.id == "system:azureripple"
+            && pack.slug == "azureripple"
+            && pack.display_name == "AzureRipple"
             && pack.built_in
     }));
     assert!(state.sound_packs.iter().any(|pack| {

@@ -1,4 +1,4 @@
-use azurerose_lib::{runtime_server::RuntimeManager, runtime_state::PetStateId};
+use azureripple_lib::{runtime_server::RuntimeManager, runtime_state::PetStateId};
 use std::{
     fs,
     io::{Read, Write},

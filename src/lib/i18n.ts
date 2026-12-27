@@ -3,7 +3,7 @@ export type Locale = "en-US" | "zh-CN";
 const messages = {
   "en-US": {
     aboutBuiltWith: "Built with Tauri, Rust, and React.",
-    aboutLicenseNotice: "© AzureRose contributors. All rights reserved.",
+    aboutLicenseNotice: "© AzureRipple contributors. All rights reserved.",
     aboutRepoLink: "View source on GitHub",
     aboutTitle: "About",
     aboutVersion: "Version",
@@ -17,7 +17,7 @@ const messages = {
     aboutNoReleaseNotes: "No release notes provided.",
     agentIntegrations: "Agent integrations",
     agentIntegrationsLead:
-      "Toggle an Agent on and AzureRose installs a tiny hook that mirrors that Agent's live status onto your desktop pet.",
+      "Toggle an Agent on and AzureRipple installs a tiny hook that mirrors that Agent's live status onto your desktop pet.",
     agentClaudeCodeDescription: "Anthropic’s official Claude CLI.",
     agentCodexDescription: "OpenAI’s terminal coding agent.",
     agentCopilotDescription: "GitHub Copilot's terminal agent.",
@@ -56,7 +56,7 @@ const messages = {
     locateCurrent: "Find current pet",
     launchAtStartup: "Launch at startup",
     launchAtStartupDescription:
-      "Automatically start AzureRose in the tray when you sign in.",
+      "Automatically start AzureRipple in the tray when you sign in.",
     systemHeading: "System",
     language: "Language",
     messageDisplay: "Display count",
@@ -118,7 +118,7 @@ const messages = {
   },
   "zh-CN": {
     aboutBuiltWith: "基于 Tauri、Rust 和 React 构建",
-    aboutLicenseNotice: "© AzureRose 贡献者，保留所有权利",
+    aboutLicenseNotice: "© AzureRipple 贡献者，保留所有权利",
     aboutRepoLink: "在 GitHub 查看源码",
     aboutTitle: "关于",
     aboutVersion: "版本",
@@ -132,7 +132,7 @@ const messages = {
     aboutNoReleaseNotes: "本次更新未提供详细说明。",
     agentIntegrations: "Agent 集成",
     agentIntegrationsLead:
-      "开启后 AzureRose 会安装一个轻量钩子，把该 Agent 的实时状态同步到桌面宠物上",
+      "开启后 AzureRipple 会安装一个轻量钩子，把该 Agent 的实时状态同步到桌面宠物上",
     agentClaudeCodeDescription: "Anthropic 官方 Claude CLI",
     agentCodexDescription: "OpenAI 终端编码助手",
     agentCopilotDescription: "GitHub Copilot 终端智能体",
@@ -169,7 +169,7 @@ const messages = {
     contextMenuPreviewAuto: "恢复自动模式",
     locateCurrent: "定位当前宠物",
     launchAtStartup: "开机自启动",
-    launchAtStartupDescription: "登录系统时自动在后台托盘启动 AzureRose",
+    launchAtStartupDescription: "登录系统时自动在后台托盘启动 AzureRipple",
     systemHeading: "系统",
     language: "语言",
     messageDisplay: "显示条数",

@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 use toml_edit::{value, DocumentMut, Item, Table};
 
 use super::super::{
-    install_json_hooks, json_config_has_azurerose_hook, remove_json_hooks, write_atomic, AdapterError,
+    install_json_hooks, json_config_has_azureripple_hook, remove_json_hooks, write_atomic, AdapterError,
     AgentManager, CliAdapter, HookEvent,
 };
 
@@ -16,8 +16,8 @@ pub(super) static ADAPTER: CodexCliAdapter = CodexCliAdapter;
 /// 该适配器负责与 Codex 集成：
 /// - 修改文件: `~/.codex/hooks.json`
 /// - 改动内容: 在该 JSON 文件中管理 `hooks` 列表。
-///   AzureRose 会向其中添加自定义钩子，以便在 Codex 执行任务（如提示提交、工具调用前后等）时，
-///   触发 AzureRose 的事件上报逻辑。
+///   AzureRipple 会向其中添加自定义钩子，以便在 Codex 执行任务（如提示提交、工具调用前后等）时，
+///   触发 AzureRipple 的事件上报逻辑。
 pub(super) struct CodexCliAdapter;
 
 const EVENTS: &[HookEvent] = &[
@@ -66,7 +66,7 @@ impl CliAdapter for CodexCliAdapter {
         _manager: &AgentManager,
         config_path: &Path,
     ) -> Result<bool, AdapterError> {
-        json_config_has_azurerose_hook(config_path, self.id())
+        json_config_has_azureripple_hook(config_path, self.id())
     }
 
     fn install(&self, manager: &AgentManager) -> Result<(), AdapterError> {
@@ -82,7 +82,7 @@ impl CliAdapter for CodexCliAdapter {
         let hooks_path = self.config_path(manager.home());
         remove_json_hooks(manager, self.id(), &hooks_path)?;
         update_codex_config_toml(manager.home(), |document, _config_path| {
-            remove_azurerose_trusted_hashes(document, &hooks_path);
+            remove_azureripple_trusted_hashes(document, &hooks_path);
             Ok(())
         })
     }
@@ -139,15 +139,15 @@ fn set_features_hooks_true(
     Ok(())
 }
 
-/// Compact description of a single AzureRose-owned Codex hook handler.
+/// Compact description of a single AzureRipple-owned Codex hook handler.
 /// Mirrors the inputs Codex feeds into command_hook_hash.
-struct AzureRoseCodexHandler<'a> {
+struct AzureRippleCodexHandler<'a> {
     event_label: &'a str, // "pre_tool_use" / "user_prompt_submit" / ...
     matcher: Option<&'a str>,
     command: &'a str,
     timeout_sec: u64, // already .max(1)
     status_message: Option<&'a str>,
-    // r#async stays false (AzureRose never writes async)
+    // r#async stays false (AzureRipple never writes async)
 }
 
 /// Vendored from openai/codex-rs/hooks/src/engine/discovery.rs:538 (NormalizedHookIdentity)
@@ -185,7 +185,7 @@ enum VendoredHookHandlerConfig<'a> {
 }
 
 /// Replicates command_hook_hash → version_for_toml from openai/codex-rs.
-fn compute_trusted_hash(handler: &AzureRoseCodexHandler) -> Result<String, AdapterError> {
+fn compute_trusted_hash(handler: &AzureRippleCodexHandler) -> Result<String, AdapterError> {
     let identity = NormalizedHookIdentity {
         event_name: handler.event_label,
         group: VendoredMatcherGroup {
@@ -237,12 +237,12 @@ fn canonical_json(value: &serde_json::Value) -> serde_json::Value {
 }
 
 /// Mirrors hook_key from openai/codex-rs/hooks/src/lib.rs:91.
-/// AzureRose always writes one group / one handler per event, so indexes are 0:0.
+/// AzureRipple always writes one group / one handler per event, so indexes are 0:0.
 fn hook_state_key(hooks_file_abs_path: &Path, event_label: &str) -> String {
     format!("{}:{event_label}:0:0", hooks_file_abs_path.display())
 }
 
-/// Codex hook_event_key_label snake-case label for each Codex `cli_event` AzureRose uses.
+/// Codex hook_event_key_label snake-case label for each Codex `cli_event` AzureRipple uses.
 fn cli_event_to_label(cli_event: &str) -> Option<&'static str> {
     match cli_event {
         "PreToolUse" => Some("pre_tool_use"),
@@ -297,7 +297,7 @@ fn apply_trusted_hashes(
         let Some(groups) = groups.as_array() else {
             continue;
         };
-        // Iterate every group/handler AzureRose wrote (today: exactly 1 group, 1 handler each).
+        // Iterate every group/handler AzureRipple wrote (today: exactly 1 group, 1 handler each).
         for group in groups.iter() {
             let matcher = group.get("matcher").and_then(serde_json::Value::as_str);
             let Some(handlers) = group.get("hooks").and_then(serde_json::Value::as_array) else {
@@ -308,7 +308,7 @@ fn apply_trusted_hashes(
                 else {
                     continue;
                 };
-                // Only own hooks AzureRose authored (defensive: helper name in command).
+                // Only own hooks AzureRipple authored (defensive: helper name in command).
                 if !command.contains(crate::agents::HELPER_NAME) {
                     continue;
                 }
@@ -319,7 +319,7 @@ fn apply_trusted_hashes(
                 let status_message = handler
                     .get("statusMessage")
                     .and_then(serde_json::Value::as_str);
-                let descriptor = AzureRoseCodexHandler {
+                let descriptor = AzureRippleCodexHandler {
                     event_label,
                     matcher,
                     command,
@@ -342,7 +342,7 @@ fn apply_trusted_hashes(
 
 /// Drop every [hooks.state."<key>"] entry whose key starts with our hooks.json
 /// absolute path followed by `:`. Leaves unrelated user-owned state alone.
-fn remove_azurerose_trusted_hashes(document: &mut DocumentMut, hooks_file_abs_path: &Path) {
+fn remove_azureripple_trusted_hashes(document: &mut DocumentMut, hooks_file_abs_path: &Path) {
     let prefix = format!("{}:", hooks_file_abs_path.display());
     let Some(hooks_item) = document.get_mut("hooks") else {
         return;

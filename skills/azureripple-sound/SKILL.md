@@ -1,20 +1,20 @@
 ---
-name: azurerose-sound
-description: Use when generating AzureRose global 11-clip MP3 sound packs from a user image or text description for $HOME/.azurerose/sounds.
+name: azureripple-sound
+description: Use when generating AzureRipple global 11-clip MP3 sound packs from a user image or text description for $HOME/.azureripple/sounds.
 ---
 
-# AzureRose Sound
+# AzureRipple Sound
 
 ## Overview
 
-Create one self-contained AzureRose global sound pack under `$HOME/.azurerose/sounds/<sound-pack-id>/`. This Skill never creates sprite atlases, omni directional body atlases, pet packages, or `pet.json`.
+Create one self-contained AzureRipple global sound pack under `$HOME/.azureripple/sounds/<sound-pack-id>/`. This Skill never creates sprite atlases, omni directional body atlases, pet packages, or `pet.json`.
 
 Every shipped MP3 must come from a real sound-generation backend, text-to-speech backend, sound-effect generation backend, field recording library, curated sample library, or another authored sound source selected to match the inferred character. Procedural substitutes are failed runs even when structural validation passes.
 
 ## Package Layout
 
 ```text
-$HOME/.azurerose/
+$HOME/.azureripple/
 └── sounds/
     └── <sound-pack-id>/
         ├── sound.json
@@ -31,7 +31,7 @@ $HOME/.azurerose/
         └── oof.mp3
 ```
 
-Pack ids are kebab-case slugs derived from `displayName`. If a slug collides under `$HOME/.azurerose/sounds/`, append `-2`, `-3`, and continue until the destination is unique.
+Pack ids are kebab-case slugs derived from `displayName`. If a slug collides under `$HOME/.azureripple/sounds/`, append `-2`, `-3`, and continue until the destination is unique.
 
 ## Inputs
 
@@ -63,10 +63,10 @@ Render validation rejections, clarifying questions, failure reports, and success
 4. Create one empty staging directory in the caller's default writable temporary directory:
 
 ```sh
-STAGING_DIR=$(mktemp -d "${TMPDIR:-/tmp}/azurerose-sounds-<sound-pack-id>.XXXXXX")
+STAGING_DIR=$(mktemp -d "${TMPDIR:-/tmp}/azureripple-sounds-<sound-pack-id>.XXXXXX")
 ```
 
-Do not stage under `$HOME/.azurerose/tmp/`; that can trigger config-directory authorization before validation. The live `$HOME/.azurerose/sounds/<sound-pack-id>/` directory is read-only until validation passes.
+Do not stage under `$HOME/.azureripple/tmp/`; that can trigger config-directory authorization before validation. The live `$HOME/.azureripple/sounds/<sound-pack-id>/` directory is read-only until validation passes.
 
 5. Generate exactly 11 authored MP3 clips:
 
@@ -89,7 +89,7 @@ Do not stage under `$HOME/.azurerose/tmp/`; that can trigger config-directory au
 8. On success, promote staging to:
 
 ```text
-$HOME/.azurerose/sounds/<sound-pack-id>/
+$HOME/.azureripple/sounds/<sound-pack-id>/
 ```
 
 On validation failure, leave staging in place, report the specific failed checklist item in the response language, and do not touch the live directory.

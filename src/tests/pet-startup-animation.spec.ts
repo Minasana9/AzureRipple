@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { petStartupAnimationConfig } from "../lib/petStartupAnimation";
 import {
-  azurerose,
-  azureroseSoundPack,
+  azureripple,
+  azurerippleSoundPack,
   createAppHarness,
   goku,
   retroSoundPack,
@@ -36,8 +36,8 @@ test("startup animation hides messages while running-left from off-screen", asyn
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -68,8 +68,8 @@ test("arrival shows heart, plays pettedSlow, then restores messages and Agent st
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -83,8 +83,8 @@ test("arrival shows heart, plays pettedSlow, then restores messages and Agent st
   await expect(page.getByTestId("pet-agent-message")).toHaveCount(0);
 
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/yay.mp3",
-    "/sounds/azurerose/sigh.mp3",
+    "/sounds/azureripple/yay.mp3",
+    "/sounds/azureripple/sigh.mp3",
   ]);
 
   await expect(page.getByTestId("pet-agent-message"), {
@@ -93,8 +93,8 @@ test("arrival shows heart, plays pettedSlow, then restores messages and Agent st
   await expect(sprite).toHaveAttribute("data-pet-state", "running");
   await expect(spriteFrame).toHaveAttribute("data-emotion", "");
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/yay.mp3",
-    "/sounds/azurerose/sigh.mp3",
+    "/sounds/azureripple/yay.mp3",
+    "/sounds/azureripple/sigh.mp3",
   ]);
 });
 
@@ -108,8 +108,8 @@ test("messages received during startup render after startup completes", async ({
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -147,8 +147,8 @@ test("startup enter phase does not run frontend reset-position sizing", async ({
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -247,8 +247,8 @@ test("startup stays in arrival for hooks mounted after enter resolves", async ({
     function StartupProbe({ testId }: { testId: string }) {
       const startup = usePetStartupAnimation({
         enabled: true,
-        selectedPetId: "azurerose",
-        selectedSoundPackId: "system:azurerose",
+        selectedPetId: "azureripple",
+        selectedSoundPackId: "system:azureripple",
         onInteractionSound: (kind: string) => {
           testWindow.__strictStartupSounds.push(kind);
         },
@@ -359,8 +359,8 @@ test("tray show does not replay startup animation", async ({ browser }) => {
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -398,8 +398,8 @@ test("startup command failure restores normal messages and Agent state", async (
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -435,8 +435,8 @@ test("hidden pet during startup skips arrival sound", async ({ browser }) => {
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
     },
   });
@@ -456,7 +456,7 @@ test("hidden pet during startup skips arrival sound", async ({ browser }) => {
     "running",
   );
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/yay.mp3",
+    "/sounds/azureripple/yay.mp3",
   ]);
 });
 
@@ -468,8 +468,8 @@ test("changing pet during startup stops the startup override", async ({ browser 
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose, goku],
+      currentPetId: azureripple.id,
+      pets: [azureripple, goku],
       onboardingComplete: false,
     },
   });
@@ -502,10 +502,10 @@ test("changing sound pack during startup stops the startup override", async ({
     },
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      currentSoundPackId: azureroseSoundPack.id,
-      pets: [azurerose],
-      soundPacks: [azureroseSoundPack, retroSoundPack],
+      currentPetId: azureripple.id,
+      currentSoundPackId: azurerippleSoundPack.id,
+      pets: [azureripple],
+      soundPacks: [azurerippleSoundPack, retroSoundPack],
       onboardingComplete: false,
     },
   });
@@ -525,11 +525,11 @@ test("changing sound pack during startup stops the startup override", async ({
     "data-emotion",
     "",
   );
-  // Enter swoosh fires from the original azurerose pack before the sound pack
+  // Enter swoosh fires from the original azureripple pack before the sound pack
   // change lands; arrival sigh is suppressed because the startup override
   // bails out as soon as the identity changes.
   await expect.poll(() => harness.playedSoundUrls(page)).toEqual([
-    "/sounds/azurerose/yay.mp3",
+    "/sounds/azureripple/yay.mp3",
   ]);
 });
 
@@ -540,8 +540,8 @@ test("reduced motion skips startup animation and shows messages immediately", as
     reducedMotion: "reduce",
     runtimeStatus: runtimeWithMessage(),
     state: {
-      currentPetId: azurerose.id,
-      pets: [azurerose],
+      currentPetId: azureripple.id,
+      pets: [azureripple],
       onboardingComplete: false,
       agentMessageDisplay: "all",
     },

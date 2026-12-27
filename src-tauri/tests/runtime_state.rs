@@ -1,4 +1,4 @@
-use azurerose_lib::runtime_state::{
+use azureripple_lib::runtime_state::{
     BoundedEventQueue, EventStateEngine, PetStateId, RuntimeEvent, TokenBucket,
 };
 

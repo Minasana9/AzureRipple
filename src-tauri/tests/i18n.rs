@@ -1,4 +1,4 @@
-use azurerose_lib::i18n::{detect_locale_from_env, detect_locale_from_tag, t, Locale, MessageKey};
+use azureripple_lib::i18n::{detect_locale_from_env, detect_locale_from_tag, t, Locale, MessageKey};
 
 #[test]
 fn detects_chinese_locale_from_environment() {
@@ -49,9 +49,9 @@ fn defaults_to_english_for_unknown_environment() {
 #[test]
 fn localizes_tray_menu_labels() {
     // Unchanged keys
-    assert_eq!(t(Locale::EnUs, MessageKey::TrayBrand), "AzureRose");
+    assert_eq!(t(Locale::EnUs, MessageKey::TrayBrand), "AzureRipple");
     assert_eq!(t(Locale::EnUs, MessageKey::TrayQuit), "Quit");
-    assert_eq!(t(Locale::ZhCn, MessageKey::TrayBrand), "AzureRose");
+    assert_eq!(t(Locale::ZhCn, MessageKey::TrayBrand), "AzureRipple");
     assert_eq!(t(Locale::ZhCn, MessageKey::TrayQuit), "退出应用");
 
     // Settings sub-tab labels (each opens the settings window on that tab)
@@ -98,14 +98,14 @@ fn localizes_tray_menu_labels() {
 #[test]
 fn localizes_app_menu_labels() {
     // The macOS app menu (top-left of the screen) needs every label that
-    // embeds the app name to use the capitalized "AzureRose" — the binary
+    // embeds the app name to use the capitalized "AzureRipple" — the binary
     // name fallback is lowercase and unacceptable in either locale.
-    assert_eq!(t(Locale::EnUs, MessageKey::AppMenuAbout), "About AzureRose");
-    assert_eq!(t(Locale::EnUs, MessageKey::AppMenuHide), "Hide AzureRose");
-    assert_eq!(t(Locale::EnUs, MessageKey::AppMenuQuit), "Quit AzureRose");
-    assert_eq!(t(Locale::ZhCn, MessageKey::AppMenuAbout), "关于 AzureRose");
-    assert_eq!(t(Locale::ZhCn, MessageKey::AppMenuHide), "隐藏 AzureRose");
-    assert_eq!(t(Locale::ZhCn, MessageKey::AppMenuQuit), "退出 AzureRose");
+    assert_eq!(t(Locale::EnUs, MessageKey::AppMenuAbout), "About AzureRipple");
+    assert_eq!(t(Locale::EnUs, MessageKey::AppMenuHide), "Hide AzureRipple");
+    assert_eq!(t(Locale::EnUs, MessageKey::AppMenuQuit), "Quit AzureRipple");
+    assert_eq!(t(Locale::ZhCn, MessageKey::AppMenuAbout), "关于 AzureRipple");
+    assert_eq!(t(Locale::ZhCn, MessageKey::AppMenuHide), "隐藏 AzureRipple");
+    assert_eq!(t(Locale::ZhCn, MessageKey::AppMenuQuit), "退出 AzureRipple");
 
     assert_eq!(t(Locale::EnUs, MessageKey::AppMenuServices), "Services");
     assert_eq!(

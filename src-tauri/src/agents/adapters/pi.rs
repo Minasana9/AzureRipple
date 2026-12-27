@@ -12,7 +12,7 @@ use super::super::{
 
 pub(super) static ADAPTER: PiAdapter = PiAdapter;
 
-const MARKER_FILE: &str = ".azurerose-managed.json";
+const MARKER_FILE: &str = ".azureripple-managed.json";
 const EXTENSION_FILE: &str = "index.ts";
 
 pub(super) struct PiAdapter;
@@ -86,7 +86,7 @@ fn extension_dir(home: &Path) -> PathBuf {
     home.join(".pi")
         .join("agent")
         .join("extensions")
-        .join("azurerose")
+        .join("azureripple")
 }
 
 fn read_json_if_present(path: &Path) -> Option<Value> {
@@ -101,7 +101,7 @@ fn is_symlink(path: &Path) -> bool {
 
 fn is_managed_marker(value: &Option<Value>) -> bool {
     value.as_ref().is_some_and(|value| {
-        value.get("app").and_then(Value::as_str) == Some("azurerose")
+        value.get("app").and_then(Value::as_str) == Some("azureripple")
             && value.get("integration").and_then(Value::as_str) == Some("pi")
             && value.get("managed").and_then(Value::as_bool) == Some(true)
     })
@@ -113,7 +113,7 @@ fn is_current_extension_source(path: &Path) -> bool {
 
 fn marker_json() -> Value {
     json!({
-        "app": "azurerose",
+        "app": "azureripple",
         "integration": "pi",
         "managed": true,
         "version": 1,
@@ -122,14 +122,14 @@ fn marker_json() -> Value {
 }
 
 fn pi_extension_source() -> &'static str {
-    r#"// azurerose-managed-pi-extension
+    r#"// azureripple-managed-pi-extension
 import type { ExtensionAPI, ExtensionContext, ExtensionEvent } from "@earendil-works/pi-coding-agent";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 
-const RUNTIME_DIR = path.join(os.homedir(), ".azurerose", "runtime");
+const RUNTIME_DIR = path.join(os.homedir(), ".azureripple", "runtime");
 const ENDPOINT_PATH = path.join(RUNTIME_DIR, "event-endpoint");
 const TOKEN_PATH = path.join(RUNTIME_DIR, "event-token");
 const EVENTS_PATH = "/v1/events";
@@ -251,7 +251,7 @@ async function sendAndDrain(kind: string, nativeEvent: ExtensionEvent, ctx: Exte
   await post(payload(kind, nativeEvent, ctx));
 }
 
-export default function azurerosePiExtension(pi: ExtensionAPI): void {
+export default function azureripplePiExtension(pi: ExtensionAPI): void {
   pi.on("before_agent_start", (event, ctx) => {
     send("user.prompt", event, ctx);
   });

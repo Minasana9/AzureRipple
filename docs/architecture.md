@@ -1,18 +1,18 @@
-# AzureRose Architecture
+# AzureRipple Architecture
 
 [简体中文](./architecture.zh.md)
 
-AzureRose is a local-first desktop companion for AI Agent CLI workflows. Its core idea is simple: Agent CLIs emit small lifecycle events, AzureRose turns those events into pet behavior, and users can replace the pet and sound assets without changing the runtime.
+AzureRipple is a local-first desktop companion for AI Agent CLI workflows. Its core idea is simple: Agent CLIs emit small lifecycle events, AzureRipple turns those events into pet behavior, and users can replace the pet and sound assets without changing the runtime.
 
 The architecture is intentionally modular. Agent integrations, pet packages, sound packs, and Skill-generated assets all connect through stable contracts rather than hardcoded assumptions.
 
 ## Design Principles
 
-- **Local-first by default** — runtime state, user packages, generated hooks, and preferences live on the user's machine. AzureRose does not need a cloud service to observe Agent activity.
-- **Agent sessions must never block on AzureRose** — hooks are short-lived, timeout quickly, and fail silently when AzureRose is not running.
+- **Local-first by default** — runtime state, user packages, generated hooks, and preferences live on the user's machine. AzureRipple does not need a cloud service to observe Agent activity.
+- **Agent sessions must never block on AzureRipple** — hooks are short-lived, timeout quickly, and fail silently when AzureRipple is not running.
 - **Normalize at the boundary** — every Agent has different hook names and payload shapes, but the rest of the app sees a small shared event vocabulary.
 - **Packages over built-ins** — built-in pets and sounds use the same package model as user-installed assets. The app scans packages instead of compiling a fixed asset list into the UI.
-- **Skills are first-class creation tools** — pet and sound generation is documented as AzureRose Skills, so new assets can be produced by agents and installed into the same runtime directories used by the app.
+- **Skills are first-class creation tools** — pet and sound generation is documented as AzureRipple Skills, so new assets can be produced by agents and installed into the same runtime directories used by the app.
 - **UI state is derived, not streamed raw** — the frontend consumes app state, derived pet state, and messages; it does not interpret raw Agent payloads.
 - **Security is a design boundary** — external inputs are configuration files, local HTTP events, JSON manifests, images, and MP3s. Each one is parsed, scoped, and validated before use.
 
@@ -30,11 +30,11 @@ Agent CLI hooks
                   └─ React pet window + settings window + custom context-menu window
 ```
 
-The Tauri app is the only long-running process, enforced by `tauri-plugin-single-instance` so relaunching focuses the existing settings window instead of spawning duplicate tray processes. Agent CLIs only know how to call a local helper or plugin. If the app is unavailable, the Agent session continues as if AzureRose did not exist.
+The Tauri app is the only long-running process, enforced by `tauri-plugin-single-instance` so relaunching focuses the existing settings window instead of spawning duplicate tray processes. Agent CLIs only know how to call a local helper or plugin. If the app is unavailable, the Agent session continues as if AzureRipple did not exist.
 
 ## Runtime Event Model
 
-AzureRose treats Agent activity as a small event stream: prompt submitted, tool started, tool finished, permission waiting, session stopped, and session errored. Adapter-specific event names are converted into this common vocabulary at the runtime boundary.
+AzureRipple treats Agent activity as a small event stream: prompt submitted, tool started, tool finished, permission waiting, session stopped, and session errored. Adapter-specific event names are converted into this common vocabulary at the runtime boundary.
 
 The Rust core owns state derivation. It maps events to durable UI concepts such as thinking, editing, inspecting, waiting, celebrating, or failed. The frontend then composes those Agent-derived states with local interaction state such as hover, click, long-press, drag, and idle behavior.
 
@@ -42,7 +42,7 @@ This separation keeps hook code small and replaceable. Hooks report facts; the a
 
 ## Agent Integrations
 
-Each supported Agent is implemented as an adapter. The adapter knows where that Agent stores hook configuration, how to detect whether AzureRose is installed, and how to add or remove only AzureRose-owned entries.
+Each supported Agent is implemented as an adapter. The adapter knows where that Agent stores hook configuration, how to detect whether AzureRipple is installed, and how to add or remove only AzureRipple-owned entries.
 
 The shared manager handles the engineering policy around adapters: safe backups, atomic writes where possible, executable detection, repair as reinstall, and one-time auto-install on first launch. Adding a new Agent should mean adding one adapter and tests, not changing the pet renderer or settings architecture.
 
@@ -50,20 +50,20 @@ Current adapters cover Claude Code, Codex, Antigravity, OpenCode, Cursor, Copilo
 
 ## Resource Packages
 
-Pets are Codex-compatible packages: a manifest plus a spritesheet. AzureRose does not require the pet to be pixel art; any package that follows the Codex pet format and provides the expected animation rows can be selected.
+Pets are Codex-compatible packages: a manifest plus a spritesheet. AzureRipple does not require the pet to be pixel art; any package that follows the Codex pet format and provides the expected animation rows can be selected.
 
 Sound is modeled separately from visuals. A pet may carry its own sounds, or the user can choose a global sound pack. This lets one visual pet use different sound identities, and lets generated sound packs be reused across pets.
 
-AzureRose ships with no pre-bundled pets by default (while keeping the built-in `azurerose` sound pack under `assets/sounds`). User assets live under `~/.azurerose`, and imports are staged before promotion so broken packages do not become active state.
+AzureRipple ships with no pre-bundled pets by default (while keeping the built-in `azureripple` sound pack under `assets/sounds`). User assets live under `~/.azureripple`, and imports are staged before promotion so broken packages do not become active state.
 
 ## Skill Support
 
-The `skills/` directory documents AzureRose's asset-creation surface for agentic workflows:
+The `skills/` directory documents AzureRipple's asset-creation surface for agentic workflows:
 
-- `azurerose-gen` creates a AzureRose pet package by delegating generation and visual QA to `$hatch-pet`, then installing the finished package into `~/.azurerose/pets`.
-- `azurerose-sound` creates a global 11-clip MP3 sound pack under `~/.azurerose/sounds`.
+- `azureripple-gen` creates a AzureRipple pet package by delegating generation and visual QA to `$hatch-pet`, then installing the finished package into `~/.azureripple/pets`.
+- `azureripple-sound` creates a global 11-clip MP3 sound pack under `~/.azureripple/sounds`.
 
-This keeps creative generation outside the application runtime. The app only needs to understand package contracts; Skills own generation quality, collision-safe ids, validation workflow, and installation. As a result, AzureRose can support new generated characters and sound styles without adding app-specific generation code.
+This keeps creative generation outside the application runtime. The app only needs to understand package contracts; Skills own generation quality, collision-safe ids, validation workflow, and installation. As a result, AzureRipple can support new generated characters and sound styles without adding app-specific generation code.
 
 ## Frontend Model
 
@@ -87,4 +87,4 @@ The test layout mirrors the architecture:
 - Playwright tests cover frontend workflows, cross-window sync, gestures, animation layering, sounds, and settings behavior.
 - Package and Skill documentation describe the input/output contract for generated assets so new content can be validated without changing application code.
 
-When changing the architecture, prefer strengthening one of these contracts over adding a special case. AzureRose stays maintainable when Agent-specific details remain in adapters, generated-asset details remain in Skills, and the runtime keeps a small, stable event language.
+When changing the architecture, prefer strengthening one of these contracts over adding a special case. AzureRipple stays maintainable when Agent-specific details remain in adapters, generated-asset details remain in Skills, and the runtime keeps a small, stable event language.

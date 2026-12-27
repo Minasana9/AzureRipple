@@ -1,5 +1,5 @@
 use super::helpers::{manager_with_fake_agent_names, manager_with_fake_agents, read_json};
-use azurerose_lib::agents::AgentManager;
+use azureripple_lib::agents::AgentManager;
 use std::{
     fs,
     io::{Read, Write},
@@ -15,12 +15,12 @@ static PROXY_ENV_LOCK: Mutex<()> = Mutex::new(());
 fn antigravity_install_writes_global_hooks_entry() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     let result = manager.install("antigravity").unwrap();
     let hooks = read_json(home.join(".gemini/config/hooks.json"));
-    let azurerose = &hooks["azurerose-antigravity"];
+    let azureripple = &hooks["azureripple-antigravity"];
 
     assert!(result.adapter.installed);
     assert_eq!(result.adapter.id, "antigravity");
@@ -29,21 +29,21 @@ fn antigravity_install_writes_global_hooks_entry() {
         result.adapter.config_path,
         home.join(".gemini/config/hooks.json").display().to_string()
     );
-    assert!(azurerose["PreToolUse"][0]["matcher"].as_str().unwrap() == "*");
-    assert!(azurerose["PostToolUse"][0]["matcher"].as_str().unwrap() == "*");
-    assert!(azurerose["PreToolUse"][0]["hooks"][0]["command"]
+    assert!(azureripple["PreToolUse"][0]["matcher"].as_str().unwrap() == "*");
+    assert!(azureripple["PostToolUse"][0]["matcher"].as_str().unwrap() == "*");
+    assert!(azureripple["PreToolUse"][0]["hooks"][0]["command"]
         .as_str()
         .unwrap()
         .contains("antigravity tool.before"));
-    assert!(azurerose["PostToolUse"][0]["hooks"][0]["command"]
+    assert!(azureripple["PostToolUse"][0]["hooks"][0]["command"]
         .as_str()
         .unwrap()
         .contains("antigravity tool.after"));
-    assert!(azurerose["PostInvocation"][0]["command"]
+    assert!(azureripple["PostInvocation"][0]["command"]
         .as_str()
         .unwrap()
         .contains("antigravity user.prompt"));
-    assert!(azurerose["Stop"][0]["command"]
+    assert!(azureripple["Stop"][0]["command"]
         .as_str()
         .unwrap()
         .contains("antigravity session.stop"));
@@ -53,7 +53,7 @@ fn antigravity_install_writes_global_hooks_entry() {
 fn antigravity_install_preserves_user_owned_global_hooks() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks_path = home.join(".gemini/config/hooks.json");
     fs::create_dir_all(hooks_path.parent().unwrap()).unwrap();
     fs::write(
@@ -77,7 +77,7 @@ fn antigravity_install_preserves_user_owned_global_hooks() {
     manager.install("antigravity").unwrap();
 
     let hooks = read_json(&hooks_path);
-    assert!(hooks.get("azurerose-antigravity").is_some());
+    assert!(hooks.get("azureripple-antigravity").is_some());
     assert_eq!(
         hooks["user-linter"]["PostToolUse"][0]["hooks"][0]["command"],
         "./scripts/lint.sh"
@@ -85,10 +85,10 @@ fn antigravity_install_preserves_user_owned_global_hooks() {
 }
 
 #[test]
-fn antigravity_uninstall_removes_only_azurerose_entry() {
+fn antigravity_uninstall_removes_only_azureripple_entry() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
     manager.install("antigravity").unwrap();
     let hooks_path = home.join(".gemini/config/hooks.json");
@@ -108,7 +108,7 @@ fn antigravity_uninstall_removes_only_azurerose_entry() {
 
     assert!(!result.adapter.installed);
     let hooks = read_json(&hooks_path);
-    assert!(hooks.get("azurerose-antigravity").is_none());
+    assert!(hooks.get("azureripple-antigravity").is_none());
     assert_eq!(
         hooks["user-reminder"]["PreInvocation"][0]["command"],
         "./scripts/reminder.sh"
@@ -124,12 +124,12 @@ fn antigravity_partial_entry_is_not_current_install() {
     fs::write(
         &hooks_path,
         r#"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }]
@@ -137,7 +137,7 @@ fn antigravity_partial_entry_is_not_current_install() {
 }"#,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -153,12 +153,12 @@ fn antigravity_marker_from_unrelated_adapter_is_not_current_install() {
     fs::write(
         &hooks_path,
         r##"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' codex tool.before; else echo \"{}\"; fi",
+        "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' codex tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
@@ -166,25 +166,25 @@ fn antigravity_marker_from_unrelated_adapter_is_not_current_install() {
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' codex tool.after; else echo \"{}\"; fi",
+        "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' codex tool.after; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
     "PostInvocation": [{
       "type": "command",
-      "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' codex user.prompt; else echo \"{}\"; fi",
+      "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' codex user.prompt; else echo \"{}\"; fi",
       "timeout": 1
     }],
     "Stop": [{
       "type": "command",
-      "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' codex session.stop; else echo \"{}\"; fi",
+      "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' codex session.stop; else echo \"{}\"; fi",
       "timeout": 1
     }]
   }
 }"##,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -200,12 +200,12 @@ fn antigravity_marker_with_stale_kind_is_not_current_install() {
     fs::write(
         &hooks_path,
         r##"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
@@ -213,25 +213,25 @@ fn antigravity_marker_with_stale_kind_is_not_current_install() {
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
     "PostInvocation": [{
       "type": "command",
-      "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
+      "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
       "timeout": 1
     }],
     "Stop": [{
       "type": "command",
-      "command": "# azurerose-managed-hook\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
+      "command": "# azureripple-managed-hook\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
       "timeout": 1
     }]
   }
 }"##,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -247,12 +247,12 @@ fn antigravity_marker_comment_and_prefix_kind_are_not_current_install() {
     fs::write(
         &hooks_path,
         r##"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
@@ -260,25 +260,25 @@ fn antigravity_marker_comment_and_prefix_kind_are_not_current_install() {
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "# azurerose-managed-hook antigravity tool.after\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.afterward; else echo \"{}\"; fi",
+        "command": "# azureripple-managed-hook antigravity tool.after\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.afterward; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
     "PostInvocation": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
       "timeout": 1
     }],
     "Stop": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
       "timeout": 1
     }]
   }
 }"##,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -294,12 +294,12 @@ fn antigravity_helper_comment_does_not_mask_prefix_kind_invocation() {
     fs::write(
         &hooks_path,
         r##"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
@@ -307,25 +307,25 @@ fn antigravity_helper_comment_does_not_mask_prefix_kind_invocation() {
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "# /tmp/azurerose-hook.sh antigravity tool.after;\nif [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.afterward; else echo \"{}\"; fi",
+        "command": "# /tmp/azureripple-hook.sh antigravity tool.after;\nif [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.afterward; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
     "PostInvocation": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
       "timeout": 1
     }],
     "Stop": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
       "timeout": 1
     }]
   }
 }"##,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -341,12 +341,12 @@ fn antigravity_helper_comment_does_not_mask_other_invocation() {
     fs::write(
         &hooks_path,
         r##"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
@@ -354,25 +354,25 @@ fn antigravity_helper_comment_does_not_mask_other_invocation() {
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then # /tmp/azurerose-hook.sh\n'/tmp/other.sh' antigravity tool.after; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then # /tmp/azureripple-hook.sh\n'/tmp/other.sh' antigravity tool.after; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
     "PostInvocation": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
       "timeout": 1
     }],
     "Stop": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
       "timeout": 1
     }]
   }
 }"##,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -388,12 +388,12 @@ fn antigravity_helper_name_must_match_exactly() {
     fs::write(
         &hooks_path,
         r##"{
-  "azurerose-antigravity": {
+  "azureripple-antigravity": {
     "PreToolUse": [{
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity tool.before; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
@@ -401,25 +401,25 @@ fn antigravity_helper_name_must_match_exactly() {
       "matcher": "*",
       "hooks": [{
         "type": "command",
-        "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/not-azurerose-hook.sh' antigravity tool.after; else echo \"{}\"; fi",
+        "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/not-azureripple-hook.sh' antigravity tool.after; else echo \"{}\"; fi",
         "timeout": 1
       }]
     }],
     "PostInvocation": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity user.prompt; else echo \"{}\"; fi",
       "timeout": 1
     }],
     "Stop": [{
       "type": "command",
-      "command": "if [ -f '/tmp/azurerose-hook.sh' ]; then '/tmp/azurerose-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
+      "command": "if [ -f '/tmp/azureripple-hook.sh' ]; then '/tmp/azureripple-hook.sh' antigravity session.stop; else echo \"{}\"; fi",
       "timeout": 1
     }]
   }
 }"##,
     )
     .unwrap();
-    let manager = AgentManager::new(temp.path().join(".azurerose"), home);
+    let manager = AgentManager::new(temp.path().join(".azureripple"), home);
 
     let summary = manager.inspect("antigravity").unwrap();
 
@@ -430,14 +430,14 @@ fn antigravity_helper_name_must_match_exactly() {
 fn antigravity_stop_command_allows_stop_when_helper_is_missing() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("antigravity").unwrap();
-    fs::remove_file(root.join("hooks/azurerose-hook.sh")).unwrap();
+    fs::remove_file(root.join("hooks/azureripple-hook.sh")).unwrap();
 
     let hooks = read_json(home.join(".gemini/config/hooks.json"));
-    let command = hooks["azurerose-antigravity"]["Stop"][0]["command"]
+    let command = hooks["azureripple-antigravity"]["Stop"][0]["command"]
         .as_str()
         .unwrap();
     let output = Command::new("sh")
@@ -461,7 +461,7 @@ fn antigravity_helper_extracts_tool_call_details_from_official_payload() {
     let _guard = PROXY_ENV_LOCK.lock().unwrap();
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let runtime = temp.path().join("runtime");
     let manager = manager_with_fake_agents(&root, &home);
 
@@ -510,10 +510,10 @@ fn antigravity_helper_extracts_tool_call_details_from_official_payload() {
         }
     });
 
-    let helper = root.join("hooks/azurerose-hook.sh");
+    let helper = root.join("hooks/azureripple-hook.sh");
     let mut child = Command::new(helper)
         .args(["antigravity", "tool.before"])
-        .env("AZUREROSE_RUNTIME_DIR", &runtime)
+        .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
         .env("HTTP_PROXY", "http://127.0.0.1:9")
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("http_proxy", "http://127.0.0.1:9")
@@ -570,7 +570,7 @@ fn antigravity_helper_omits_empty_tool_name_from_payload() {
     let _guard = PROXY_ENV_LOCK.lock().unwrap();
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let runtime = temp.path().join("runtime");
     let manager = manager_with_fake_agents(&root, &home);
 
@@ -619,10 +619,10 @@ fn antigravity_helper_omits_empty_tool_name_from_payload() {
         }
     });
 
-    let helper = root.join("hooks/azurerose-hook.sh");
+    let helper = root.join("hooks/azureripple-hook.sh");
     let mut child = Command::new(helper)
         .args(["antigravity", "tool.after"])
-        .env("AZUREROSE_RUNTIME_DIR", &runtime)
+        .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
         .env("HTTP_PROXY", "http://127.0.0.1:9")
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("http_proxy", "http://127.0.0.1:9")
@@ -652,14 +652,14 @@ fn antigravity_helper_omits_empty_tool_name_from_payload() {
 fn antigravity_pre_tool_command_allows_tool_when_helper_is_missing() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("antigravity").unwrap();
-    fs::remove_file(root.join("hooks/azurerose-hook.sh")).unwrap();
+    fs::remove_file(root.join("hooks/azureripple-hook.sh")).unwrap();
 
     let hooks = read_json(home.join(".gemini/config/hooks.json"));
-    let command = hooks["azurerose-antigravity"]["PreToolUse"][0]["hooks"][0]["command"]
+    let command = hooks["azureripple-antigravity"]["PreToolUse"][0]["hooks"][0]["command"]
         .as_str()
         .unwrap();
     let output = Command::new("sh")
@@ -682,12 +682,12 @@ fn antigravity_pre_tool_command_allows_tool_when_helper_is_missing() {
 fn antigravity_helper_allows_stop_when_runtime_is_unavailable() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("antigravity").unwrap();
 
-    let helper = root.join("hooks/azurerose-hook.sh");
+    let helper = root.join("hooks/azureripple-hook.sh");
     let output = Command::new(helper)
         .args(["antigravity", "session.stop"])
         .stdin(Stdio::piped())
@@ -708,7 +708,7 @@ fn antigravity_helper_allows_stop_when_runtime_is_unavailable() {
 fn antigravity_install_requires_antigravity_executable() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agent_names(&root, &home, &["codex"]);
 
     let error = manager.install("antigravity").unwrap_err();

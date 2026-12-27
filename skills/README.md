@@ -1,18 +1,18 @@
-# AzureRose Skills
+# AzureRipple Skills
 
-AzureRose-specific Skill packages. Each Skill documents one global AzureRose pack type and is installable on its own.
+AzureRipple-specific Skill packages. Each Skill documents one global AzureRipple pack type and is installable on its own.
 
-Today there are two AzureRose Skills:
+Today there are two AzureRipple Skills:
 
-- [`azurerose-sound`](./azurerose-sound/SKILL.md) creates global 11-clip MP3 sound packs.
-- [`azurerose-gen`](./azurerose-gen/SKILL.md) creates AzureRose pet packages by delegating generation to `$hatch-pet`, allowing its subagents, and installing the result.
+- [`azureripple-sound`](./azureripple-sound/SKILL.md) creates global 11-clip MP3 sound packs.
+- [`azureripple-gen`](./azureripple-gen/SKILL.md) creates AzureRipple pet packages by delegating generation to `$hatch-pet`, allowing its subagents, and installing the result.
 
-Only `azurerose-gen` installs pet spritesheets and `pet.json`; it does so by requiring the upstream `$hatch-pet` Skill to generate and validate the source package first.
+Only `azureripple-gen` installs pet spritesheets and `pet.json`; it does so by requiring the upstream `$hatch-pet` Skill to generate and validate the source package first.
 
 ## Global Package Layout
 
 ```text
-$HOME/.azurerose/
+$HOME/.azureripple/
 ├── pets/
 │   └── <pet-id>/
 │       ├── pet.json
@@ -39,8 +39,8 @@ Pack ids are kebab-case slugs derived from `displayName`. If a slug collides in 
 
 | Folder | `name` | `displayName` | Owns |
 |---|---|---|---|
-| [`azurerose-sound/`](./azurerose-sound/SKILL.md) | `azurerose-sound` | AzureRose Sound | `$HOME/.azurerose/sounds/<sound-pack-id>/`, `sound.json`, and the 11 required MP3 clips. |
-| [`azurerose-gen/`](./azurerose-gen/SKILL.md) | `azurerose-gen` | AzureRose Gen | `$HOME/.azurerose/pets/<pet-id>/`, `pet.json`, and `spritesheet.webp` copied from a completed `$hatch-pet` package. |
+| [`azureripple-sound/`](./azureripple-sound/SKILL.md) | `azureripple-sound` | AzureRipple Sound | `$HOME/.azureripple/sounds/<sound-pack-id>/`, `sound.json`, and the 11 required MP3 clips. |
+| [`azureripple-gen/`](./azureripple-gen/SKILL.md) | `azureripple-gen` | AzureRipple Gen | `$HOME/.azureripple/pets/<pet-id>/`, `pet.json`, and `spritesheet.webp` copied from a completed `$hatch-pet` package. |
 
 ## Single-Responsibility Policy
 

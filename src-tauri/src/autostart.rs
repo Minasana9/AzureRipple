@@ -3,12 +3,12 @@ use std::path::PathBuf;
 #[cfg(windows)]
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
-const VALUE_NAME: &str = "AzureRose";
+const VALUE_NAME: &str = "AzureRipple";
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[cfg(target_os = "macos")]
-const PLIST_LABEL: &str = "run.azurerose.desktop";
+const PLIST_LABEL: &str = "run.azureripple.desktop";
 
 fn current_exe_string() -> Result<String, String> {
     std::env::current_exe()
@@ -117,7 +117,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 fn desktop_entry_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".config").join("autostart").join("azurerose.desktop"))
+    dirs::home_dir().map(|h| h.join(".config").join("autostart").join("azureripple.desktop"))
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -134,7 +134,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let entry = format!(
-            "[Desktop Entry]\nType=Application\nName=AzureRose\nExec=\"{exe}\" --minimized\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=AzureRipple\nExec=\"{exe}\" --minimized\nX-GNOME-Autostart-enabled=true\n"
         );
         std::fs::write(&path, entry).map_err(|e| e.to_string())?;
     } else if path.exists() {
@@ -144,7 +144,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
 }
 
 /// If autostart is already enabled, refresh the registered executable path
-/// in case the user moved AzureRose to a new folder.
+/// in case the user moved AzureRipple to a new folder.
 pub fn sync_if_enabled() {
     if is_enabled() {
         let _ = set_enabled(true);

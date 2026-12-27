@@ -4,7 +4,7 @@ use tauri::AppHandle;
 static ENABLED: AtomicBool = AtomicBool::new(true);
 static HIDDEN_BY_FULLSCREEN: AtomicBool = AtomicBool::new(false);
 
-pub const FULLSCREEN_PEEK_EVENT: &str = "azurerose-fullscreen-peek";
+pub const FULLSCREEN_PEEK_EVENT: &str = "azureripple-fullscreen-peek";
 
 pub fn is_enabled() -> bool {
     ENABLED.load(Ordering::SeqCst)
@@ -49,7 +49,7 @@ pub fn start_monitor(app: AppHandle) {
     use tauri::{Emitter, EventTarget, Manager};
 
     thread::Builder::new()
-        .name("azurerose-fullscreen-guard".to_string())
+        .name("azureripple-fullscreen-guard".to_string())
         .spawn(move || {
             let mut non_fullscreen_streak: u32 = 0;
 

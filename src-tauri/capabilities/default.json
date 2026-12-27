@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default AzureRose desktop capability.",
+  "description": "Default AzureRipple desktop capability.",
   "windows": ["pet", "settings", "context-menu"],
   "permissions": [
     "core:default",
@@ -11,8 +11,8 @@
     {
       "identifier": "shell:allow-open",
       "allow": [
-        { "url": "https://github.com/Minasana9/AzureRose/**" },
-        { "url": "https://github.com/ChanceYu/AzureRose/**" }
+        { "url": "https://github.com/Minasana9/AzureRipple/**" },
+        { "url": "https://github.com/ChanceYu/AzureRipple/**" }
       ]
     },
     "core:window:allow-hide",

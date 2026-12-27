@@ -42,8 +42,8 @@ use window_placement::{
     schedule_pet_window_z_order_reassertions,
 };
 
-const APP_STATE_CHANGED_EVENT: &str = "azurerose-app-state-changed";
-const PET_WINDOW_VISIBILITY_CHANGED_EVENT: &str = "azurerose-pet-window-visibility-changed";
+const APP_STATE_CHANGED_EVENT: &str = "azureripple-app-state-changed";
+const PET_WINDOW_VISIBILITY_CHANGED_EVENT: &str = "azureripple-pet-window-visibility-changed";
 
 fn resolve_builtin_pets_dir(app: &tauri::App) -> Option<PathBuf> {
     if let Ok(path) = app.path().resolve("assets/pets", BaseDirectory::Resource) {
@@ -110,8 +110,8 @@ const SETTINGS_SECTION_ABOUT: &str = "about";
 
 static SKIP_INITIAL_SETTINGS_REVEAL: AtomicBool = AtomicBool::new(false);
 
-const SETTINGS_NAVIGATE_EVENT: &str = "azurerose-navigate-to-section";
-const SETTINGS_INITIAL_SECTION_GLOBAL: &str = "__AZUREROSE_INITIAL_SETTINGS_SECTION__";
+const SETTINGS_NAVIGATE_EVENT: &str = "azureripple-navigate-to-section";
+const SETTINGS_INITIAL_SECTION_GLOBAL: &str = "__AZURERIPPLE_INITIAL_SETTINGS_SECTION__";
 // One vsync frame at 60 Hz, plus a small pad for IPC + React commit. The
 // webview receives the navigate event and paints the target tab within this
 // window on a hot React tree; if it doesn't, a brief flicker is the worst
@@ -168,13 +168,13 @@ fn localize_adapter_error(error: AdapterError) -> String {
             }
             AdapterError::UnmanagedPiExtension(path) => {
                 format!(
-                    "Pi 扩展目录已存在且不是 AzureRose 管理：{}",
+                    "Pi 扩展目录已存在且不是 AzureRipple 管理：{}",
                     path.to_string_lossy()
                 )
             }
             AdapterError::UnmanagedPiExtensionRemoval(path) => {
                 format!(
-                    "Pi 扩展目录不是 AzureRose 管理，拒绝删除：{}",
+                    "Pi 扩展目录不是 AzureRipple 管理，拒绝删除：{}",
                     path.to_string_lossy()
                 )
             }
@@ -240,7 +240,7 @@ fn set_locale_preference(
 fn install_app_menu<M: Manager<Wry>>(manager: &M, locale: Locale) -> tauri::Result<()> {
     use tauri::menu::AboutMetadata;
 
-    let app_name = "AzureRose";
+    let app_name = "AzureRipple";
     let about_metadata = AboutMetadata {
         name: Some(app_name.to_string()),
         version: Some(env!("CARGO_PKG_VERSION").to_string()),
@@ -1012,8 +1012,8 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
     )?;
 
     let tray_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
-    let mut tray_builder = TrayIconBuilder::with_id("azurerose")
-        .tooltip("AzureRose")
+    let mut tray_builder = TrayIconBuilder::with_id("azureripple")
+        .tooltip("AzureRipple")
         .icon(tray_icon)
         .icon_as_template(cfg!(target_os = "macos"))
         .show_menu_on_left_click(cfg!(target_os = "macos"))
@@ -1118,7 +1118,7 @@ pub fn run_agent_auto_install_once(
     manager: &AgentManager,
 ) -> Result<agents::AutoInstallSummary, config_store::StoreError> {
     // Agent configs from a previous run still reference the helper script's
-    // path; if ~/.azurerose/hooks/ was wiped (or on Windows where the helper
+    // path; if ~/.azureripple/hooks/ was wiped (or on Windows where the helper
     // points at the current executable path), refresh it so existing hooks
     // keep firing even after moving the executable.
     #[cfg(windows)]
@@ -1132,7 +1132,7 @@ pub fn run_agent_auto_install_once(
             let cfg_path = std::path::PathBuf::from(&info.config_path);
             if cfg_path.exists() {
                 if let Ok(raw) = std::fs::read_to_string(&cfg_path) {
-                    if raw.contains("azurerose-antigravity") && raw.contains("azurerose-hook.sh") {
+                    if raw.contains("azureripple-antigravity") && raw.contains("azureripple-hook.sh") {
                         let _ = manager.install("antigravity");
                     }
                 }
@@ -1387,7 +1387,7 @@ pub fn run() {
             commands::run_pet_enter_window_animation
         ])
         .build(tauri::generate_context!())
-        .expect("failed to build AzureRose")
+        .expect("failed to build AzureRipple")
         .run(|app, event| match event {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => {
@@ -1407,7 +1407,7 @@ pub fn run() {
 
 #[cfg(debug_assertions)]
 fn dev_log_app(stage: &str, payload: serde_json::Value) {
-    eprintln!("[azurerose:app:{stage}] {payload}");
+    eprintln!("[azureripple:app:{stage}] {payload}");
 }
 
 #[cfg(not(debug_assertions))]

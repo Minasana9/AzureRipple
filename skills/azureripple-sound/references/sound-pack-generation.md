@@ -1,8 +1,8 @@
 # Sound Pack Generation
 
-**Read this when:** generating a global AzureRose sound pack.
+**Read this when:** generating a global AzureRipple sound pack.
 
-This workflow produces a self-contained sound pack under `$HOME/.azurerose/sounds/<sound-pack-id>/`. It never writes into a pet package, never reads a pet package, and never modifies `pet.json`.
+This workflow produces a self-contained sound pack under `$HOME/.azureripple/sounds/<sound-pack-id>/`. It never writes into a pet package, never reads a pet package, and never modifies `pet.json`.
 
 ## Input contract
 
@@ -34,17 +34,17 @@ Derive:
 - `displayName`: short English name for the pack.
 - `id`: kebab-case slug from `displayName`.
 
-If `$HOME/.azurerose/sounds/<id>/` already exists, append `-2`, `-3`, and continue until the final destination is unique.
+If `$HOME/.azureripple/sounds/<id>/` already exists, append `-2`, `-3`, and continue until the final destination is unique.
 
 ## Staging
 
 Write all in-flight files to a staging directory in the caller's default writable temporary directory:
 
 ```sh
-STAGING_DIR=$(mktemp -d "${TMPDIR:-/tmp}/azurerose-sounds-<sound-pack-id>.XXXXXX")
+STAGING_DIR=$(mktemp -d "${TMPDIR:-/tmp}/azureripple-sounds-<sound-pack-id>.XXXXXX")
 ```
 
-Do not stage under `$HOME/.azurerose/tmp/`; that can trigger config-directory authorization before validation. The live `$HOME/.azurerose/sounds/<sound-pack-id>/` directory is read-only until validation passes.
+Do not stage under `$HOME/.azureripple/tmp/`; that can trigger config-directory authorization before validation. The live `$HOME/.azureripple/sounds/<sound-pack-id>/` directory is read-only until validation passes.
 
 ## Sound target inference
 
@@ -122,7 +122,7 @@ $STAGING_DIR/
 to:
 
 ```text
-$HOME/.azurerose/sounds/<sound-pack-id>/
+$HOME/.azureripple/sounds/<sound-pack-id>/
 ```
 
 On failure, leave staging in place, report the specific failed checklist item in the response language, and do not touch the live directory.

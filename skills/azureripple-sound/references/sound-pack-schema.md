@@ -1,13 +1,13 @@
 # Sound Pack Schema
 
-**Read this when:** composing or validating `sound.json` for a global AzureRose sound pack.
+**Read this when:** composing or validating `sound.json` for a global AzureRipple sound pack.
 
-Sound packs live under `$HOME/.azurerose/sounds/<sound-pack-id>/`. They are self-contained and never merge into a pet package.
+Sound packs live under `$HOME/.azureripple/sounds/<sound-pack-id>/`. They are self-contained and never merge into a pet package.
 
 ## Layout
 
 ```text
-$HOME/.azurerose/sounds/<sound-pack-id>/
+$HOME/.azureripple/sounds/<sound-pack-id>/
 ├── sound.json
 ├── click.mp3
 ├── surprised.mp3
@@ -22,7 +22,7 @@ $HOME/.azurerose/sounds/<sound-pack-id>/
 └── oof.mp3
 ```
 
-`<sound-pack-id>` is a kebab-case slug derived from `displayName`. If the slug already exists under `$HOME/.azurerose/sounds/`, append `-2`, `-3`, and continue until the destination is unique.
+`<sound-pack-id>` is a kebab-case slug derived from `displayName`. If the slug already exists under `$HOME/.azureripple/sounds/`, append `-2`, `-3`, and continue until the destination is unique.
 
 ## Manifest
 

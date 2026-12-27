@@ -16,7 +16,7 @@ use std::{
 };
 
 const STALE_SESSION_AGE: Duration = Duration::from_secs(24 * 60 * 60);
-const PREVIEW_METADATA_FILE: &str = ".azurerose-import-preview.json";
+const PREVIEW_METADATA_FILE: &str = ".azureripple-import-preview.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

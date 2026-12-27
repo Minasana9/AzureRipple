@@ -1,5 +1,5 @@
 use super::helpers::{manager_with_fake_agents, read_json};
-use azurerose_lib::agents::AgentManager;
+use azureripple_lib::agents::AgentManager;
 use std::{
     fs,
     io::{Read, Write},
@@ -15,7 +15,7 @@ static PROXY_ENV_LOCK: Mutex<()> = Mutex::new(());
 fn codex_install_writes_hooks_json_and_enables_hooks_feature() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     let result = manager.install("codex").unwrap();
@@ -24,7 +24,7 @@ fn codex_install_writes_hooks_json_and_enables_hooks_feature() {
 
     assert!(result.adapter.installed);
     assert!(hooks.contains("\"PreToolUse\""));
-    assert!(hooks.contains("azurerose-hook.sh"));
+    assert!(hooks.contains("azureripple-hook.sh"));
     assert!(hooks.contains("codex"));
     assert!(hooks.contains("tool.before"));
     assert!(config.contains("[features]"));
@@ -35,7 +35,7 @@ fn codex_install_writes_hooks_json_and_enables_hooks_feature() {
 fn codex_install_omits_notification_event_unknown_to_codex() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();
@@ -64,7 +64,7 @@ fn codex_helper_bypasses_loopback_proxy_when_posting_runtime_events() {
     let _guard = PROXY_ENV_LOCK.lock().unwrap();
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let runtime = temp.path().join("runtime");
     let manager = manager_with_fake_agents(&root, &home);
 
@@ -113,10 +113,10 @@ fn codex_helper_bypasses_loopback_proxy_when_posting_runtime_events() {
         }
     });
 
-    let helper = root.join("hooks/azurerose-hook.sh");
+    let helper = root.join("hooks/azureripple-hook.sh");
     let mut child = Command::new(helper)
         .args(["codex", "tool.before"])
-        .env("AZUREROSE_RUNTIME_DIR", &runtime)
+        .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
         .env("HTTP_PROXY", "http://127.0.0.1:9")
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("http_proxy", "http://127.0.0.1:9")
@@ -152,15 +152,15 @@ fn codex_helper_bypasses_loopback_proxy_when_posting_runtime_events() {
 fn codex_helper_outputs_schema_neutral_json_when_runtime_is_unavailable() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let runtime = temp.path().join("missing-runtime");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();
 
-    let output = Command::new(root.join("hooks/azurerose-hook.sh"))
+    let output = Command::new(root.join("hooks/azureripple-hook.sh"))
         .args(["codex", "session.stop"])
-        .env("AZUREROSE_RUNTIME_DIR", &runtime)
+        .env("AZURERIPPLE_RUNTIME_DIR", &runtime)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -176,7 +176,7 @@ fn codex_helper_outputs_schema_neutral_json_when_runtime_is_unavailable() {
 fn codex_install_preserves_existing_config_while_enabling_hooks_feature() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let config = home.join(".codex/config.toml");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
     fs::write(
@@ -209,7 +209,7 @@ approval_policy = "on-request"
 fn codex_install_rejects_non_table_features_without_panicking() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let config = home.join(".codex/config.toml");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
     fs::write(&config, "features = true\n").unwrap();
@@ -224,7 +224,7 @@ fn codex_install_rejects_non_table_features_without_panicking() {
 fn codex_install_rejects_non_table_hooks_state_without_panicking() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let config = home.join(".codex/config.toml");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
     fs::write(&config, "[hooks]\nstate = true\n").unwrap();
@@ -236,10 +236,10 @@ fn codex_install_rejects_non_table_hooks_state_without_panicking() {
 }
 
 #[test]
-fn codex_install_places_azurerose_hooks_before_existing_matching_groups() {
+fn codex_install_places_azureripple_hooks_before_existing_matching_groups() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let hooks = home.join(".codex/hooks.json");
     fs::create_dir_all(hooks.parent().unwrap()).unwrap();
     fs::write(
@@ -255,7 +255,7 @@ fn codex_install_places_azurerose_hooks_before_existing_matching_groups() {
     let pre_tool_use = value["hooks"]["PreToolUse"].as_array().unwrap();
     let first_command = pre_tool_use[0]["hooks"][0]["command"].as_str().unwrap();
     let second_command = pre_tool_use[1]["hooks"][0]["command"].as_str().unwrap();
-    assert!(first_command.contains("azurerose-hook.sh"));
+    assert!(first_command.contains("azureripple-hook.sh"));
     assert!(first_command.contains(" codex tool.before"));
     assert_eq!(second_command, "echo existing");
 }
@@ -264,7 +264,7 @@ fn codex_install_places_azurerose_hooks_before_existing_matching_groups() {
 fn uninstall_removes_hooks_and_adapter_metadata() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();
@@ -274,7 +274,7 @@ fn uninstall_removes_hooks_and_adapter_metadata() {
     let hooks = fs::read_to_string(home.join(".codex/hooks.json")).unwrap();
 
     assert!(!result.adapter.installed);
-    assert!(!hooks.contains("azurerose-hook.sh"));
+    assert!(!hooks.contains("azureripple-hook.sh"));
     assert!(!root.join("adapters/codex.json").exists());
 }
 
@@ -282,7 +282,7 @@ fn uninstall_removes_hooks_and_adapter_metadata() {
 fn install_rejects_missing_local_agent_cli_without_writing_hooks() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = AgentManager::new_with_executable_search_paths(&root, &home, Vec::new());
 
     let error = manager.install("codex").unwrap_err().to_string();
@@ -297,7 +297,7 @@ fn install_rejects_missing_local_agent_cli_without_writing_hooks() {
 fn install_finds_agent_cli_in_common_user_bin_paths_when_process_path_is_sparse() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let local_bin = home.join(".local/bin");
     fs::create_dir_all(&local_bin).unwrap();
     let codex = local_bin.join("codex");
@@ -321,7 +321,7 @@ fn install_finds_agent_cli_in_common_user_bin_paths_when_process_path_is_sparse(
 fn install_finds_codex_in_macos_pnpm_global_bin_when_process_path_is_sparse() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let pnpm_bin = home.join("Library/pnpm");
     fs::create_dir_all(&pnpm_bin).unwrap();
     let codex = pnpm_bin.join("codex");
@@ -345,7 +345,7 @@ fn install_finds_codex_in_macos_pnpm_global_bin_when_process_path_is_sparse() {
 fn codex_install_preserves_user_comments_and_unrelated_keys_in_config_toml() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let config = home.join(".codex/config.toml");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
     fs::write(
@@ -389,10 +389,10 @@ fn codex_install_preserves_user_comments_and_unrelated_keys_in_config_toml() {
 }
 
 #[test]
-fn codex_install_writes_trusted_hashes_for_all_azurerose_hooks() {
+fn codex_install_writes_trusted_hashes_for_all_azureripple_hooks() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();
@@ -442,10 +442,10 @@ fn regex_lite_match_sha256(line: &str) -> bool {
 }
 
 #[test]
-fn codex_uninstall_removes_only_azurerose_trusted_hashes() {
+fn codex_uninstall_removes_only_azureripple_trusted_hashes() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();
@@ -460,7 +460,7 @@ fn codex_uninstall_removes_only_azurerose_trusted_hashes() {
     let after = fs::read_to_string(&config_path).unwrap();
     let hooks_abs = home.join(".codex/hooks.json").display().to_string();
 
-    // AzureRose's entries gone.
+    // AzureRipple's entries gone.
     for event_label in [
         "user_prompt_submit",
         "pre_tool_use",
@@ -471,7 +471,7 @@ fn codex_uninstall_removes_only_azurerose_trusted_hashes() {
         let key = format!("[hooks.state.\"{hooks_abs}:{event_label}:0:0\"]");
         assert!(
             !after.contains(&key),
-            "AzureRose trust entry survived uninstall: {key}\n{after}"
+            "AzureRipple trust entry survived uninstall: {key}\n{after}"
         );
     }
     // User's entry survives.
@@ -485,7 +485,7 @@ fn codex_uninstall_removes_only_azurerose_trusted_hashes() {
 fn codex_install_idempotent_trusted_hashes_stable_across_runs() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root = temp.path().join(".azurerose");
+    let root = temp.path().join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();
@@ -503,8 +503,8 @@ fn codex_install_idempotent_trusted_hashes_stable_across_runs() {
 fn codex_repair_refreshes_trusted_hashes_after_helper_path_changes() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
-    let root_a = temp.path().join(".azurerose-a");
-    let root_b = temp.path().join(".azurerose-b");
+    let root_a = temp.path().join(".azureripple-a");
+    let root_b = temp.path().join(".azureripple-b");
 
     let manager_a = manager_with_fake_agents(&root_a, &home);
     manager_a.install("codex").unwrap();
@@ -521,7 +521,7 @@ fn codex_repair_refreshes_trusted_hashes_after_helper_path_changes() {
         "trusted_hash should differ when helper path changes (command string differs):\nA: {hash_a}\nB: {hash_b}",
     );
     // No leaked entries pointing to root_a helper.
-    let helper_a = root_a.join("hooks/azurerose-hook.sh").display().to_string();
+    let helper_a = root_a.join("hooks/azureripple-hook.sh").display().to_string();
     assert!(
         !config_after_b.contains(&helper_a),
         "stale reference to old helper path: {config_after_b}",
@@ -543,10 +543,10 @@ fn extract_first_trusted_hash(config: &str) -> String {
 #[test]
 #[cfg(unix)]
 fn codex_trusted_hash_matches_golden_for_pinned_fixture() {
-    // Goldens captured 2026-05-18 against AzureRose's vendored hash algorithm
+    // Goldens captured 2026-05-18 against AzureRipple's vendored hash algorithm
     // (replica of openai/codex command_hook_hash). If Codex changes the upstream
     // algorithm, this test fails — regenerate by running and pasting actual values.
-    const FIXTURE_BASE: &str = "/tmp/azurerose-codex-golden-fixture";
+    const FIXTURE_BASE: &str = "/tmp/azureripple-codex-golden-fixture";
     const GOLDEN: &[(&str, &str)] = &[
         (
             "user_prompt_submit",
@@ -573,7 +573,7 @@ fn codex_trusted_hash_matches_golden_for_pinned_fixture() {
     let base = std::path::PathBuf::from(FIXTURE_BASE);
     let _ = std::fs::remove_dir_all(&base);
     let home = base.join("home");
-    let root = base.join(".azurerose");
+    let root = base.join(".azureripple");
     let manager = manager_with_fake_agents(&root, &home);
 
     manager.install("codex").unwrap();

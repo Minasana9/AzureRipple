@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install a hatch-pet package into AzureRose's user pet directory."""
+"""Install a hatch-pet package into AzureRipple's user pet directory."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ PET_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Copy a pet package into ~/.azurerose/pets with collision-safe ids."
+        description="Copy a pet package into ~/.azureripple/pets with collision-safe ids."
     )
     parser.add_argument(
         "--source-pet-dir",
@@ -25,9 +25,9 @@ def parse_args() -> argparse.Namespace:
         help="Path to a hatch-pet package directory containing pet.json.",
     )
     parser.add_argument(
-        "--azurerose-config-dir",
-        default=os.environ.get("AZUREROSE_CONFIG_DIR", str(Path.home() / ".azurerose")),
-        help="AzureRose config directory. Defaults to $AZUREROSE_CONFIG_DIR or ~/.azurerose.",
+        "--azureripple-config-dir",
+        default=os.environ.get("AZURERIPPLE_CONFIG_DIR", str(Path.home() / ".azureripple")),
+        help="AzureRipple config directory. Defaults to $AZURERIPPLE_CONFIG_DIR or ~/.azureripple.",
     )
     return parser.parse_args()
 
@@ -71,7 +71,7 @@ def next_available_id(pets_dir: Path, base_id: str) -> str:
         suffix += 1
 
 
-def install_pet(source_pet_dir: Path, azurerose_config_dir: Path) -> tuple[str, Path, str]:
+def install_pet(source_pet_dir: Path, azureripple_config_dir: Path) -> tuple[str, Path, str]:
     source_pet_dir = source_pet_dir.expanduser().resolve()
     if not source_pet_dir.is_dir():
         raise ValueError(f"source pet directory does not exist: {source_pet_dir}")
@@ -79,7 +79,7 @@ def install_pet(source_pet_dir: Path, azurerose_config_dir: Path) -> tuple[str, 
     pet_data = load_pet_json(source_pet_dir)
     source_id = package_id(source_pet_dir, pet_data)
 
-    pets_dir = azurerose_config_dir.expanduser() / "pets"
+    pets_dir = azureripple_config_dir.expanduser() / "pets"
     pets_dir.mkdir(parents=True, exist_ok=True)
 
     installed_id = next_available_id(pets_dir, source_id)
@@ -98,7 +98,7 @@ def main() -> int:
     args = parse_args()
     try:
         source_id, installed_dir, installed_id = install_pet(
-            Path(args.source_pet_dir), Path(args.azurerose_config_dir)
+            Path(args.source_pet_dir), Path(args.azureripple_config_dir)
         )
     except Exception as exc:
         print(f"error={exc}", file=sys.stderr)

@@ -1,10 +1,10 @@
 import { AlertCircle, CheckCircle2, Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
-import azureroseLogoUrl from "../assets/logo.png";
+import azurerippleLogoUrl from "../assets/logo.png";
 import { useAppUpdater } from "../hooks/useAppUpdater";
 import { useOpenExternalUrl } from "../hooks/useOpenExternalUrl";
-import { AZUREROSE_REPO_URL } from "../lib/appLinks";
+import { AZURERIPPLE_REPO_URL } from "../lib/appLinks";
 import type { Translator } from "../lib/settingsTypes";
 import { Button } from "./ui/button";
 
@@ -41,7 +41,7 @@ export function SettingsAboutSection({ t }: SettingsAboutSectionProps) {
             aria-hidden="true"
             className="settings-about-logo"
             draggable={false}
-            src={azureroseLogoUrl}
+            src={azurerippleLogoUrl}
           />
         </div>
         <h2 id="settings-section-panel-heading">{t("aboutTitle")}</h2>
@@ -151,10 +151,10 @@ export function SettingsAboutSection({ t }: SettingsAboutSectionProps) {
         <p className="settings-about-line">
           <a
             className="settings-about-link"
-            href={AZUREROSE_REPO_URL}
+            href={AZURERIPPLE_REPO_URL}
             onClick={(event) => {
               event.preventDefault();
-              void openExternal(AZUREROSE_REPO_URL);
+              void openExternal(AZURERIPPLE_REPO_URL);
             }}
             rel="noreferrer"
           >

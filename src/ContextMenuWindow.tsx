@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import azureroseLogoUrl from "./assets/logo.png";
+import azurerippleLogoUrl from "./assets/logo.png";
 import type { PetStateId } from "./lib/appTypes";
 
 export interface ContextMenuPetOption {
@@ -65,7 +65,7 @@ export function ContextMenuWindow() {
     let unlisten: (() => void) | undefined;
     let disposed = false;
 
-    void listen<ContextMenuOpenPayload>("azurerose-context-menu-open", (event) => {
+    void listen<ContextMenuOpenPayload>("azureripple-context-menu-open", (event) => {
       setPayload(event.payload);
     }).then((cleanup) => {
       if (disposed) cleanup();
@@ -105,9 +105,9 @@ export function ContextMenuWindow() {
               aria-hidden="true"
               className="custom-menu-logo"
               draggable={false}
-              src={azureroseLogoUrl}
+              src={azurerippleLogoUrl}
             />
-            <span className="custom-menu-title">AzureRose</span>
+            <span className="custom-menu-title">AzureRipple</span>
           </div>
           <span className="custom-menu-version">V{payload.version}</span>
         </div>
@@ -247,7 +247,7 @@ export function ContextMenuWindow() {
               type="button"
             >
               <LogOut aria-hidden="true" />
-              <span>{isZh ? "退出应用" : "Quit AzureRose"}</span>
+              <span>{isZh ? "退出应用" : "Quit AzureRipple"}</span>
             </button>
           </>
         ) : (

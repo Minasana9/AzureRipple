@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AzureRose",
+  "productName": "AzureRipple",
   "version": "2.0.1",
-  "identifier": "run.azurerose.desktop",
+  "identifier": "run.azureripple.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "pet",
-        "title": "AzureRose",
+        "title": "AzureRipple",
         "width": 164,
         "height": 189,
         "visible": false,
@@ -35,7 +35,7 @@
       },
       {
         "label": "settings",
-        "title": "AzureRose",
+        "title": "AzureRipple",
         "width": 770,
         "height": 760,
         "minWidth": 560,
@@ -52,7 +52,7 @@
       },
       {
         "label": "context-menu",
-        "title": "AzureRose Menu",
+        "title": "AzureRipple Menu",
         "width": 256,
         "height": 388,
         "visible": false,
@@ -77,9 +77,9 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$HOME/.azurerose/pets/**",
-          "$HOME/.azurerose/sounds/**",
-          "$HOME/.azurerose/import-previews/**",
+          "$HOME/.azureripple/pets/**",
+          "$HOME/.azureripple/sounds/**",
+          "$HOME/.azureripple/import-previews/**",
           "$HOME/.codex/pets/**",
           "$RESOURCE/assets/pets/**",
           "$RESOURCE/assets/sounds/**"
@@ -112,7 +112,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/Minasana9/AzureRose/releases/latest/download/latest.json"
+        "https://github.com/Minasana9/AzureRipple/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU2QkIxQjEwOEY3OTIyOTIKUldTU0lubVBFQnU3VnNtNUQ1cEw3WnhlU1BsczFNajFGdC9uTjJsclZXQ09yUWtEbUpSakxQT0MK"
     }
