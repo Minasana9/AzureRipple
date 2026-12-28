@@ -3,110 +3,24 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import {
-  agentMessageKey,
   appStore,
   type AppStoreSnapshot,
 } from "../lib/appStore";
 import { shouldApplyIncomingAppState } from "../lib/appStateGuards";
 import type {
-  AdapterSummary,
-  AgentMessage,
   AppState,
   SoundPackSummary,
   PetInteractionPrefs,
-  PetStateId,
   PetSummary,
   PetWindowSize,
-  RuntimeStatus,
-  RuntimeUpdate,
 } from "../lib/appTypes";
 import { defaultPetInteractionPrefs } from "../lib/appTypes";
 import { defaultPetWindowSize } from "../lib/petWindowUi";
-import { azurerippleDevLog } from "../lib/devLogger";
 
 const APP_STATE_CHANGED_EVENT = "azureripple-app-state-changed";
 const PET_WINDOW_VISIBILITY_CHANGED_EVENT = "azureripple-pet-window-visibility-changed";
 
-let adaptersLoadPromise: Promise<void> | null = null;
 let petVisibleLoadPromise: Promise<void> | null = null;
-
-type IdleCallback = (deadline: {
-  didTimeout: boolean;
-  timeRemaining: () => number;
-}) => void;
-
-type IdleWindow = Window & {
-  requestIdleCallback?: (
-    callback: IdleCallback,
-    options?: { timeout?: number },
-  ) => number;
-  cancelIdleCallback?: (handle: number) => void;
-};
-
-function scheduleAfterFirstPaint(callback: () => void): () => void {
-  let cancelled = false;
-  let firstFrameId: number | null = null;
-  let secondFrameId: number | null = null;
-  let timerId: number | null = null;
-  let idleId: number | null = null;
-
-  const run = () => {
-    if (!cancelled) {
-      callback();
-    }
-  };
-
-  firstFrameId = window.requestAnimationFrame(() => {
-    firstFrameId = null;
-    secondFrameId = window.requestAnimationFrame(() => {
-      secondFrameId = null;
-      const idleWindow = window as IdleWindow;
-      if (typeof idleWindow.requestIdleCallback === "function") {
-        idleId = idleWindow.requestIdleCallback(run, { timeout: 500 });
-      } else {
-        timerId = window.setTimeout(run, 0);
-      }
-    });
-  });
-
-  return () => {
-    cancelled = true;
-    if (firstFrameId !== null) {
-      window.cancelAnimationFrame(firstFrameId);
-    }
-    if (secondFrameId !== null) {
-      window.cancelAnimationFrame(secondFrameId);
-    }
-    if (timerId !== null) {
-      window.clearTimeout(timerId);
-    }
-    if (idleId !== null) {
-      (window as IdleWindow).cancelIdleCallback?.(idleId);
-    }
-  };
-}
-
-function loadAdaptersOnce(): Promise<void> {
-  if (appStore.get().adaptersLoaded) {
-    return Promise.resolve();
-  }
-  if (adaptersLoadPromise) {
-    return adaptersLoadPromise;
-  }
-
-  adaptersLoadPromise = invoke<AdapterSummary[]>("list_agent_adapters")
-    .then((adapters) => {
-      appStore.patch({ adapters, adaptersLoaded: true });
-    })
-    .catch(() => {
-      // Retry the next time the Agents section is activated.
-    })
-    .finally(() => {
-      adaptersLoadPromise = null;
-    });
-
-  return adaptersLoadPromise;
-}
 
 function loadPetVisibleOnce(): Promise<void> {
   if (appStore.get().petVisibleLoaded) {
@@ -145,21 +59,12 @@ export function useBootstrapAppStore(): void {
 
     void (async () => {
       try {
-        const [app, runtime] = await Promise.all([
-          invoke<AppState>("get_app_state"),
-          invoke<RuntimeStatus>("get_runtime_status"),
-        ]);
+        const app = await invoke<AppState>("get_app_state");
         if (cancelled) return;
         appStore.patch({
           loadStatus: "ready",
           loadError: null,
           appState: app,
-          petState: runtime.currentState.state,
-          agentMessages: runtime.messages,
-        });
-        azurerippleDevLog("frontend.snapshot.loaded", {
-          currentState: runtime.currentState,
-          messages: runtime.messages,
         });
       } catch (error) {
         if (cancelled) return;
@@ -191,18 +96,6 @@ export function useBootstrapAppStore(): void {
       });
     };
 
-    subscribe<RuntimeUpdate>("pet-state-changed", (payload) => {
-      azurerippleDevLog("frontend.event.pet-state-changed", {
-        currentState: payload.currentState,
-        messages: payload.messages,
-        agentMessageVisible: appStore.get().appState?.agentMessageVisible ?? true,
-      });
-      appStore.patch({
-        petState: payload.currentState.state,
-        agentMessages: payload.messages,
-      });
-    });
-
     subscribe<AppState>(APP_STATE_CHANGED_EVENT, (payload) => {
       if (!shouldApplyIncomingAppState(payload)) {
         return;
@@ -228,32 +121,6 @@ export function useLoadState(): {
   const status = useAppSlice((s) => s.loadStatus);
   const error = useAppSlice((s) => s.loadError);
   return useMemo(() => ({ status, error }), [status, error]);
-}
-
-export function usePetState(): PetStateId {
-  return useAppSlice((s) => s.petState);
-}
-
-export function useAgentMessages(): AgentMessage[] {
-  const messages = useAppSlice((s) => s.agentMessages);
-  const dismissed = useAppSlice((s) => s.dismissedAgentMessageKeys);
-  const display = useAppSlice((s) => s.appState?.agentMessageDisplay ?? "all");
-  const agentMessageVisible = useAppSlice(
-    (s) => s.appState?.agentMessageVisible ?? true,
-  );
-
-  return useMemo(() => {
-    if (!agentMessageVisible) return [];
-    const visible = messages.filter(
-      (m) => !dismissed.has(agentMessageKey(m)),
-    );
-    if (display !== "latest" || visible.length === 0) return visible;
-    return [
-      visible.reduce((latest, m) =>
-        m.updatedAtMs > latest.updatedAtMs ? m : latest,
-      ),
-    ];
-  }, [messages, dismissed, display, agentMessageVisible]);
 }
 
 export function useSelectedPet(): PetSummary | null {
@@ -286,10 +153,6 @@ export function useLocale(): "en-US" | "zh-CN" {
   return useAppSlice((s) => s.appState?.locale ?? "en-US");
 }
 
-export function useAgentMessageVisible(): boolean {
-  return useAppSlice((s) => s.appState?.agentMessageVisible ?? true);
-}
-
 export function usePetInteractions(): PetInteractionPrefs {
   return useAppSlice(
     (s) => s.appState?.petInteractions ?? defaultPetInteractionPrefs,
@@ -304,30 +167,6 @@ export function usePetVisible(enabled = false): boolean {
     void loadPetVisibleOnce();
   }, [enabled, petVisibleLoaded]);
   return petVisible;
-}
-
-export function useAdapters(enabled = false): {
-  adapters: AdapterSummary[];
-  busyId: string | null;
-} {
-  const adapters = useAppSlice((s) => s.adapters);
-  const adaptersLoaded = useAppSlice((s) => s.adaptersLoaded);
-  const busyId = useAppSlice((s) => s.adapterBusyId);
-  useEffect(() => {
-    if (!enabled || adaptersLoaded) return;
-    void loadAdaptersOnce();
-  }, [enabled, adaptersLoaded]);
-  return useMemo(() => ({ adapters, busyId }), [adapters, busyId]);
-}
-
-export function useDeferredAdaptersWarmup(enabled = false): void {
-  const adaptersLoaded = useAppSlice((s) => s.adaptersLoaded);
-  useEffect(() => {
-    if (!enabled || adaptersLoaded) return;
-    return scheduleAfterFirstPaint(() => {
-      void loadAdaptersOnce();
-    });
-  }, [enabled, adaptersLoaded]);
 }
 
 export function useCodexPets(): {

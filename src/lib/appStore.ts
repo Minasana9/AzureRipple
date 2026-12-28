@@ -1,8 +1,5 @@
 import type {
-  AdapterSummary,
-  AgentMessage,
   AppState,
-  PetStateId,
   PetSummary,
 } from "./appTypes";
 
@@ -11,16 +8,10 @@ export type AppStoreSnapshot = {
   loadError: string | null;
 
   appState: AppState | null;
-  petState: PetStateId;
-  agentMessages: AgentMessage[];
   petVisible: boolean;
   petVisibleLoaded: boolean;
-  adapters: AdapterSummary[];
-  adaptersLoaded: boolean;
   codexPets: PetSummary[];
 
-  dismissedAgentMessageKeys: Set<string>;
-  adapterBusyId: string | null;
   petBusyId: string | null;
   isSelecting: boolean;
 };
@@ -29,15 +20,9 @@ const INITIAL_SNAPSHOT: AppStoreSnapshot = {
   loadStatus: "loading",
   loadError: null,
   appState: null,
-  petState: "idle",
-  agentMessages: [],
   petVisible: true,
   petVisibleLoaded: false,
-  adapters: [],
-  adaptersLoaded: false,
   codexPets: [],
-  dismissedAgentMessageKeys: new Set<string>(),
-  adapterBusyId: null,
   petBusyId: null,
   isSelecting: false,
 };
@@ -68,7 +53,3 @@ export const appStore = {
     notify();
   },
 };
-
-export function agentMessageKey(message: AgentMessage): string {
-  return `${message.agent}:${message.updatedAtMs}:${message.text}`;
-}

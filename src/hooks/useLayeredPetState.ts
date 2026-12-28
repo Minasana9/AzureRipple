@@ -1,11 +1,6 @@
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 
-import {
-  useAgentMessages,
-  useAppSlice,
-  usePetState,
-} from "./useAppStore";
-import { useAgentState } from "./useAgentState";
+import { useAppSlice } from "./useAppStore";
 import { useBaseState } from "./useBaseState";
 import { useEmotionState } from "./useEmotionState";
 import { useInteractionState } from "./useInteractionState";
@@ -13,6 +8,7 @@ import { useMotionState } from "./useMotionState";
 import type { InteractionSoundKey } from "./usePetSounds";
 import { composeLayers } from "../lib/petAnimation";
 import type {
+  AgentState,
   ComposedView,
   InputState,
   MotionState,
@@ -34,13 +30,11 @@ export function useLayeredPetState(opts?: {
   onLongPress?: (origin: { x: number; y: number }) => void;
   onInteractionSound?: (kind: InteractionSoundKey) => void;
 }): UseLayeredPetStateResult {
-  const petState = usePetState();
-  const agentMessages = useAgentMessages();
   const cooldownStyle: CooldownStyle = useAppSlice(
     (s) => s.appState?.petInteractions?.cooldownStyle ?? "normal",
   );
 
-  const agent = useAgentState({ petState, agentMessages });
+  const agent: AgentState = useMemo(() => ({ kind: "none" }), []);
   const interaction = useInteractionState({
     onLongPress: opts?.onLongPress,
     onInteractionSound: opts?.onInteractionSound,
@@ -51,13 +45,7 @@ export function useLayeredPetState(opts?: {
   });
   const emotion = useEmotionState(agent, interaction.state as InputState);
 
-  const agentActivityRef = useRef(Date.now());
-  if (agent.kind !== "none") {
-    agentActivityRef.current = Date.now();
-  }
-
   const lastActivityAtMs = Math.max(
-    agentActivityRef.current,
     interaction.lastActivityAtMs,
     motion.lastActivityAtMs,
   );

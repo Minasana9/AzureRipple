@@ -2638,6 +2638,11 @@ select {
   image-rendering: pixelated;
 }
 
+.pet-window-stack[data-slider-resizing="true"] .pet-sprite {
+  transition: none;
+  will-change: transform;
+}
+
 .pet-sprite[data-animated="false"] {
   animation: none;
 }
@@ -3046,7 +3051,7 @@ select {
 
 .custom-menu-nav-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   padding: 2px 0;
 }

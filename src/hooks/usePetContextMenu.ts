@@ -12,7 +12,6 @@ export type PetContextMenuPreviewItem = {
 };
 
 export type PetContextMenuLabels = {
-  messages: string;
   openSettings: string;
   hidePet: string;
   previewActions?: string;
@@ -21,7 +20,6 @@ export type PetContextMenuLabels = {
 };
 
 export type PetContextMenuAction =
-  | "toggleMessages"
   | "openSettings"
   | "hidePet"
   | "toggleFileShelf"
@@ -35,7 +33,6 @@ const NATIVE_MENU_AVERAGE_CHAR_WIDTH_PX = 7;
 
 type UsePetContextMenuOptions = {
   labels: PetContextMenuLabels;
-  onToggleMessages: () => void | Promise<void>;
   onOpenSettings: () => void | Promise<void>;
   onHidePet: () => void | Promise<void>;
   onToggleFileShelf?: () => void | Promise<void>;
@@ -46,7 +43,6 @@ type UsePetContextMenuOptions = {
 
 function estimateNativeMenuWidth(labels: PetContextMenuLabels) {
   const longestLabelLength = Math.max(
-    labels.messages.length,
     labels.openSettings.length,
     labels.hidePet.length,
     labels.previewActions?.length ?? 0,
@@ -100,9 +96,7 @@ export function usePetContextMenu(options: UsePetContextMenuOptions) {
     void getCurrentWebviewWindow()
       .listen<PetContextMenuAction>(PET_CONTEXT_MENU_ACTION_EVENT, async (event) => {
         const current = optionsRef.current;
-        if (event.payload === "toggleMessages") {
-          await current.onToggleMessages();
-        } else if (event.payload === "openSettings") {
+        if (event.payload === "openSettings") {
           await current.onOpenSettings();
         } else if (event.payload === "hidePet") {
           await current.onHidePet();

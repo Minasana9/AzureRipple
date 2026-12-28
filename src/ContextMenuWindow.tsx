@@ -7,11 +7,8 @@ import {
   Info,
   LocateFixed,
   LogOut,
-  MessageSquare,
-  MessageSquareOff,
   Package,
   PawPrint,
-  Plug,
   RotateCcw,
   Settings2,
   Sparkles,
@@ -30,7 +27,6 @@ export interface ContextMenuOpenPayload {
   mode: "tray" | "pet";
   locale: "zh-CN" | "en-US";
   petVisible: boolean;
-  messagesVisible: boolean;
   version: string;
   currentPetId?: string;
   pets?: ContextMenuPetOption[];
@@ -57,7 +53,6 @@ export function ContextMenuWindow() {
     mode: "tray",
     locale: "zh-CN",
     petVisible: true,
-    messagesVisible: true,
     version: __APP_VERSION__,
   });
 
@@ -139,28 +134,6 @@ export function ContextMenuWindow() {
 
               <button
                 className="custom-menu-item"
-                onClick={() => runAction("toggle-messages")}
-                role="menuitem"
-                type="button"
-              >
-                {payload.messagesVisible ? (
-                  <MessageSquareOff aria-hidden="true" />
-                ) : (
-                  <MessageSquare aria-hidden="true" />
-                )}
-                <span>
-                  {payload.messagesVisible
-                    ? isZh
-                      ? "隐藏消息"
-                      : "Hide Messages"
-                    : isZh
-                      ? "显示消息"
-                      : "Show Messages"}
-                </span>
-              </button>
-
-              <button
-                className="custom-menu-item"
                 onClick={() => runAction("reset-position")}
                 role="menuitem"
                 type="button"
@@ -181,15 +154,6 @@ export function ContextMenuWindow() {
               >
                 <PawPrint aria-hidden="true" />
                 <span>{isZh ? "宠物" : "Pets"}</span>
-              </button>
-              <button
-                className="custom-menu-pill"
-                onClick={() => runAction("nav:agents")}
-                role="menuitem"
-                type="button"
-              >
-                <Plug aria-hidden="true" />
-                <span>Agent</span>
               </button>
               <button
                 className="custom-menu-pill"
@@ -335,28 +299,6 @@ export function ContextMenuWindow() {
             <div className="custom-menu-divider" />
 
             <div className="custom-menu-group">
-              <button
-                className="custom-menu-item"
-                onClick={() => runAction("toggle-messages")}
-                role="menuitem"
-                type="button"
-              >
-                {payload.messagesVisible ? (
-                  <MessageSquareOff aria-hidden="true" />
-                ) : (
-                  <MessageSquare aria-hidden="true" />
-                )}
-                <span>
-                  {payload.messagesVisible
-                    ? isZh
-                      ? "隐藏消息"
-                      : "Hide Messages"
-                    : isZh
-                      ? "显示消息"
-                      : "Show Messages"}
-                </span>
-              </button>
-
               <button
                 className="custom-menu-item"
                 onClick={() => runAction("hide-pet")}

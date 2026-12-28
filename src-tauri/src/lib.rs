@@ -1,4 +1,3 @@
-pub mod agents;
 pub mod app_state;
 pub mod autostart;
 pub mod commands;
@@ -6,24 +5,19 @@ pub mod config_store;
 pub mod diagnostics;
 pub mod file_shelf;
 pub mod fullscreen_guard;
-pub mod hook_cli;
 pub mod i18n;
 pub mod pet_context_menu;
 pub mod pet_import;
 pub mod pet_package;
 pub mod pet_registry;
-pub mod runtime_server;
-pub mod runtime_state;
 pub mod sound_pack;
 pub mod window_placement;
 
-use agents::{AdapterError, AdapterOperationResult, AdapterSummary, AgentManager};
-use app_state::{AgentMessageDisplay, AppState, PetInteractionPrefs, PetWindowSize};
+use app_state::{AppState, PetInteractionPrefs, PetWindowSize};
 use config_store::{set_builtin_pets_dir, set_builtin_sounds_dir, ConfigStore, PetImportResult};
 use i18n::{default_locale, t, Locale, LocalePreference, MessageKey};
 use pet_import::{PetImportCommitResult, PetImportPreviewBatch, PetImportSession};
 use pet_package::PetSummary;
-use runtime_server::{RuntimeManager, RuntimeSnapshot, RuntimeUpdate};
 use sound_pack::SoundPackSummary;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -92,10 +86,8 @@ fn init_builtin_dirs_from_exe() {
 
 const TRAY_MENU_BRAND_HEADER_ID: &str = "brand-header";
 const TRAY_MENU_VISIBILITY_ID: &str = "toggle-visibility";
-const TRAY_MENU_MESSAGES_ID: &str = "toggle-messages";
 const TRAY_MENU_RESET_POSITION_ID: &str = "reset-pet-position";
 const TRAY_MENU_PETS_ID: &str = "open-pets";
-const TRAY_MENU_AGENTS_ID: &str = "open-agents";
 const TRAY_MENU_PREFERENCES_ID: &str = "open-preferences";
 const TRAY_MENU_ABOUT_ID: &str = "open-about";
 const TRAY_MENU_LANGUAGE_SUBMENU_ID: &str = "language-submenu";
@@ -104,7 +96,6 @@ const TRAY_MENU_LANG_ZH_ID: &str = "lang-zh-cn";
 const TRAY_MENU_QUIT_ID: &str = "quit-app";
 
 const SETTINGS_SECTION_PETS: &str = "pets";
-const SETTINGS_SECTION_AGENTS: &str = "agents";
 const SETTINGS_SECTION_PREFERENCES: &str = "preferences";
 const SETTINGS_SECTION_ABOUT: &str = "about";
 
@@ -121,10 +112,8 @@ const SETTINGS_NAVIGATE_PAINT_DELAY: Duration = Duration::from_millis(20);
 struct TrayMenuHandles {
     brand: MenuItem<Wry>,
     visibility: MenuItem<Wry>,
-    messages: MenuItem<Wry>,
     reset_position: MenuItem<Wry>,
     pets: MenuItem<Wry>,
-    agents: MenuItem<Wry>,
     preferences: MenuItem<Wry>,
     about: MenuItem<Wry>,
     language_menu: Submenu<Wry>,
@@ -141,45 +130,6 @@ fn current_locale() -> Locale {
 
 fn localize_store_error(error: config_store::StoreError) -> String {
     error.localized_message(current_locale())
-}
-
-fn localize_adapter_error(error: AdapterError) -> String {
-    match current_locale() {
-        Locale::EnUs => error.to_string(),
-        Locale::ZhCn => match error {
-            AdapterError::UnknownAdapter(adapter_id) => format!("未知适配器 '{adapter_id}'"),
-            AdapterError::Io(error) => format!("I/O 错误：{error}"),
-            AdapterError::Json(error) => format!("JSON 错误：{error}"),
-            AdapterError::InvalidJson(path) => {
-                format!("拒绝覆盖无效的 JSON 文件 {}", path.to_string_lossy())
-            }
-            AdapterError::InvalidToml(path) => {
-                format!("TOML 文件无效：{}", path.to_string_lossy())
-            }
-            AdapterError::HookHash(error) => format!("计算钩子信任哈希失败：{error}"),
-            AdapterError::AgentExecutableMissing { display_name } => {
-                format!("{display_name} 未安装或不在 PATH 中")
-            }
-            AdapterError::UnsupportedPlatform {
-                display_name,
-                platform,
-            } => {
-                format!("{display_name} 钩子暂不支持 {platform}")
-            }
-            AdapterError::UnmanagedPiExtension(path) => {
-                format!(
-                    "Pi 扩展目录已存在且不是 AzureRipple 管理：{}",
-                    path.to_string_lossy()
-                )
-            }
-            AdapterError::UnmanagedPiExtensionRemoval(path) => {
-                format!(
-                    "Pi 扩展目录不是 AzureRipple 管理，拒绝删除：{}",
-                    path.to_string_lossy()
-                )
-            }
-        },
-    }
 }
 
 #[tauri::command]
@@ -331,19 +281,10 @@ pub fn refresh_tray_menu(app: &AppHandle, state: &AppState) {
             MessageKey::TrayShowPet
         },
     ));
-    let _ = handles.messages.set_text(t(
-        locale,
-        if state.agent_message_visible {
-            MessageKey::TrayHideMessages
-        } else {
-            MessageKey::TrayShowMessages
-        },
-    ));
     let _ = handles
         .reset_position
         .set_text(t(locale, MessageKey::TrayResetPosition));
     let _ = handles.pets.set_text(t(locale, MessageKey::TrayPets));
-    let _ = handles.agents.set_text(t(locale, MessageKey::TrayAgents));
     let _ = handles
         .preferences
         .set_text(t(locale, MessageKey::TrayPreferences));
@@ -373,17 +314,6 @@ fn handle_toggle_visibility(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-fn handle_toggle_messages(app: &AppHandle) -> Result<(), String> {
-    let store = ConfigStore::from_home().map_err(localize_store_error)?;
-    let current = store.app_state().map_err(localize_store_error)?;
-    let new_state = store
-        .set_agent_message_visible(!current.agent_message_visible)
-        .map_err(localize_store_error)?;
-    emit_app_state_changed(app, &new_state)?;
-    refresh_tray_menu(app, &new_state);
-    Ok(())
-}
-
 fn handle_reset_position(app: &AppHandle) -> Result<(), String> {
     commands::reset_pet_window_position(app.clone())
 }
@@ -404,16 +334,6 @@ fn spawn_navigate_to_settings_section(app: &AppHandle, section: &'static str) {
     std::thread::spawn(move || {
         let _ = navigate_to_settings_section(&app_clone, section);
     });
-}
-
-#[tauri::command]
-fn set_agent_message_visible(app: tauri::AppHandle, visible: bool) -> Result<AppState, String> {
-    let state = ConfigStore::from_home()
-        .and_then(|store| store.set_agent_message_visible(visible))
-        .map_err(localize_store_error)?;
-    emit_app_state_changed(&app, &state)?;
-    refresh_tray_menu(&app, &state);
-    Ok(state)
 }
 
 #[tauri::command]
@@ -453,18 +373,6 @@ fn get_pet_window_visible(app: tauri::AppHandle) -> Result<bool, String> {
         return Err("pet window was not found".to_string());
     };
     window.is_visible().map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-fn set_agent_message_display(
-    app: tauri::AppHandle,
-    agent_message_display: AgentMessageDisplay,
-) -> Result<AppState, String> {
-    let state = ConfigStore::from_home()
-        .and_then(|store| store.set_agent_message_display(agent_message_display))
-        .map_err(localize_store_error)?;
-    emit_app_state_changed(&app, &state)?;
-    Ok(state)
 }
 
 #[tauri::command]
@@ -628,20 +536,6 @@ fn remove_pet(app: tauri::AppHandle, pet_id: String) -> Result<AppState, String>
     Ok(state)
 }
 
-#[tauri::command]
-fn get_runtime_status(app: tauri::AppHandle) -> RuntimeSnapshot {
-    app.try_state::<RuntimeManager>()
-        .map(|runtime| runtime.snapshot())
-        .unwrap_or(RuntimeSnapshot {
-            port: 0,
-            endpoint: String::new(),
-            current_state: runtime_state::DerivedPetState::idle(),
-            messages: Vec::new(),
-            accepted_events: 0,
-            rejected_events: 0,
-        })
-}
-
 fn emit_app_state_changed(app: &tauri::AppHandle, state: &AppState) -> Result<(), String> {
     for label in ["pet", "settings"] {
         app.emit_to(
@@ -675,23 +569,6 @@ fn ensure_pet_window_visible_on_import(app: &tauri::AppHandle, state: &AppState)
         schedule_pet_window_z_order_reassertions(app);
         refresh_tray_menu(app, state);
         emit_pet_window_visibility_changed(app, true);
-    }
-}
-
-fn emit_runtime_update(app: &tauri::AppHandle, state: RuntimeUpdate) {
-    dev_log_app(
-        "emit.pet-state-changed",
-        serde_json::json!({
-            "currentState": &state.current_state,
-            "messages": &state.messages,
-        }),
-    );
-    for label in ["pet", "settings"] {
-        let _ = app.emit_to(
-            EventTarget::webview_window(label),
-            "pet-state-changed",
-            state.clone(),
-        );
     }
 }
 
@@ -820,7 +697,6 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
     if let Some(section) = action.strip_prefix("nav:") {
         let target = match section {
             "pets" => SETTINGS_SECTION_PETS,
-            "agents" => SETTINGS_SECTION_AGENTS,
             "preferences" => SETTINGS_SECTION_PREFERENCES,
             "about" => SETTINGS_SECTION_ABOUT,
             _ => SETTINGS_SECTION_PETS,
@@ -868,9 +744,6 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
                 }
             }
         }
-        "toggle-messages" => {
-            let _ = handle_toggle_messages(&app);
-        }
         "reset-position" => {
             let _ = handle_reset_position(&app);
         }
@@ -881,9 +754,6 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
             let _ = handle_set_locale(&app, LocalePreference::EnUs);
         }
         "quit" => {
-            if let Some(runtime) = app.try_state::<RuntimeManager>() {
-                runtime.shutdown();
-            }
             std::process::exit(0);
         }
         _ => {}
@@ -913,13 +783,6 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         true,
         None::<&str>,
     )?;
-    let messages = MenuItem::with_id(
-        app,
-        TRAY_MENU_MESSAGES_ID,
-        t(locale, MessageKey::TrayHideMessages),
-        true,
-        None::<&str>,
-    )?;
     let reset_position = MenuItem::with_id(
         app,
         TRAY_MENU_RESET_POSITION_ID,
@@ -931,13 +794,6 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         app,
         TRAY_MENU_PETS_ID,
         t(locale, MessageKey::TrayPets),
-        true,
-        None::<&str>,
-    )?;
-    let agents = MenuItem::with_id(
-        app,
-        TRAY_MENU_AGENTS_ID,
-        t(locale, MessageKey::TrayAgents),
         true,
         None::<&str>,
     )?;
@@ -997,11 +853,9 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
             &brand,
             &separator_after_brand,
             &visibility,
-            &messages,
             &reset_position,
             &separator_after_reset,
             &pets,
-            &agents,
             &preferences,
             &about,
             &separator_after_settings,
@@ -1058,14 +912,10 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
             TRAY_MENU_VISIBILITY_ID => {
                 let _ = handle_toggle_visibility(app);
             }
-            TRAY_MENU_MESSAGES_ID => {
-                let _ = handle_toggle_messages(app);
-            }
             TRAY_MENU_RESET_POSITION_ID => {
                 let _ = handle_reset_position(app);
             }
             TRAY_MENU_PETS_ID => spawn_navigate_to_settings_section(app, SETTINGS_SECTION_PETS),
-            TRAY_MENU_AGENTS_ID => spawn_navigate_to_settings_section(app, SETTINGS_SECTION_AGENTS),
             TRAY_MENU_PREFERENCES_ID => {
                 spawn_navigate_to_settings_section(app, SETTINGS_SECTION_PREFERENCES)
             }
@@ -1087,9 +937,6 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
                 // can re-enter window close handlers (which themselves want to
                 // call cleanup_before_exit), risking either stack overflow or
                 // a hang that defeats the whole point of this handler.
-                if let Some(runtime) = app.try_state::<RuntimeManager>() {
-                    runtime.shutdown();
-                }
                 std::process::exit(0);
             }
             _ => {}
@@ -1099,10 +946,8 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
     app.manage::<TrayMenuHandles>(TrayMenuHandles {
         brand,
         visibility,
-        messages,
         reset_position,
         pets,
-        agents,
         preferences,
         about,
         language_menu,
@@ -1111,113 +956,6 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         quit,
     });
     Ok(())
-}
-
-pub fn run_agent_auto_install_once(
-    store: &ConfigStore,
-    manager: &AgentManager,
-) -> Result<agents::AutoInstallSummary, config_store::StoreError> {
-    // Agent configs from a previous run still reference the helper script's
-    // path; if ~/.azureripple/hooks/ was wiped (or on Windows where the helper
-    // points at the current executable path), refresh it so existing hooks
-    // keep firing even after moving the executable.
-    #[cfg(windows)]
-    {
-        if manager.helper_path().exists() {
-            let _ = manager.ensure_helper();
-        }
-        // Automatically migrate any pre-existing POSIX-style Antigravity hook
-        // entry in ~/.gemini/config/hooks.json to native Windows cmd syntax.
-        if let Ok(info) = manager.inspect("antigravity") {
-            let cfg_path = std::path::PathBuf::from(&info.config_path);
-            if cfg_path.exists() {
-                if let Ok(raw) = std::fs::read_to_string(&cfg_path) {
-                    if raw.contains("azureripple-antigravity") && raw.contains("azureripple-hook.sh") {
-                        let _ = manager.install("antigravity");
-                    }
-                }
-            }
-        }
-    }
-    if !manager.helper_path().exists() {
-        if let Err(_error) = manager.ensure_helper() {
-            #[cfg(debug_assertions)]
-            dev_log_app(
-                "agent.helper-restore",
-                serde_json::json!({ "error": _error.to_string() }),
-            );
-        }
-    }
-
-    if store.agent_auto_install_complete()? {
-        return Ok(agents::AutoInstallSummary::default());
-    }
-
-    let summary = manager.auto_install_detected_agents();
-    #[cfg(debug_assertions)]
-    dev_log_agent_auto_install(&summary);
-    store.set_agent_auto_install_complete(true)?;
-    Ok(summary)
-}
-
-#[cfg(debug_assertions)]
-fn dev_log_agent_auto_install(summary: &agents::AutoInstallSummary) {
-    dev_log_app(
-        "agent.auto-install",
-        serde_json::json!({
-            "installed": &summary.installed,
-            "skipped": &summary.skipped,
-            "failed": summary.failed.iter().map(|failure| {
-                serde_json::json!({
-                    "adapterId": &failure.adapter_id,
-                    "error": &failure.error,
-                })
-            }).collect::<Vec<_>>(),
-        }),
-    );
-}
-
-#[tauri::command]
-fn list_agent_adapters() -> Result<Vec<AdapterSummary>, String> {
-    let store = ConfigStore::from_home().map_err(localize_store_error)?;
-    AgentManager::from_home(store.root())
-        .and_then(|manager| manager.list())
-        .map_err(localize_adapter_error)
-}
-
-#[tauri::command]
-fn install_agent_adapter(adapter_id: String) -> Result<AdapterOperationResult, String> {
-    let store = ConfigStore::from_home().map_err(localize_store_error)?;
-    let result = AgentManager::from_home(store.root())
-        .and_then(|manager| manager.install(&adapter_id))
-        .map_err(localize_adapter_error)?;
-    let _ = store.set_onboarding_complete(true);
-    Ok(result)
-}
-
-#[tauri::command]
-fn uninstall_agent_adapter(
-    app: tauri::AppHandle,
-    adapter_id: String,
-) -> Result<AdapterOperationResult, String> {
-    let store = ConfigStore::from_home().map_err(localize_store_error)?;
-    let result = AgentManager::from_home(store.root())
-        .and_then(|manager| manager.uninstall(&adapter_id))
-        .map_err(localize_adapter_error)?;
-    if let Some(runtime) = app.try_state::<RuntimeManager>() {
-        emit_runtime_update(&app, runtime.clear_agent_messages(&adapter_id));
-    }
-    Ok(result)
-}
-
-#[tauri::command]
-fn repair_agent_adapter(adapter_id: String) -> Result<AdapterOperationResult, String> {
-    let store = ConfigStore::from_home().map_err(localize_store_error)?;
-    let result = AgentManager::from_home(store.root())
-        .and_then(|manager| manager.repair(&adapter_id))
-        .map_err(localize_adapter_error)?;
-    let _ = store.set_onboarding_complete(true);
-    Ok(result)
 }
 
 pub fn run() {
@@ -1259,20 +997,11 @@ pub fn run() {
             // it for window sizing, menus, and the initial frontend event so
             // startup does not enumerate every pet and sound pack again.
             let startup_app_state = store.ensure_ready()?;
-            let bg_store = store.clone();
             std::thread::spawn(move || {
                 autostart::sync_if_enabled();
-                if let Ok(manager) = AgentManager::from_home(bg_store.root()) {
-                    let _ = run_agent_auto_install_once(&bg_store, &manager);
-                }
             });
             install_tray_menu(app, startup_app_state.locale)?;
             install_app_menu(app, startup_app_state.locale)?;
-            let handle = app.handle().clone();
-            let runtime = RuntimeManager::start(&store.runtime_dir(), move |state| {
-                emit_runtime_update(&handle, state);
-            })?;
-            app.manage(runtime);
             if let Some(window) = app.get_webview_window("pet") {
                 #[cfg(target_os = "macos")]
                 {
@@ -1327,10 +1056,6 @@ pub fn run() {
                     "pet" => {
                         // Same rationale as the tray quit handler; see comment
                         // there. cleanup_before_exit is intentionally omitted.
-                        let handle = window.app_handle();
-                        if let Some(runtime) = handle.try_state::<RuntimeManager>() {
-                            runtime.shutdown();
-                        }
                         std::process::exit(0);
                     }
                     _ => {}
@@ -1346,8 +1071,6 @@ pub fn run() {
             select_sound_pack,
             set_pet_window_size,
             set_locale_preference,
-            set_agent_message_display,
-            set_agent_message_visible,
             set_pet_interactions,
             toggle_pet_window_visibility,
             get_pet_window_visible,
@@ -1365,22 +1088,18 @@ pub fn run() {
             import_pet_files,
             import_pet_folder,
             remove_pet,
-            get_runtime_status,
             open_settings_window,
             settings_window_ready,
             get_autostart_enabled,
             set_autostart_enabled,
             hide_context_menu,
             execute_context_menu_action,
-            list_agent_adapters,
-            install_agent_adapter,
-            uninstall_agent_adapter,
-            repair_agent_adapter,
             pet_context_menu::open_pet_context_menu,
             file_shelf::inspect_dropped_files,
             file_shelf::reveal_file_in_folder,
             file_shelf::copy_text_to_clipboard,
             file_shelf::start_file_drag_out,
+            commands::resize_pet_window_centered,
             commands::reset_pet_window_position,
             commands::run_pet_startup_window_animation,
             commands::run_pet_exit_window_animation,

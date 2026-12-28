@@ -6,7 +6,6 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
 import type {
-  AgentMessageDisplay,
   SoundPackSummary,
   CooldownStyle,
   LocalePreference,
@@ -32,13 +31,12 @@ const SUCCESS_TOAST_DURATION_MS = 1800;
 
 const emitSliderDrag = (
   phase: PetWindowSizeSliderDragPayload["phase"],
+  size?: PetWindowSize,
 ) => {
-  void emit(petWindowSizeSliderDragEvent, { phase });
+  void emit(petWindowSizeSliderDragEvent, size === undefined ? { phase } : { phase, size });
 };
 
 interface SettingsPreferencesSectionProps {
-  agentMessageDisplay: AgentMessageDisplay;
-  setAgentMessageDisplay: (next: AgentMessageDisplay) => void;
   locale: "en-US" | "zh-CN";
   setLocalePreference: (next: LocalePreference) => void;
   petVisible: boolean;
@@ -46,8 +44,6 @@ interface SettingsPreferencesSectionProps {
   petWindowSize: PetWindowSize;
   setPetWindowSize: (size: PetWindowSize) => void;
   resetPetWindowPosition: () => Promise<{ errorMessage?: string }>;
-  agentMessageVisible: boolean;
-  setAgentMessageVisible: (visible: boolean) => void;
   petInteractions: PetInteractionPrefs;
   setPetInteractions: (prefs: PetInteractionPrefs) => void;
   soundPacks: SoundPackSummary[];
@@ -57,8 +53,6 @@ interface SettingsPreferencesSectionProps {
 }
 
 export function SettingsPreferencesSection({
-  agentMessageDisplay,
-  setAgentMessageDisplay,
   locale,
   setLocalePreference,
   petVisible,
@@ -66,8 +60,6 @@ export function SettingsPreferencesSection({
   petWindowSize,
   setPetWindowSize,
   resetPetWindowPosition,
-  agentMessageVisible,
-  setAgentMessageVisible,
   petInteractions,
   setPetInteractions,
   soundPacks,
@@ -105,11 +97,47 @@ export function SettingsPreferencesSection({
       setAutostartBusy(false);
     }
   };
+  const [localPetWindowSize, setLocalPetWindowSize] = useState<PetWindowSize>(petWindowSize);
+  const localSizeRef = useRef<PetWindowSize>(petWindowSize);
+  const previewRafRef = useRef<number | null>(null);
+  const pendingPreviewSizeRef = useRef<PetWindowSize | null>(null);
   const sizePointerRef = useRef<{
     startClientX: number;
     startClientY: number;
     started: boolean;
+    dirty: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    if (!sizePointerRef.current) {
+      setLocalPetWindowSize(petWindowSize);
+      localSizeRef.current = petWindowSize;
+    }
+  }, [petWindowSize]);
+
+  useEffect(() => {
+    return () => {
+      if (previewRafRef.current !== null) {
+        window.cancelAnimationFrame(previewRafRef.current);
+        previewRafRef.current = null;
+      }
+    };
+  }, []);
+
+  const schedulePreviewEmit = (size: PetWindowSize) => {
+    pendingPreviewSizeRef.current = size;
+    if (previewRafRef.current !== null) {
+      return;
+    }
+    previewRafRef.current = window.requestAnimationFrame(() => {
+      previewRafRef.current = null;
+      const next = pendingPreviewSizeRef.current;
+      pendingPreviewSizeRef.current = null;
+      if (next !== null) {
+        emitSliderDrag("preview", next);
+      }
+    });
+  };
 
   const startSizeSliderDrag = () => {
     if (sizePointerRef.current?.started) {
@@ -118,16 +146,26 @@ export function SettingsPreferencesSection({
     if (sizePointerRef.current) {
       sizePointerRef.current.started = true;
     }
-    emitSliderDrag("start");
+    emitSliderDrag("start", localSizeRef.current);
   };
+
+  const handleSizeEndRef = useRef<() => void>(() => undefined);
 
   const handleSizePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     sizePointerRef.current = {
       startClientX: event.clientX,
       startClientY: event.clientY,
       started: false,
+      dirty: false,
     };
-    emitSliderDrag("begin");
+    emitSliderDrag("begin", localSizeRef.current);
+    const onGlobalPointerUp = () => {
+      window.removeEventListener("pointerup", onGlobalPointerUp);
+      window.removeEventListener("pointercancel", onGlobalPointerUp);
+      handleSizeEndRef.current();
+    };
+    window.addEventListener("pointerup", onGlobalPointerUp, { once: true });
+    window.addEventListener("pointercancel", onGlobalPointerUp, { once: true });
   };
 
   const handleSizePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -144,13 +182,39 @@ export function SettingsPreferencesSection({
     }
   };
 
+  const handleSizeValueChange = (value: PetWindowSize) => {
+    setLocalPetWindowSize(value);
+    localSizeRef.current = value;
+    if (sizePointerRef.current) {
+      sizePointerRef.current.dirty = true;
+      if (!sizePointerRef.current.started) {
+        startSizeSliderDrag();
+      }
+      schedulePreviewEmit(value);
+      return;
+    }
+    // Keyboard arrow adjustment or direct non-pointer change commits immediately.
+    setPetWindowSize(value);
+  };
+
   const handleSizeEnd = () => {
-    if (!sizePointerRef.current) {
+    const pointer = sizePointerRef.current;
+    if (!pointer) {
       return;
     }
     sizePointerRef.current = null;
-    emitSliderDrag("end");
+    if (previewRafRef.current !== null) {
+      window.cancelAnimationFrame(previewRafRef.current);
+      previewRafRef.current = null;
+    }
+    pendingPreviewSizeRef.current = null;
+    const finalSize = localSizeRef.current;
+    emitSliderDrag("end", finalSize);
+    if (pointer.dirty && finalSize !== petWindowSize) {
+      setPetWindowSize(finalSize);
+    }
   };
+  handleSizeEndRef.current = handleSizeEnd;
 
   const handleResetPosition = async () => {
     setResetting(true);
@@ -327,9 +391,9 @@ export function SettingsPreferencesSection({
                 aria-label={t("size")}
                 max={maxPetWindowSize}
                 min={minPetWindowSize}
-                onValueChange={(value) => setPetWindowSize(value)}
+                onValueChange={handleSizeValueChange}
                 step={1}
-                value={petWindowSize}
+                value={localPetWindowSize}
               />
             </div>
           </div>
@@ -417,66 +481,6 @@ export function SettingsPreferencesSection({
                   { label: t("interactionCooldownLazy"), value: "lazy" },
                 ]}
                 value={petInteractions.cooldownStyle}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="settings-preferences-group">
-        <header className="settings-preferences-group-header">
-          {t("messagesHeading")}
-        </header>
-        <div className="settings-preferences-rows">
-          <div className="settings-preferences-row">
-            <div className="settings-preferences-row-text">
-              <span className="settings-preferences-row-title">
-                {t("agentMessageVisible")}
-              </span>
-              <p className="settings-preferences-row-description">
-                {t("agentMessageVisibleDescription")}
-              </p>
-            </div>
-            <div className="settings-preferences-row-control">
-              <div
-                className="settings-switch-row"
-                onClick={() => setAgentMessageVisible(!agentMessageVisible)}
-              >
-                <Switch
-                  aria-label={t("agentMessageVisible")}
-                  checked={agentMessageVisible}
-                  onCheckedChange={setAgentMessageVisible}
-                />
-                <span
-                  aria-hidden="true"
-                  className="settings-switch-state"
-                  data-active={agentMessageVisible ? "true" : "false"}
-                >
-                  {t(agentMessageVisible ? "switchStateOn" : "switchStateOff")}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="settings-preferences-row">
-            <span
-              className="settings-preferences-row-title"
-              id="message-display-label"
-            >
-              {t("messageDisplay")}
-            </span>
-            <div className="settings-preferences-row-control">
-              <RadioGroup
-                aria-labelledby="message-display-label"
-                className="message-display-radio"
-                onValueChange={(value) =>
-                  setAgentMessageDisplay(value as AgentMessageDisplay)
-                }
-                options={[
-                  { label: t("messageDisplayLatest"), value: "latest" },
-                  { label: t("messageDisplayAll"), value: "all" },
-                ]}
-                value={agentMessageDisplay}
               />
             </div>
           </div>

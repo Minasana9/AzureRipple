@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Info, PawPrint, Plug, Settings2 } from "lucide-react";
+import { Info, PawPrint, Settings2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import azurerippleLogoUrl from "./assets/logo.png";
 import { ErrorView, LoadingView } from "./components/AppShell";
 import { SettingsAboutSection } from "./components/SettingsAboutSection";
-import { SettingsAgentsSection } from "./components/SettingsAgentsSection";
 import { SettingsNav } from "./components/SettingsNav";
 import { SettingsPetsSection } from "./components/SettingsPetsSection";
 import { SettingsPreferencesSection } from "./components/SettingsPreferencesSection";
@@ -20,20 +19,15 @@ import type {
 } from "./lib/settingsTypes";
 import { Toaster } from "./components/ui/sonner";
 import {
-  useAdapters,
   useAppState,
   useCodexPets,
-  useDeferredAdaptersWarmup,
   useIsSelecting,
   useLoadState,
   usePetVisible,
 } from "./hooks/useAppStore";
 import * as commands from "./lib/appCommands";
 import { createTranslator } from "./lib/i18n";
-import type {
-  AdapterSummary,
-  PetSummary,
-} from "./lib/appTypes";
+import type { PetSummary } from "./lib/appTypes";
 import { defaultPetInteractionPrefs } from "./lib/appTypes";
 import { defaultPetWindowSize } from "./lib/petWindowUi";
 
@@ -45,7 +39,6 @@ const SETTINGS_PANEL_ID = "settings-section-panel";
 
 const NAV_ITEMS: SettingsNavItem[] = [
   { id: "pets", icon: PawPrint, labelKey: "navPets" },
-  { id: "agents", icon: Plug, labelKey: "navAgents" },
   { id: "preferences", icon: Settings2, labelKey: "navPreferences" },
   { id: "about", icon: Info, labelKey: "navAbout" },
 ];
@@ -69,14 +62,6 @@ const reportErr = (errorMessage: string | null) => {
   if (errorMessage) toast.error(errorMessage);
 };
 
-const runAdapterAction = (
-  adapter: AdapterSummary,
-  action:
-    | "install_agent_adapter"
-    | "repair_agent_adapter"
-    | "uninstall_agent_adapter",
-) => commands.runAdapterAction(adapter, action);
-
 const resetPetWindowPosition = async () => {
   const r = await commands.resetPetWindowPosition();
   return r.errorMessage ? { errorMessage: r.errorMessage } : {};
@@ -94,16 +79,6 @@ const setLocalePreference = async (
   pref: Parameters<typeof commands.setLocalePreference>[0],
 ) => {
   const r = await commands.setLocalePreference(pref);
-  reportErr(r.errorMessage);
-};
-const setAgentMessageDisplay = async (
-  display: Parameters<typeof commands.setAgentMessageDisplay>[0],
-) => {
-  const r = await commands.setAgentMessageDisplay(display);
-  reportErr(r.errorMessage);
-};
-const setAgentMessageVisible = async (visible: boolean) => {
-  const r = await commands.setAgentMessageVisible(visible);
   reportErr(r.errorMessage);
 };
 const setPetInteractions = async (
@@ -161,8 +136,6 @@ export function SettingsWindow() {
     toast.error(errorMessage, { id: "settings-load-error" });
   };
 
-  const { adapters, busyId: adapterBusyId } =
-    useAdapters(isReady && activeSection === "agents");
   const petVisible = usePetVisible(
     isReady && activeSection === "preferences",
   );
@@ -202,8 +175,6 @@ export function SettingsWindow() {
     window.addEventListener("contextmenu", suppress);
     return () => window.removeEventListener("contextmenu", suppress);
   }, []);
-
-  useDeferredAdaptersWarmup(isReady);
 
   const t = useMemo(
     () => createTranslator(appState?.locale ?? navigator.language),
@@ -263,31 +234,18 @@ export function SettingsWindow() {
             t={t}
           />
         );
-      case "agents":
-        return (
-          <SettingsAgentsSection
-            adapterBusyId={adapterBusyId}
-            adapters={adapters}
-            runAdapterAction={runAdapterAction}
-            t={t}
-          />
-        );
       case "preferences":
         return (
           <SettingsPreferencesSection
-            agentMessageDisplay={appState.agentMessageDisplay}
             soundPacks={appState.soundPacks ?? []}
             currentSoundPackId={appState.currentSoundPackId ?? ""}
             locale={appState.locale === "zh-CN" ? "zh-CN" : "en-US"}
-            agentMessageVisible={appState.agentMessageVisible}
             petInteractions={
               appState.petInteractions ?? defaultPetInteractionPrefs
             }
             petVisible={petVisible}
             petWindowSize={petWindowSize}
             resetPetWindowPosition={resetPetWindowPosition}
-            setAgentMessageDisplay={setAgentMessageDisplay}
-            setAgentMessageVisible={setAgentMessageVisible}
             setLocalePreference={setLocalePreference}
             setPetInteractions={setPetInteractions}
             setPetVisible={setPetVisible}

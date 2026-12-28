@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { currentMonitor, monitorFromPoint } from "@tauri-apps/api/window";
@@ -21,7 +22,8 @@ export const pointerMoveJitterThreshold = 8;
 export const nativeMoveJitterThreshold = 8;
 
 export type PetWindowSizeSliderDragPayload = {
-  phase: "begin" | "start" | "end";
+  phase: "begin" | "start" | "preview" | "end";
+  size?: PetWindowSize;
 };
 
 export type PetPackageSource = "installed" | "codex";
@@ -35,8 +37,20 @@ export function petWindowScaleFromSize(size: PetWindowSize | null | undefined) {
   return minPetScale + (maxPetScale - minPetScale) * progress;
 }
 
-export function maxPetWindowLogicalDimensions() {
-  return { width: maxPetWindowWidth, height: maxPetWindowHeight };
+export function maxPetWindowLogicalDimensions(pet?: {
+  frameWidth: number;
+  frameHeight: number;
+} | null) {
+  return {
+    width: Math.max(
+      maxPetWindowWidth,
+      pet ? Math.ceil(pet.frameWidth * maxPetScale + petWindowPadding) : 0,
+    ),
+    height: Math.max(
+      maxPetWindowHeight,
+      pet ? Math.ceil(pet.frameHeight * maxPetScale + petWindowPadding) : 0,
+    ),
+  };
 }
 
 export function wait(ms: number) {
@@ -62,6 +76,13 @@ export async function resizeCurrentPetWindowFromCenter(
   shouldCancel?: () => boolean,
 ) {
   if (shouldCancel?.()) return;
+  if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+    await invoke("resize_pet_window_centered", {
+      width: nextSize.width,
+      height: nextSize.height,
+    });
+    return;
+  }
   const currentWindow = getCurrentWebviewWindow();
   const [oldPosition, oldOuterSize, oldInnerSize] = await Promise.all([
     currentWindow.outerPosition(),

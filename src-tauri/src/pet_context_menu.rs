@@ -6,15 +6,14 @@ use tauri::{
 
 pub const PET_CONTEXT_MENU_ACTION_EVENT: &str = "azureripple-pet-context-menu-action";
 pub const CONTEXT_MENU_OPEN_EVENT: &str = "azureripple-context-menu-open";
-pub const PET_CONTEXT_MENU_MESSAGES_ID: &str = "pet-context-menu-toggle-messages";
 pub const PET_CONTEXT_MENU_SETTINGS_ID: &str = "pet-context-menu-open-settings";
 pub const PET_CONTEXT_MENU_HIDE_ID: &str = "pet-context-menu-hide-pet";
 pub const PET_CONTEXT_MENU_PREVIEW_PREFIX: &str = "pet-context-menu-preview-";
 
 const TRAY_MENU_WIDTH: f64 = 256.0;
-const TRAY_MENU_HEIGHT: f64 = 388.0;
+const TRAY_MENU_HEIGHT: f64 = 340.0;
 const PET_MENU_WIDTH: f64 = 264.0;
-const PET_MENU_HEIGHT: f64 = 486.0;
+const PET_MENU_HEIGHT: f64 = 446.0;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,7 +25,6 @@ pub struct PetContextMenuPreviewItem {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PetContextMenuLabels {
-    pub messages: String,
     pub open_settings: String,
     pub hide_pet: String,
     #[serde(default)]
@@ -57,7 +55,6 @@ pub struct ContextMenuOpenPayload {
     pub mode: String,
     pub locale: String,
     pub pet_visible: bool,
-    pub messages_visible: bool,
     pub version: String,
     pub current_pet_id: String,
     pub pets: Vec<ContextMenuPetOption>,
@@ -65,7 +62,6 @@ pub struct ContextMenuOpenPayload {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PetContextMenuAction {
-    ToggleMessages,
     OpenSettings,
     HidePet,
     ToggleFileShelf,
@@ -76,7 +72,6 @@ pub enum PetContextMenuAction {
 impl Serialize for PetContextMenuAction {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
-            PetContextMenuAction::ToggleMessages => serializer.serialize_str("toggleMessages"),
             PetContextMenuAction::OpenSettings => serializer.serialize_str("openSettings"),
             PetContextMenuAction::HidePet => serializer.serialize_str("hidePet"),
             PetContextMenuAction::ToggleFileShelf => serializer.serialize_str("toggleFileShelf"),
@@ -97,7 +92,6 @@ pub fn action_for_menu_id(id: &str) -> Option<PetContextMenuAction> {
         }
     }
     match id {
-        PET_CONTEXT_MENU_MESSAGES_ID => Some(PetContextMenuAction::ToggleMessages),
         PET_CONTEXT_MENU_SETTINGS_ID => Some(PetContextMenuAction::OpenSettings),
         PET_CONTEXT_MENU_HIDE_ID => Some(PetContextMenuAction::HidePet),
         _ => None,
@@ -247,7 +241,6 @@ pub fn show_custom_context_menu(
             crate::i18n::Locale::EnUs => "en-US".to_string(),
         },
         pet_visible,
-        messages_visible: state.agent_message_visible,
         version: env!("CARGO_PKG_VERSION").to_string(),
         current_pet_id: state.current_pet_id,
         pets: state

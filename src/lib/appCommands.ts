@@ -1,14 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 
-import { agentMessageKey, appStore } from "./appStore";
+import { appStore } from "./appStore";
 import {
   beginPetWindowSizeCommand,
   finishPetWindowSizeCommand,
   isLatestPetWindowSizeCommand,
 } from "./appStateGuards";
 import type {
-  AdapterSummary,
-  AgentMessageDisplay,
   AppState,
   LocalePreference,
   PetImportCommitResult,
@@ -17,7 +15,6 @@ import type {
   PetImportSession,
   PetSummary,
   PetWindowSize,
-  RuntimeStatus,
 } from "./appTypes";
 
 export type CommandResult = { errorMessage: string | null };
@@ -30,31 +27,14 @@ function patchAppState(next: AppState): void {
   appStore.patch({ appState: next });
 }
 
-function visibleMessagesForAdapters(
-  messages: RuntimeStatus["messages"],
-  adapters: AdapterSummary[],
-): RuntimeStatus["messages"] {
-  const disabledAgentIds = new Set(
-    adapters
-      .filter((adapter) => !adapter.installed)
-      .map((adapter) => adapter.id),
-  );
-  return messages.filter((message) => !disabledAgentIds.has(message.agent));
-}
-
 export async function reloadAppStore(): Promise<CommandResult> {
   appStore.patch({ loadStatus: "loading", loadError: null });
   try {
-    const [app, runtime] = await Promise.all([
-      invoke<AppState>("get_app_state"),
-      invoke<RuntimeStatus>("get_runtime_status"),
-    ]);
+    const app = await invoke<AppState>("get_app_state");
     appStore.patch({
       loadStatus: "ready",
       loadError: null,
       appState: app,
-      petState: runtime.currentState.state,
-      agentMessages: runtime.messages,
     });
     return { errorMessage: null };
   } catch (error) {
@@ -130,32 +110,6 @@ export async function setLocalePreference(
   }
 }
 
-export async function setAgentMessageDisplay(
-  agentMessageDisplay: AgentMessageDisplay,
-): Promise<CommandResult> {
-  try {
-    const next = await invoke<AppState>("set_agent_message_display", {
-      agentMessageDisplay,
-    });
-    patchAppState(next);
-    return { errorMessage: null };
-  } catch (error) {
-    return { errorMessage: toMessage(error) };
-  }
-}
-
-export async function setAgentMessageVisible(
-  visible: boolean,
-): Promise<CommandResult> {
-  try {
-    const next = await invoke<AppState>("set_agent_message_visible", { visible });
-    patchAppState(next);
-    return { errorMessage: null };
-  } catch (error) {
-    return { errorMessage: toMessage(error) };
-  }
-}
-
 export async function setPetInteractions(
   prefs: PetInteractionPrefs,
 ): Promise<CommandResult> {
@@ -179,46 +133,6 @@ export async function setPetVisible(visible: boolean): Promise<CommandResult> {
     return { errorMessage: null };
   } catch (error) {
     return { errorMessage: toMessage(error) };
-  }
-}
-
-export async function runAdapterAction(
-  adapter: AdapterSummary,
-  action:
-    | "install_agent_adapter"
-    | "repair_agent_adapter"
-    | "uninstall_agent_adapter",
-): Promise<CommandResult> {
-  appStore.patch({ adapterBusyId: adapter.id });
-  try {
-    await invoke(action, { adapterId: adapter.id });
-    const [agentAdapters, runtime] = await Promise.all([
-      invoke<AdapterSummary[]>("list_agent_adapters"),
-      invoke<RuntimeStatus>("get_runtime_status"),
-    ]);
-    appStore.patch({
-      adapters: agentAdapters,
-      adaptersLoaded: true,
-      agentMessages: visibleMessagesForAdapters(runtime.messages, agentAdapters),
-    });
-    return { errorMessage: null };
-  } catch (error) {
-    try {
-      const [agentAdapters, runtime] = await Promise.all([
-        invoke<AdapterSummary[]>("list_agent_adapters"),
-        invoke<RuntimeStatus>("get_runtime_status"),
-      ]);
-      appStore.patch({
-        adapters: agentAdapters,
-        adaptersLoaded: true,
-        agentMessages: visibleMessagesForAdapters(runtime.messages, agentAdapters),
-      });
-    } catch {
-      // best-effort refresh on failure path
-    }
-    return { errorMessage: toMessage(error) };
-  } finally {
-    appStore.patch({ adapterBusyId: null });
   }
 }
 
@@ -349,13 +263,4 @@ export async function removePet(pet: PetSummary): Promise<CommandResult> {
   } finally {
     appStore.patch({ petBusyId: null });
   }
-}
-
-export function dismissAgentMessage(agentId: string): void {
-  const { agentMessages, dismissedAgentMessageKeys } = appStore.get();
-  const message = agentMessages.find((m) => m.agent === agentId);
-  if (!message) return;
-  const next = new Set(dismissedAgentMessageKeys);
-  next.add(agentMessageKey(message));
-  appStore.patch({ dismissedAgentMessageKeys: next });
 }

@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Package, X } from "lucide-react";
+import { Package } from "lucide-react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -16,22 +16,17 @@ import { Toaster } from "./components/ui/sonner";
 import { useLayeredPetState } from "./hooks/useLayeredPetState";
 import { usePetStartupAnimation } from "./hooks/usePetStartupAnimation";
 import {
-  useAgentMessages,
   useAppState,
   useLoadState,
   useLocale,
-  useAgentMessageVisible,
   usePetInteractions,
-  usePetState,
   usePetWindowSize,
   useSelectedSoundPack,
   useSelectedPet,
 } from "./hooks/useAppStore";
 import {
-  dismissAgentMessage,
   openSettingsWindow,
   reloadAppStore,
-  setAgentMessageVisible as setAgentMessageVisibleCommand,
   setPetVisible as setPetVisibleCommand,
 } from "./lib/appCommands";
 import { usePetContextMenu } from "./hooks/usePetContextMenu";
@@ -41,10 +36,10 @@ import {
   usePetPlayfulBehavior,
 } from "./hooks/usePetPlayfulBehavior";
 import { usePetRelaySwitch } from "./hooks/usePetRelaySwitch";
-import { agentSoundKeyForPetState, usePetSounds } from "./hooks/usePetSounds";
+import { usePetSounds } from "./hooks/usePetSounds";
 import { createTranslator } from "./lib/i18n";
 import { PET_ACTION_PREVIEW_ITEMS } from "./lib/petPlayfulConfig";
-import type { AgentMessage, PetWindowSize } from "./lib/appTypes";
+import type { PetWindowSize } from "./lib/appTypes";
 import {
   defaultPetWindowSize,
   maxPetWindowLogicalDimensions,
@@ -57,12 +52,6 @@ import {
   resizeCurrentPetWindowToResetPosition,
 } from "./lib/petWindowUi";
 import type { PetWindowSizeSliderDragPayload } from "./lib/petWindowUi";
-import { agentIconUrl } from "./lib/agentIcons";
-
-const setAgentMessageVisible = async (visible: boolean) => {
-  const { errorMessage } = await setAgentMessageVisibleCommand(visible);
-  if (errorMessage) toast.error(errorMessage);
-};
 
 const runContextMenuCommand = async (
   command: Promise<{ errorMessage: string | null }>,
@@ -74,12 +63,9 @@ const runContextMenuCommand = async (
 export function PetWindow() {
   const loadState = useLoadState();
   const appState = useAppState();
-  const agentMessages = useAgentMessages();
   const selectedPet = useSelectedPet();
   const installedPets = appState?.pets ?? [];
   const selectedSoundPack = useSelectedSoundPack();
-  const petState = usePetState();
-  const agentMessageVisible = useAgentMessageVisible();
   const petInteractions = usePetInteractions();
   const soundEnabled = petInteractions.enableClickSounds;
   const petWindowSize = usePetWindowSize();
@@ -90,8 +76,6 @@ export function PetWindow() {
     enabled: soundEnabled,
     sounds: selectedSoundPack?.sounds,
   });
-  const lastAgentSoundKeyRef = useRef<string | null>(null);
-  const previousPetStateRef = useRef<string | null>(null);
   const selectedPetIdRef = useRef<string | null>(null);
   const selectedSoundPackIdRef = useRef<string | null>(null);
   // macOS NSPanel does not always deliver contextmenu to the webview; long-press
@@ -133,7 +117,6 @@ export function PetWindow() {
   }, []);
 
   const isZhLocale = locale?.toLowerCase().startsWith("zh") ?? true;
-  const agentActive = layers.agent.kind !== "none";
   const fileShelf = usePetFileShelf({
     isZh: isZhLocale,
     onCatchSound: () => playInteractionSound("click"),
@@ -143,7 +126,6 @@ export function PetWindow() {
     pets: installedPets,
     currentPetId: selectedPet?.id ?? null,
     canAutoRotate:
-      !agentActive &&
       !composed.dragging &&
       !fullscreenHidden &&
       !fileShelf.shelfOpen &&
@@ -157,7 +139,6 @@ export function PetWindow() {
   const playful = usePetPlayfulBehavior({
     hasPet: selectedPet !== null,
     agentActive:
-      agentActive ||
       relay.isRelaying ||
       fileShelf.phase === "drag_over" ||
       fileShelf.phase === "catch",
@@ -165,21 +146,18 @@ export function PetWindow() {
     inputIdle: layers.input.kind === "idle",
     startupActive: startup.composedOverride !== null || relay.isRelaying,
   });
-  const displayedAgentMessages = hideAllMessages ? [] : agentMessages;
   const displayedPlayfulBubble = !hideAllMessages
-    ? fileShelf.catchBubble ??
-      (displayedAgentMessages.length === 0 ? playful.bubbleText : null)
+    ? fileShelf.catchBubble ?? playful.bubbleText
     : null;
   const baseComposed =
     startup.composedOverride ??
     relay.composedOverride ??
-    applyPlayfulOverride(composed, agentActive, playful.override);
+    applyPlayfulOverride(composed, false, playful.override);
 
   const activeCustomAnimation =
     !composed.dragging &&
     !startup.composedOverride &&
-    !relay.composedOverride &&
-    !agentActive
+    !relay.composedOverride
       ? fileShelf.phase === "catch"
         ? selectedPet?.customActions?.catch ?? null
         : fileShelf.phase === "holding" &&
@@ -208,6 +186,7 @@ export function PetWindow() {
 
   const stackRef = useRef<HTMLDivElement | null>(null);
   const sliderDraggingRef = useRef(false);
+  const sliderExpandedRef = useRef(false);
   const isDraggingRef = useRef(false);
   isDraggingRef.current = composed.dragging;
   const initialContentResizePendingRef = useRef(true);
@@ -233,12 +212,13 @@ export function PetWindow() {
     startScale: number;
     startSize: PetWindowSize;
   } | null>(null);
+  const [sliderPreviewSize, setSliderPreviewSize] = useState<PetWindowSize | null>(null);
+  const [sliderResizing, setSliderResizing] = useState(false);
+  const selectedPetRef = useRef(selectedPet);
+  selectedPetRef.current = selectedPet;
 
   const { openMenu: openPetContextMenu } = usePetContextMenu({
     labels: {
-      messages: agentMessageVisible
-        ? t("contextMenuHideMessages")
-        : t("contextMenuShowMessages"),
       openSettings: t("contextMenuOpenSettings"),
       hidePet: t("contextMenuHidePet"),
       previewActions: t("contextMenuPreviewActions"),
@@ -247,9 +227,6 @@ export function PetWindow() {
         id: item.id,
         label: isZhLocale ? item.labelZh : item.labelEn,
       })),
-    },
-    onToggleMessages: () => {
-      void setAgentMessageVisible(!agentMessageVisible);
     },
     onOpenSettings: () => {
       void runContextMenuCommand(openSettingsWindow());
@@ -271,13 +248,12 @@ export function PetWindow() {
     },
     onPopupFailed: notifyFailed,
   });
-  const configuredPetScale = petWindowScaleFromSize(petWindowSize);
+  const effectivePetWindowSize = sliderPreviewSize ?? petWindowSize;
+  const configuredPetScale = petWindowScaleFromSize(effectivePetWindowSize);
   const hasOverlayAbovePet =
-    displayedAgentMessages.length > 0 ||
-    Boolean(displayedPlayfulBubble) ||
-    fileShelf.shelfOpen;
+    Boolean(displayedPlayfulBubble) || fileShelf.shelfOpen;
   const fitPetScale =
-    selectedPet && !hasOverlayAbovePet
+    selectedPet && !hasOverlayAbovePet && !sliderResizing
       ? Math.max(
           0.01,
           Math.min(
@@ -288,7 +264,7 @@ export function PetWindow() {
         )
       : configuredPetScale;
   const petScale =
-    sliderScaleLock && petWindowSize === sliderScaleLock.startSize
+    sliderScaleLock && effectivePetWindowSize === sliderScaleLock.startSize
       ? sliderScaleLock.startScale
       : fitPetScale;
 
@@ -337,38 +313,12 @@ export function PetWindow() {
       previousSoundPackId !== null && selectedSoundPackChanged;
     selectedSoundPackIdRef.current = selectedSoundPackId;
 
-    const previousPetState = previousPetStateRef.current;
-    const petStateChanged = previousPetState !== null && previousPetState !== petState;
-    previousPetStateRef.current = petState;
-
-    if (selectedPetChanged || selectedSoundPackChanged) {
-      lastAgentSoundKeyRef.current = null;
-      if (selectedPetUserSwitch || selectedSoundPackUserSwitch) {
-        stopAllSounds();
-      }
-      return;
+    if (selectedPetUserSwitch || selectedSoundPackUserSwitch) {
+      stopAllSounds();
     }
-
-    const soundKey = agentSoundKeyForPetState(petState);
-    if (!soundEnabled || !agentMessageVisible || soundKey === null) {
-      lastAgentSoundKeyRef.current = null;
-      return;
-    }
-    if (!petStateChanged) {
-      return;
-    }
-    if (lastAgentSoundKeyRef.current === soundKey) {
-      return;
-    }
-    lastAgentSoundKeyRef.current = soundKey;
-    playAgentSound(soundKey);
   }, [
-    agentMessageVisible,
-    petState,
-    playAgentSound,
     selectedSoundPack?.id,
     selectedPet?.id,
-    soundEnabled,
     stopAllSounds,
   ]);
 
@@ -409,7 +359,6 @@ export function PetWindow() {
   }, [
     selectedPet?.id,
     petScale,
-    displayedAgentMessages.length,
     displayedPlayfulBubble,
     fileShelf.shelfOpen,
     fileShelf.items.length,
@@ -448,6 +397,7 @@ export function PetWindow() {
     void listen<PetWindowSizeSliderDragPayload>(petWindowSizeSliderDragEvent, (event) => {
       if (event.payload.phase === "begin") {
         sliderDraggingRef.current = true;
+        sliderExpandedRef.current = false;
         if (resizeTimerRef.current !== null) {
           window.clearTimeout(resizeTimerRef.current);
           resizeTimerRef.current = null;
@@ -461,26 +411,60 @@ export function PetWindow() {
 
       if (event.payload.phase === "start") {
         sliderDraggingRef.current = true;
-        setSliderScaleLock({
-          startScale: displayedPetScaleRef.current,
-          startSize: petWindowSizeRef.current,
-        });
-        void resizeCurrentPetWindowFromCenter(maxPetWindowLogicalDimensions());
+        setSliderResizing(true);
+        if (!sliderExpandedRef.current) {
+          sliderExpandedRef.current = true;
+          setSliderScaleLock({
+            startScale: displayedPetScaleRef.current,
+            startSize: event.payload.size ?? petWindowSizeRef.current,
+          });
+          void resizeCurrentPetWindowFromCenter(
+            maxPetWindowLogicalDimensions(selectedPetRef.current),
+          );
+        }
+        if (typeof event.payload.size === "number") {
+          setSliderPreviewSize(event.payload.size);
+        }
+        return;
+      }
+
+      if (event.payload.phase === "preview") {
+        sliderDraggingRef.current = true;
+        if (!sliderExpandedRef.current) {
+          sliderExpandedRef.current = true;
+          void resizeCurrentPetWindowFromCenter(
+            maxPetWindowLogicalDimensions(selectedPetRef.current),
+          );
+        }
+        setSliderResizing(true);
+        if (typeof event.payload.size === "number") {
+          setSliderScaleLock(null);
+          setSliderPreviewSize(event.payload.size);
+        }
         return;
       }
 
       sliderDraggingRef.current = false;
+      if (!sliderExpandedRef.current) {
+        return;
+      }
+      if (typeof event.payload.size === "number") {
+        setSliderPreviewSize(event.payload.size);
+      }
       setSliderScaleLock({
         startScale: displayedPetScaleRef.current,
-        startSize: petWindowSizeRef.current,
+        startSize: event.payload.size ?? petWindowSizeRef.current,
       });
       resizeTimerRef.current = window.setTimeout(() => {
         resizeTimerRef.current = null;
         void resizeToStack().finally(() => {
           sliderScaleReleaseTimerRef.current = window.setTimeout(() => {
             sliderScaleReleaseTimerRef.current = null;
+            sliderExpandedRef.current = false;
+            setSliderResizing(false);
             setSliderScaleLock(null);
-          }, 50);
+            setSliderPreviewSize(null);
+          }, 60);
         });
       }, petWindowSizeSliderResizeDelayMs);
     }).then((cleanup) => {
@@ -560,6 +544,7 @@ export function PetWindow() {
           className="pet-window-stack"
           data-fit-pet={!hasOverlayAbovePet}
           data-fullscreen-hidden={fullscreenHidden ? "true" : undefined}
+          data-slider-resizing={sliderResizing ? "true" : undefined}
           ref={stackRef}
           style={
             selectedPet
@@ -593,12 +578,6 @@ export function PetWindow() {
                 <span className="pet-agent-text">{displayedPlayfulBubble}</span>
               </div>
             </div>
-          ) : !fileShelf.shelfOpen && displayedAgentMessages.length > 0 ? (
-            <AgentMessages
-              dismissLabel={t("dismiss")}
-              messages={displayedAgentMessages}
-              onDismiss={dismissAgentMessage}
-            />
           ) : null}
           {selectedPet ? (
             <div className="pet-sprite-stage">
@@ -636,50 +615,5 @@ export function PetWindow() {
       </main>
       <Toaster position="bottom-center" />
     </>
-  );
-}
-
-function AgentMessages({
-  dismissLabel,
-  messages,
-  onDismiss,
-}: {
-  dismissLabel: string;
-  messages: AgentMessage[];
-  onDismiss: (agentId: string) => void;
-}) {
-  return (
-    <div className="pet-agent-messages" data-testid="pet-agent-messages">
-      {messages.map((message) => {
-        const iconUrl = agentIconUrl(message.agent);
-        return (
-        <div
-          className="pet-agent-message"
-          data-testid="pet-agent-message"
-          key={`${message.agent}:${message.updatedAtMs}:${message.text}`}
-        >
-          {iconUrl ? (
-            <img
-              alt={message.displayName}
-              className="pet-agent-icon"
-              src={iconUrl}
-            />
-          ) : null}
-          <span className="pet-agent-text">{message.text}</span>
-          <button
-            aria-label={dismissLabel}
-            className="pet-agent-message-dismiss"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDismiss(message.agent);
-            }}
-            type="button"
-          >
-            <X aria-hidden="true" />
-          </button>
-        </div>
-        );
-      })}
-    </div>
   );
 }
