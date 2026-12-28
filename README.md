@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./src/assets/logo.png" alt="AzureRipple Logo" width="112" />
   <h1>AzureRipple</h1>
-  <p><strong>A Sky Blue + Sakura Pink local-first AI Agent desktop companion (V2.0.1)</strong></p>
+  <p><strong>A Sky Blue + Sakura Pink local-first AI Agent desktop companion (V2.0.2)</strong></p>
   <p>Built with Tauri 2, Rust, and React. Lightweight, local-first, no cloud. Import custom or Codex-compatible pet packages, react in real time to 8 AI Agent CLIs, and enjoy full 9-row animations even without an Agent connected.</p>
 </div>
 

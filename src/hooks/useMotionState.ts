@@ -12,6 +12,7 @@ const DRAG_LAND_THRESHOLD_PX = 200;
 const WIN_DRAG_START_THRESHOLD_PX = 4;
 const WIN_DRAG_SETTLE_MS = 320;
 const WIN_NATIVE_MOVE_THRESHOLD_PX = 2;
+const WIN_DIRECTION_FLIP_THRESHOLD_PX = 8;
 
 export type MotionHandlers = {
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -31,7 +32,10 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
   const [lastActivityAtMs, setLastActivityAtMs] = useState(() => Date.now());
   const stateRef = useRef<MotionState>({ kind: "anchored" });
   const dragPointerRef = useRef<{ lastClientX: number } | null>(null);
-  const nativeDragRef = useRef<{ lastX: number | null }>({ lastX: null });
+  const nativeDragRef = useRef<{ lastX: number | null; flipAccumX: number }>({
+    lastX: null,
+    flipAccumX: 0,
+  });
   // Windows: wait for a tiny 4px movement before handing off to native DWM startDragging()
   // so normal clicks still fire onClick/onDoubleClick while dragging runs at native 120/144Hz.
   const winPendingDragRef = useRef<{
@@ -76,7 +80,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
     const total = dragDistanceRef.current;
     dragDistanceRef.current = 0;
     dragPointerRef.current = null;
-    nativeDragRef.current = { lastX: null };
+    nativeDragRef.current = { lastX: null, flipAccumX: 0 };
     winPendingDragRef.current = null;
     setMotionState({ kind: "anchored" });
     if (total >= DRAG_LAND_THRESHOLD_PX) {
@@ -89,7 +93,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
     (event: ReactPointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
       dragPointerRef.current = { lastClientX: event.clientX };
-      nativeDragRef.current = { lastX: null };
+      nativeDragRef.current = { lastX: null, flipAccumX: 0 };
       dragDistanceRef.current = 0;
       notifyActivity();
       void getCurrentWebviewWindow().startDragging();
@@ -107,7 +111,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
         startY: event.screenY,
         active: false,
       };
-      nativeDragRef.current = { lastX: null };
+      nativeDragRef.current = { lastX: null, flipAccumX: 0 };
       dragDistanceRef.current = 0;
       notifyActivity();
     },
@@ -198,7 +202,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
           ? Boolean(winPendingDragRef.current?.active)
           : Boolean(dragPointerRef.current);
         if (!isDragging) {
-          nativeDragRef.current = { lastX: null };
+          nativeDragRef.current = { lastX: null, flipAccumX: 0 };
           return;
         }
         const currentX = event.payload.x;
@@ -219,7 +223,20 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
           : nativeMoveJitterThreshold;
         if (Math.abs(delta) < threshold) return;
         dragDistanceRef.current += Math.abs(delta);
-        setMotionState({ kind: "dragging", direction: delta > 0 ? "right" : "left" });
+        const desiredDirection = delta > 0 ? "right" : "left";
+        const currentState = stateRef.current;
+        if (
+          isWindows &&
+          currentState.kind === "dragging" &&
+          currentState.direction !== desiredDirection
+        ) {
+          nativeDragRef.current.flipAccumX += Math.abs(delta);
+          if (nativeDragRef.current.flipAccumX < WIN_DIRECTION_FLIP_THRESHOLD_PX) {
+            return;
+          }
+        }
+        nativeDragRef.current.flipAccumX = 0;
+        setMotionState({ kind: "dragging", direction: desiredDirection });
       })
       .then((cleanup) => {
         if (cancelled) cleanup();

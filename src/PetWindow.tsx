@@ -208,6 +208,8 @@ export function PetWindow() {
 
   const stackRef = useRef<HTMLDivElement | null>(null);
   const sliderDraggingRef = useRef(false);
+  const isDraggingRef = useRef(false);
+  isDraggingRef.current = composed.dragging;
   const initialContentResizePendingRef = useRef(true);
   const initialContentResizeReleaseTimerRef = useRef<number | null>(null);
   const startupHadOverrideRef = useRef(false);
@@ -291,13 +293,16 @@ export function PetWindow() {
       : fitPetScale;
 
   const resizeToStack = (anchor: "center" | "resetPosition" = "center") => {
-    if (sliderDraggingRef.current || !stackRef.current) {
+    if (sliderDraggingRef.current || isDraggingRef.current || !stackRef.current) {
       return Promise.resolve();
     }
     const nextSize = petWindowStackContentSize(stackRef.current);
     return anchor === "resetPosition"
       ? resizeCurrentPetWindowToResetPosition(nextSize)
-      : resizeCurrentPetWindowFromCenter(nextSize);
+      : resizeCurrentPetWindowFromCenter(
+          nextSize,
+          () => isDraggingRef.current || sliderDraggingRef.current,
+        );
   };
 
   const petMenuAnchor = () =>
@@ -368,7 +373,7 @@ export function PetWindow() {
   ]);
 
   useEffect(() => {
-    if (hideAllMessages) {
+    if (hideAllMessages || composed.dragging) {
       return;
     }
 
@@ -409,6 +414,7 @@ export function PetWindow() {
     fileShelf.shelfOpen,
     fileShelf.items.length,
     hideAllMessages,
+    composed.dragging,
     viewportSize.height,
     viewportSize.width,
   ]);

@@ -57,19 +57,32 @@ export function petWindowStackContentSize(stack: HTMLElement) {
   };
 }
 
-export async function resizeCurrentPetWindowFromCenter(nextSize: { width: number; height: number }) {
+export async function resizeCurrentPetWindowFromCenter(
+  nextSize: { width: number; height: number },
+  shouldCancel?: () => boolean,
+) {
+  if (shouldCancel?.()) return;
   const currentWindow = getCurrentWebviewWindow();
   const [oldPosition, oldOuterSize, oldInnerSize] = await Promise.all([
     currentWindow.outerPosition(),
     currentWindow.outerSize(),
     currentWindow.innerSize(),
   ]);
+  if (shouldCancel?.()) return;
   const centerX = oldPosition.x + oldOuterSize.width / 2;
   const centerY = oldPosition.y + oldOuterSize.height / 2;
   const monitor = (await monitorFromPoint(centerX, centerY)) ?? (await currentMonitor());
+  if (shouldCancel?.()) return;
   const scaleFactor = monitor?.scaleFactor ?? (await currentWindow.scaleFactor());
+  if (shouldCancel?.()) return;
   const logicalSize = new LogicalSize(nextSize.width, nextSize.height);
   const physicalInnerSize = logicalSize.toPhysical(scaleFactor);
+  if (
+    Math.abs(oldInnerSize.width - physicalInnerSize.width) <= 1 &&
+    Math.abs(oldInnerSize.height - physicalInnerSize.height) <= 1
+  ) {
+    return;
+  }
   const physicalOuterSize = {
     height: physicalInnerSize.height + Math.max(0, oldOuterSize.height - oldInnerSize.height),
     width: physicalInnerSize.width + Math.max(0, oldOuterSize.width - oldInnerSize.width),
@@ -80,12 +93,14 @@ export async function resizeCurrentPetWindowFromCenter(nextSize: { width: number
     Math.round(centerY - physicalOuterSize.height / 2),
   );
 
+  if (shouldCancel?.()) return;
   await currentWindow.setPosition(
     new PhysicalPosition(
       Math.max(monitorPosition.x - physicalOuterSize.width, nextPosition.x),
       nextPosition.y,
     ),
   );
+  if (shouldCancel?.()) return;
   await currentWindow.setSize(logicalSize);
 }
 

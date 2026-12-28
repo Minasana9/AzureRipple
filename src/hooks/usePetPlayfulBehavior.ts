@@ -4,7 +4,6 @@ import type { PetStateId } from "../lib/appTypes";
 import type { ComposedView, EmotionOverlayId } from "../lib/petAnimation";
 import {
   CLICK_INTERACTION_PRESETS,
-  MANUAL_PREVIEW_DURATION_MS,
   RANDOM_IDLE_CONFIG,
 } from "../lib/petPlayfulConfig";
 
@@ -71,15 +70,32 @@ export function usePetPlayfulBehavior(
     setBubbleText(null);
   }, []);
 
-  // Real Agent activity or dragging takes precedence over playful overrides.
+  // Real Agent activity takes precedence over all playful overrides.
+  // Dragging clears transient idle/click overrides and bubbles, but preserves
+  // an explicit right-click manual-preview action so the user can drag the pet
+  // around while keeping the chosen pose/action.
   useEffect(() => {
-    if (agentActive || dragging || startupActive || !hasPet) {
+    if (agentActive || !hasPet) {
       clearIdleScheduleTimer();
-      if (agentActive || dragging || !hasPet) {
-        clearAll();
-      }
+      clearAll();
+      return;
     }
-  }, [agentActive, clearAll, clearIdleScheduleTimer, dragging, hasPet, startupActive]);
+    if (dragging) {
+      clearIdleScheduleTimer();
+      setBubbleText(null);
+      setOverride((current) => {
+        if (current?.source === "manual-preview") {
+          return current;
+        }
+        clearActiveTimer();
+        return null;
+      });
+      return;
+    }
+    if (startupActive) {
+      clearIdleScheduleTimer();
+    }
+  }, [agentActive, clearActiveTimer, clearAll, clearIdleScheduleTimer, dragging, hasPet, startupActive]);
 
   // Random idle action scheduler: plays rows 1, 3, 4, 5, 7, 8, 9 periodically
   // when the pet is calmly idling without an active Agent.
@@ -212,13 +228,6 @@ export function usePetPlayfulBehavior(
         emotionOverlay: null,
         source: "manual-preview",
       });
-
-      activeTimerRef.current = window.setTimeout(() => {
-        activeTimerRef.current = null;
-        setOverride((current) =>
-          current?.source === "manual-preview" ? null : current,
-        );
-      }, MANUAL_PREVIEW_DURATION_MS);
     },
     [clearActiveTimer, clearIdleScheduleTimer],
   );
@@ -237,7 +246,17 @@ export function applyPlayfulOverride(
   agentActive: boolean,
   override: PlayfulOverride | null,
 ): ComposedView {
-  if (!override || composed.dragging || agentActive) {
+  if (!override || agentActive) {
+    return composed;
+  }
+  if (override.source === "manual-preview") {
+    return {
+      bodySpriteRow: override.bodySpriteRow,
+      emotionOverlay: override.emotionOverlay,
+      dragging: composed.dragging,
+    };
+  }
+  if (composed.dragging) {
     return composed;
   }
   return {

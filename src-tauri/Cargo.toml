@@ -1,6 +1,6 @@
 [package]
 name = "azureripple"
-version = "2.0.1"
+version = "2.0.2"
 description = "Local desktop pet companion for Agent CLI workflows"
 authors = ["AzureRipple contributors"]
 edition = "2021"
