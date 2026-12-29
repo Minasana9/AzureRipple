@@ -3578,3 +3578,552 @@ select {
   background: hsl(346 86% 93%);
   color: hsl(346 66% 44%);
 }
+
+
+/* ---------------------------------------------------------------------------
+ * Living Pet Physics Engine (6 states), Minimalist Desk, Hover Stats & Effects
+ * ------------------------------------------------------------------------ */
+.pet-sprite-override-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pet-living-body {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center 86%;
+  will-change: transform;
+  --tap-tilt: 4.5deg;
+  --tap-squash-x: 1.07;
+  --tap-squash-y: 0.93;
+  --tap-drop: 3px;
+  --tap-duration: 185ms;
+}
+
+.pet-living-body[data-living-paused="true"] {
+  animation: none !important;
+  transform: none !important;
+}
+
+/* 6. Idle — gentle natural breathing */
+.pet-living-body[data-living-state="idle"] {
+  animation: pet-living-idle-breathe 3.4s ease-in-out infinite;
+}
+
+@keyframes pet-living-idle-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-1.5px) scale(1.012, 0.988);
+  }
+}
+
+/* 5. Sleepy — late-night drowsy tilt & slow deep breathing */
+.pet-living-body[data-living-state="sleepy"] {
+  animation: pet-living-sleepy-doze 4.8s ease-in-out infinite;
+}
+
+@keyframes pet-living-sleepy-doze {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-6deg) scale(1.03, 0.94);
+  }
+  50% {
+    transform: translateY(5px) rotate(-9deg) scale(1.05, 0.91);
+  }
+}
+
+/* 4. Normal Music — gentle head-nod & soft sway */
+.pet-living-body[data-living-state="music_normal"] {
+  animation: pet-living-music-normal 1.35s ease-in-out infinite;
+}
+
+@keyframes pet-living-music-normal {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2.5deg) scale(1.01, 0.99);
+  }
+  25% {
+    transform: translateY(-3px) rotate(0deg) scale(0.99, 1.02);
+  }
+  50% {
+    transform: translateY(0) rotate(2.5deg) scale(1.01, 0.99);
+  }
+  75% {
+    transform: translateY(-3px) rotate(0deg) scale(0.99, 1.02);
+  }
+}
+
+/* 3. TWICE High-Energy Music — rhythmic upbeat bounce */
+.pet-living-body[data-living-state="music_twice"] {
+  animation: pet-living-music-twice 0.56s cubic-bezier(0.34, 1.36, 0.64, 1) infinite;
+}
+
+@keyframes pet-living-music-twice {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-4.5deg) scale(1.06, 0.93);
+  }
+  30% {
+    transform: translateY(-7px) rotate(1deg) scale(0.95, 1.07);
+  }
+  55% {
+    transform: translateY(2px) rotate(4.5deg) scale(1.06, 0.93);
+  }
+  82% {
+    transform: translateY(-6px) rotate(-1deg) scale(0.96, 1.06);
+  }
+}
+
+/* 2. Typing (Bongo Mode) — speed-tiered squash/stretch alternating pulses */
+.pet-living-body[data-typing-tier="slow"] {
+  --tap-tilt: 4deg;
+  --tap-squash-x: 1.06;
+  --tap-squash-y: 0.94;
+  --tap-drop: 2.5px;
+  --tap-duration: 200ms;
+}
+
+.pet-living-body[data-typing-tier="medium"] {
+  --tap-tilt: 7deg;
+  --tap-squash-x: 1.1;
+  --tap-squash-y: 0.9;
+  --tap-drop: 4px;
+  --tap-duration: 165ms;
+}
+
+.pet-living-body[data-typing-tier="fast"] {
+  --tap-tilt: 10deg;
+  --tap-squash-x: 1.14;
+  --tap-squash-y: 0.86;
+  --tap-drop: 5.5px;
+  --tap-duration: 130ms;
+}
+
+.pet-living-body[data-living-state="typing"][data-typing-side="left"][data-typing-beat="0"] {
+  animation: pet-living-tap-left-a var(--tap-duration) cubic-bezier(0.34, 1.36, 0.64, 1) 1;
+}
+.pet-living-body[data-living-state="typing"][data-typing-side="left"][data-typing-beat="1"] {
+  animation: pet-living-tap-left-b var(--tap-duration) cubic-bezier(0.34, 1.36, 0.64, 1) 1;
+}
+.pet-living-body[data-living-state="typing"][data-typing-side="right"][data-typing-beat="0"] {
+  animation: pet-living-tap-right-a var(--tap-duration) cubic-bezier(0.34, 1.36, 0.64, 1) 1;
+}
+.pet-living-body[data-living-state="typing"][data-typing-side="right"][data-typing-beat="1"] {
+  animation: pet-living-tap-right-b var(--tap-duration) cubic-bezier(0.34, 1.36, 0.64, 1) 1;
+}
+
+@keyframes pet-living-tap-left-a {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  38% {
+    transform: translateY(var(--tap-drop)) rotate(calc(var(--tap-tilt) * -1))
+      scale(var(--tap-squash-x), var(--tap-squash-y));
+  }
+  100% {
+    transform: translateY(-1px) rotate(calc(var(--tap-tilt) * -0.2)) scale(0.99, 1.01);
+  }
+}
+
+@keyframes pet-living-tap-left-b {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  38% {
+    transform: translateY(var(--tap-drop)) rotate(calc(var(--tap-tilt) * -1))
+      scale(var(--tap-squash-x), var(--tap-squash-y));
+  }
+  100% {
+    transform: translateY(-1px) rotate(calc(var(--tap-tilt) * -0.2)) scale(0.99, 1.01);
+  }
+}
+
+@keyframes pet-living-tap-right-a {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  38% {
+    transform: translateY(var(--tap-drop)) rotate(var(--tap-tilt))
+      scale(var(--tap-squash-x), var(--tap-squash-y));
+  }
+  100% {
+    transform: translateY(-1px) rotate(calc(var(--tap-tilt) * 0.2)) scale(0.99, 1.01);
+  }
+}
+
+@keyframes pet-living-tap-right-b {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  38% {
+    transform: translateY(var(--tap-drop)) rotate(var(--tap-tilt))
+      scale(var(--tap-squash-x), var(--tap-squash-y));
+  }
+  100% {
+    transform: translateY(-1px) rotate(calc(var(--tap-tilt) * 0.2)) scale(0.99, 1.01);
+  }
+}
+
+/* 1. Petting — jelly squash & joyful spring rebound */
+.pet-living-body[data-living-state="petting"][data-petting-beat="0"] {
+  animation: pet-living-petting-a 780ms cubic-bezier(0.34, 1.4, 0.64, 1) 1;
+}
+
+.pet-living-body[data-living-state="petting"][data-petting-beat="1"] {
+  animation: pet-living-petting-b 780ms cubic-bezier(0.34, 1.4, 0.64, 1) 1;
+}
+
+@keyframes pet-living-petting-a {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(5px) scale(1.14, 0.84);
+  }
+  48% {
+    transform: translateY(-8px) rotate(-3deg) scale(0.93, 1.11);
+  }
+  72% {
+    transform: translateY(2px) rotate(2deg) scale(1.04, 0.96);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes pet-living-petting-b {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(5px) scale(1.14, 0.84);
+  }
+  48% {
+    transform: translateY(-8px) rotate(3deg) scale(0.93, 1.11);
+  }
+  72% {
+    transform: translateY(2px) rotate(-2deg) scale(1.04, 0.96);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+}
+
+/* Minimalist SVG Typing Desk foreground */
+.pet-typing-desk {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  z-index: 3;
+  width: 92%;
+  max-width: 132px;
+  min-width: 72px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.92);
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+.pet-typing-desk[data-visible="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.pet-typing-desk[data-visible="true"][data-desk-beat="0"] .pet-typing-desk-svg {
+  animation: pet-desk-bump-a 140ms ease-out 1;
+}
+
+.pet-typing-desk[data-visible="true"][data-desk-beat="1"] .pet-typing-desk-svg {
+  animation: pet-desk-bump-b 140ms ease-out 1;
+}
+
+.pet-typing-desk-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 6px hsl(215 38% 18% / 0.12));
+}
+
+.pet-typing-key {
+  fill: rgba(156, 178, 202, 0.56);
+  transition: fill 90ms ease;
+}
+
+.pet-typing-desk[data-typing-side="left"] .pet-typing-key-left {
+  fill: rgba(108, 196, 238, 0.92);
+}
+
+.pet-typing-desk[data-typing-side="right"] .pet-typing-key-right {
+  fill: rgba(249, 168, 201, 0.92);
+}
+
+@keyframes pet-desk-bump-a {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(1.8px) scale(1.015, 0.975);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes pet-desk-bump-b {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(1.8px) scale(1.015, 0.975);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Hover Micro-Bubble (today count + optional song title, zero window resize) */
+.pet-hover-stats-bubble {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: min(176px, calc(100vw - 16px));
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid hsl(0 0% 100% / 0.72);
+  background: hsl(210 38% 99% / 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 4px 12px hsl(215 38% 18% / 0.12),
+    0 1px 2px hsl(215 38% 18% / 0.06);
+  color: hsl(215 28% 24%);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.95);
+  transition:
+    opacity 160ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pet-hover-stats-bubble[data-visible="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.pet-hover-stats-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pet-hover-stats-icon {
+  font-size: 10px;
+  opacity: 0.72;
+}
+
+.pet-hover-stats-count {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.pet-hover-stats-song {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: hsl(215 22% 40%);
+}
+
+.pet-hover-stats-note {
+  flex: 0 0 auto;
+  color: hsl(336 62% 54%);
+}
+
+.pet-hover-stats-song-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* TWICE 9-color restrained pastel aurora foot glow */
+.pet-twice-aurora-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  z-index: 1;
+  width: 86%;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(108, 196, 238, 0.48),
+    rgba(167, 212, 137, 0.46),
+    rgba(249, 168, 201, 0.5),
+    rgba(176, 152, 226, 0.48),
+    rgba(250, 200, 118, 0.48),
+    rgba(128, 214, 198, 0.46),
+    rgba(240, 244, 248, 0.5),
+    rgba(235, 134, 146, 0.46),
+    rgba(96, 142, 224, 0.48)
+  );
+  background-size: 220% 100%;
+  filter: blur(8px);
+  animation: pet-twice-aurora-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes pet-twice-aurora-pulse {
+  0%,
+  100% {
+    opacity: 0.62;
+    background-position: 0% 50%;
+    transform: translateX(-50%) scaleX(0.95);
+  }
+  50% {
+    opacity: 0.9;
+    background-position: 100% 50%;
+    transform: translateX(-50%) scaleX(1.06);
+  }
+}
+
+/* Late-night sleepy floating Zzz */
+.pet-sleepy-zzz {
+  position: absolute;
+  top: -8px;
+  right: 4px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  pointer-events: none;
+  user-select: none;
+  color: hsl(212 36% 52% / 0.8);
+  font-weight: 700;
+  text-shadow: 0 1px 4px hsl(0 0% 100% / 0.9);
+}
+
+.pet-zzz-char {
+  display: inline-block;
+  animation: pet-zzz-float 2.6s ease-in-out infinite;
+}
+
+.pet-zzz-1 {
+  font-size: 9px;
+  animation-delay: 0s;
+}
+
+.pet-zzz-2 {
+  font-size: 11px;
+  animation-delay: 0.45s;
+}
+
+.pet-zzz-3 {
+  font-size: 13px;
+  animation-delay: 0.9s;
+}
+
+@keyframes pet-zzz-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.85);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, -12px) scale(1.05);
+  }
+}
+
+/* Lightweight Petting & Fast-Typing Particles */
+.pet-living-particles {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pet-living-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 1px 3px hsl(0 0% 100% / 0.85);
+  animation: pet-living-particle-rise 860ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--particle-delay, 0ms);
+}
+
+.pet-living-particle-heart {
+  color: hsl(338 78% 66%);
+}
+
+.pet-living-particle-sparkle {
+  color: hsl(199 82% 62%);
+}
+
+.pet-living-particle-note {
+  color: hsl(265 68% 66%);
+}
+
+@keyframes pet-living-particle-rise {
+  0% {
+    opacity: 0;
+    transform: translate(var(--particle-offset-x, 0px), 4px) scale(0.65);
+  }
+  22% {
+    opacity: 0.95;
+    transform: translate(var(--particle-offset-x, 0px), -8px) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--particle-offset-x, 0px) * 1.25), -28px) scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-living-body,
+  .pet-typing-desk-svg,
+  .pet-twice-aurora-glow,
+  .pet-zzz-char,
+  .pet-living-particle {
+    animation: none !important;
+  }
+}

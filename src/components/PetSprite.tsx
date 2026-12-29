@@ -12,6 +12,8 @@ import type { InteractionHandlers } from "../hooks/useInteractionState";
 import type { MotionHandlers } from "../hooks/useMotionState";
 import type { FileShelfPhase } from "../hooks/usePetFileShelf";
 
+export type LivingFrameOverride = "leftTap" | "rightTap" | "sleep" | null;
+
 export type PetSpriteProps = {
   pet: PetSummary;
   composed: ComposedView;
@@ -19,9 +21,20 @@ export type PetSpriteProps = {
   animated?: boolean;
   customAnimation?: CustomActionAnimation | null;
   catchState?: FileShelfPhase;
+  leftTapSrc?: string;
+  rightTapSrc?: string;
+  sleepSrc?: string;
+  livingFrameOverride?: LivingFrameOverride;
   inputHandlers?: InteractionHandlers;
   motionHandlers?: MotionHandlers;
 };
+
+function resolveSpriteAssetUrl(src: string): string {
+  if (/^(https?:|data:|blob:|asset:|\/)/i.test(src)) {
+    return src;
+  }
+  return convertFileSrc(src);
+}
 
 export function PetSprite({
   pet,
@@ -30,6 +43,10 @@ export function PetSprite({
   animated = true,
   customAnimation = null,
   catchState = "none",
+  leftTapSrc,
+  rightTapSrc,
+  sleepSrc,
+  livingFrameOverride = null,
   inputHandlers,
   motionHandlers,
 }: PetSpriteProps) {
@@ -43,6 +60,19 @@ export function PetSprite({
         durationMs: customAnimation.durationMs,
       }
     : baseAnimation;
+
+  const resolvedLeftTapSrc = leftTapSrc ?? pet.livingFrames?.leftTapSrc;
+  const resolvedRightTapSrc = rightTapSrc ?? pet.livingFrames?.rightTapSrc;
+  const resolvedSleepSrc = sleepSrc ?? pet.livingFrames?.sleepSrc;
+
+  const activeOverrideSrc =
+    livingFrameOverride === "leftTap"
+      ? resolvedLeftTapSrc
+      : livingFrameOverride === "rightTap"
+        ? resolvedRightTapSrc
+        : livingFrameOverride === "sleep"
+          ? resolvedSleepSrc
+          : undefined;
 
   const handlePointerEnter = inputHandlers?.onPointerEnter;
   const handlePointerMove = inputHandlers?.onPointerMove;
@@ -91,19 +121,28 @@ export function PetSprite({
         onDoubleClick={handleDoubleClick}
         onPointerDown={handlePointerDown}
       >
-        <div
-          className="pet-sprite"
-          data-animated={animated}
-          data-pet-state={animation.id as PetStateId}
-          style={
-            {
-              "--sprite-url": `url("${convertFileSrc(pet.spritePath)}")`,
-              "--sprite-row": animation.row,
-              "--sprite-frames": animation.frames,
-              "--sprite-duration": `${animation.durationMs}ms`,
-            } as CSSProperties
-          }
-        />
+        {activeOverrideSrc ? (
+          <img
+            className="pet-sprite-override-frame"
+            src={resolveSpriteAssetUrl(activeOverrideSrc)}
+            alt=""
+            draggable={false}
+          />
+        ) : (
+          <div
+            className="pet-sprite"
+            data-animated={animated}
+            data-pet-state={animation.id as PetStateId}
+            style={
+              {
+                "--sprite-url": `url("${convertFileSrc(pet.spritePath)}")`,
+                "--sprite-row": animation.row,
+                "--sprite-frames": animation.frames,
+                "--sprite-duration": `${animation.durationMs}ms`,
+              } as CSSProperties
+            }
+          />
+        )}
       </div>
       {composed.emotionOverlay ? (
         <div

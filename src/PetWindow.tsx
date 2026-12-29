@@ -11,9 +11,14 @@ import { toast } from "sonner";
 
 import { ErrorView, LoadingView } from "./components/AppShell";
 import { PetFileShelfPopover } from "./components/PetFileShelfPopover";
+import { PetHoverStatsBubble } from "./components/PetHoverStatsBubble";
+import { PetLivingEffects } from "./components/PetLivingEffects";
 import { PetSprite } from "./components/PetSprite";
+import type { LivingFrameOverride } from "./components/PetSprite";
+import { PetTypingDesk } from "./components/PetTypingDesk";
 import { Toaster } from "./components/ui/sonner";
 import { useLayeredPetState } from "./hooks/useLayeredPetState";
+import { useLivingPetSense } from "./hooks/useLivingPetSense";
 import { usePetStartupAnimation } from "./hooks/usePetStartupAnimation";
 import {
   useAppState,
@@ -117,6 +122,7 @@ export function PetWindow() {
   }, []);
 
   const isZhLocale = locale?.toLowerCase().startsWith("zh") ?? true;
+  const living = useLivingPetSense({ dragging: composed.dragging });
   const fileShelf = usePetFileShelf({
     isZh: isZhLocale,
     onCatchSound: () => playInteractionSound("click"),
@@ -514,8 +520,21 @@ export function PetWindow() {
   const baseInputHandlers = bindInput();
   const inputHandlers = {
     ...baseInputHandlers,
+    onPointerEnter: (event: ReactPointerEvent<HTMLElement>) => {
+      baseInputHandlers.onPointerEnter(event);
+      living.handlePetPointerEnter();
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      baseInputHandlers.onPointerMove(event);
+      living.handlePetPointerMove(event);
+    },
+    onPointerLeave: (event: ReactPointerEvent<HTMLElement>) => {
+      baseInputHandlers.onPointerLeave(event);
+      living.handlePetPointerLeave();
+    },
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       baseInputHandlers.onClick(event);
+      living.triggerPetting();
       if (event.detail === 1 && fileShelf.items.length > 0) {
         fileShelf.toggleShelf();
         return;
@@ -527,6 +546,40 @@ export function PetWindow() {
       playful.triggerClickPreset("double");
     },
   };
+
+  const livingPhysicsPaused =
+    composed.dragging ||
+    startup.composedOverride !== null ||
+    relay.isRelaying ||
+    fileShelf.phase === "drag_over" ||
+    fileShelf.phase === "catch";
+
+  const livingFrameOverride: LivingFrameOverride = livingPhysicsPaused
+    ? null
+    : living.state === "typing"
+      ? living.typingSide === "left"
+        ? "leftTap"
+        : "rightTap"
+      : living.state === "sleepy"
+        ? "sleep"
+        : null;
+
+  const showTypingDesk =
+    !livingPhysicsPaused &&
+    living.state === "typing" &&
+    living.prefs.showTypingDesk;
+
+  const showHoverStatsBubble =
+    living.hoverStatsVisible &&
+    !hideAllMessages &&
+    !fileShelf.shelfOpen &&
+    !displayedPlayfulBubble &&
+    !composed.dragging;
+
+  const activeSongTitle =
+    living.prefs.musicSenseEnabled && living.smtc.status === "Playing"
+      ? living.smtc.title
+      : null;
 
   const showParcelBadge =
     selectedPet !== null &&
@@ -581,13 +634,39 @@ export function PetWindow() {
           ) : null}
           {selectedPet ? (
             <div className="pet-sprite-stage">
-              <PetSprite
-                pet={selectedPet}
-                composed={displayedComposed}
-                scale={petScale}
-                customAnimation={activeCustomAnimation}
-                catchState={fileShelf.phase}
-                inputHandlers={inputHandlers}
+              <PetHoverStatsBubble
+                visible={showHoverStatsBubble}
+                todayCount={living.todayCount}
+                songTitle={activeSongTitle}
+              />
+              <PetLivingEffects
+                state={livingPhysicsPaused ? "idle" : living.state}
+                particles={living.particles}
+              />
+              <div
+                className="pet-living-body"
+                data-living-state={livingPhysicsPaused ? "idle" : living.state}
+                data-living-paused={livingPhysicsPaused ? "true" : "false"}
+                data-typing-side={living.typingSide}
+                data-typing-tier={living.typingSpeedTier}
+                data-typing-beat={living.typingPulseSeq % 2}
+                data-petting-beat={living.pettingSeq % 2}
+              >
+                <PetSprite
+                  pet={selectedPet}
+                  composed={displayedComposed}
+                  scale={petScale}
+                  customAnimation={activeCustomAnimation}
+                  catchState={fileShelf.phase}
+                  livingFrameOverride={livingFrameOverride}
+                  inputHandlers={inputHandlers}
+                />
+              </div>
+              <PetTypingDesk
+                visible={showTypingDesk}
+                side={living.typingSide}
+                tier={living.typingSpeedTier}
+                pulseSeq={living.typingPulseSeq}
               />
               {showParcelBadge ? (
                 <button

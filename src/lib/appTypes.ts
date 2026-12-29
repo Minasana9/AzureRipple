@@ -50,6 +50,12 @@ export type PetCustomActions = {
   holding?: CustomActionAnimation;
 };
 
+export type PetLivingFrames = {
+  leftTapSrc?: string;
+  rightTapSrc?: string;
+  sleepSrc?: string;
+};
+
 export type ShelfFileEntry = {
   path: string;
   name: string;
@@ -71,6 +77,7 @@ export type PetSummary = {
   spritePath: string;
   sounds?: PetSounds;
   customActions?: PetCustomActions;
+  livingFrames?: PetLivingFrames;
 };
 
 export type SoundPackSummary = {
