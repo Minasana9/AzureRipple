@@ -82,7 +82,7 @@ jobs:
           if (Test-Path "RELEASE_NOTES.md") {
             $body = Get-Content -Path "RELEASE_NOTES.md" -Raw -Encoding UTF8
           } else {
-            $body = "See the assets below to download and install AzureRipple."
+            $body = "See the assets below to download and install TwicePal."
           }
           $eof = "EOF_$([Guid]::NewGuid().ToString('N'))"
           "body<<$eof" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
@@ -98,7 +98,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ steps.version.outputs.tag }}
-          releaseName: 'AzureRipple ${{ steps.version.outputs.tag }}'
+          releaseName: 'TwicePal ${{ steps.version.outputs.tag }}'
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false

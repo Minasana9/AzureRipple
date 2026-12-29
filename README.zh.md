@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="./src/assets/logo.png" alt="AzureRipple Logo" width="112" />
-  <h1>AzureRipple</h1>
-  <p><strong>清透「天蓝 + 樱花粉」马卡龙双色主题的纯净桌面宠物伴侣（V2.0.3）</strong></p>
+  <img src="./src/assets/logo.png" alt="TwicePal Logo" width="112" />
+  <h1>TwicePal</h1>
+  <p><strong>有生命感的 TWICE 桌面伙伴 · 天蓝 + 樱花粉马卡龙双色主题（V2.1.3）</strong></p>
   <p>基于 Tauri 2 + Rust + React 构建，纯本地运行、轻量无云端依赖。内置 9 只桌面宠物与默认音效包，支持自由导入自定义 / Codex 兼容宠物包、完整 9 行动作互动、拖文件临时暂存区、全屏自动躲猫猫与应用内自动更新。</p>
 </div>
 
@@ -14,7 +14,7 @@
 ### 视觉与交互设计
 - **天蓝 + 樱花粉马卡龙双色主题**：以清透柔和的天蓝（`#6CC4EE`）与樱花粉（`#F9A8C9`）为主辅色调，搭配通透浅色渐变背景与高对比度文字，覆盖全部设置页面与控件。
 - **自定义圆角毛玻璃菜单**：桌宠右键菜单与 Windows 任务栏托盘右键菜单均采用与主界面风格统一的自定义圆角渐变浮窗（`ContextMenuWindow`），并支持智能避让桌宠位置与置顶显示。
-- **单实例防多开与秒开唤醒**：集成 `tauri-plugin-single-instance`，关闭主窗口后常驻系统托盘；左键单击托盘图标或再次启动 `AzureRipple.exe` 直接唤醒已有窗口。
+- **单实例防多开与秒开唤醒**：集成 `tauri-plugin-single-instance`，关闭主窗口后常驻系统托盘；左键单击托盘图标或再次启动 `TwicePal.exe` 直接唤醒已有窗口。
 - **流畅原生拖拽、丝滑缩放与无闪烁启动**：Windows 端拖拽由原生 DWM `startDragging()` 接管；宠物尺寸滑块使用本地零延迟预览与 Windows 原生原子化居中缩放（`SetWindowPos`），不卡顿不瞬移；首帧加载完后再呈现窗口。
 
 ### 9 行动作全覆盖与日常趣味互动
@@ -35,7 +35,7 @@
 
 ## 快速使用（Windows）
 
-1. 直接运行项目根目录编译好的 `AzureRipple.exe`（或使用 GitHub Releases 安装包安装）。
+1. 直接运行项目根目录编译好的 `TwicePal.exe`（或使用 GitHub Releases 安装包安装）。
 2. 右键桌宠即可切换宠物、预览动作或打开文件暂存区；在「宠物」页面可导入更多自定义宠物包。
 3. **托盘交互**：左键点击任务栏托盘图标打开/聚焦主界面，右键点击弹出圆角快捷菜单。
 
@@ -52,10 +52,10 @@ corepack pnpm install
 # 开发模式
 corepack pnpm tauri:dev
 
-# 构建前端并编译独立发布版 AzureRipple.exe（内嵌前端资源）
+# 构建前端并编译独立发布版 TwicePal.exe（内嵌前端资源）
 corepack pnpm build
-cargo build --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --bin AzureRipple
-Copy-Item src-tauri\target\release\AzureRipple.exe .\AzureRipple.exe -Force
+cargo build --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --bin TwicePal
+Copy-Item src-tauri\target\release\TwicePal.exe .\TwicePal.exe -Force
 ```
 
 ---
@@ -63,8 +63,8 @@ Copy-Item src-tauri\target\release\AzureRipple.exe .\AzureRipple.exe -Force
 ## 项目结构
 
 ```text
-AzureRipple/
-├── AzureRipple.exe                  # Windows 发布版可执行文件（构建后生成）
+TwicePal/
+├── TwicePal.exe                     # Windows 发布版可执行文件（构建后生成）
 ├── assets/                          # 运行时内置宠物与音效资源
 ├── src/                             # React + TypeScript 前端
 │   ├── PetWindow.tsx                # 桌宠渲染窗口与互动逻辑
