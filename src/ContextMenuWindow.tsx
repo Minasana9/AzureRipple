@@ -100,7 +100,7 @@ export function ContextMenuWindow() {
               draggable={false}
               src={azurerippleLogoUrl}
             />
-            <span className="custom-menu-title">AzureRipple</span>
+            <span className="custom-menu-title">TwicePal</span>
           </div>
           <span className="custom-menu-version">V{payload.version}</span>
         </div>

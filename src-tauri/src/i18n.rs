@@ -116,13 +116,13 @@ where
 pub fn t(locale: Locale, key: MessageKey) -> &'static str {
     match (locale, key) {
         // Existing
-        (Locale::EnUs, MessageKey::TrayBrand) => "AzureRipple",
+        (Locale::EnUs, MessageKey::TrayBrand) => "TwicePal",
         (Locale::EnUs, MessageKey::TrayShowMain) => "Show Main Window",
         (Locale::EnUs, MessageKey::TrayPets) => "Pets…",
         (Locale::EnUs, MessageKey::TrayPreferences) => "General…",
         (Locale::EnUs, MessageKey::TrayQuit) => "Quit Completely",
         (Locale::EnUs, MessageKey::SettingsWindowNotFound) => "settings window was not found",
-        (Locale::ZhCn, MessageKey::TrayBrand) => "AzureRipple",
+        (Locale::ZhCn, MessageKey::TrayBrand) => "TwicePal",
         (Locale::ZhCn, MessageKey::TrayShowMain) => "显示主界面",
         (Locale::ZhCn, MessageKey::TrayPets) => "宠物…",
         (Locale::ZhCn, MessageKey::TrayPreferences) => "通用…",
@@ -147,20 +147,20 @@ pub fn t(locale: Locale, key: MessageKey) -> &'static str {
         (Locale::ZhCn, MessageKey::TrayAbout) => "关于…",
         // macOS application menu (top-left). These override the default
         // "<binary_name>" placeholders so labels always read "AzureRipple".
-        (Locale::EnUs, MessageKey::AppMenuAbout) => "About AzureRipple",
+        (Locale::EnUs, MessageKey::AppMenuAbout) => "About TwicePal",
         (Locale::EnUs, MessageKey::AppMenuServices) => "Services",
-        (Locale::EnUs, MessageKey::AppMenuHide) => "Hide AzureRipple",
+        (Locale::EnUs, MessageKey::AppMenuHide) => "Hide TwicePal",
         (Locale::EnUs, MessageKey::AppMenuHideOthers) => "Hide Others",
         (Locale::EnUs, MessageKey::AppMenuShowAll) => "Show All",
-        (Locale::EnUs, MessageKey::AppMenuQuit) => "Quit AzureRipple",
+        (Locale::EnUs, MessageKey::AppMenuQuit) => "Quit TwicePal",
         (Locale::EnUs, MessageKey::AppMenuEdit) => "Edit",
         (Locale::EnUs, MessageKey::AppMenuWindow) => "Window",
-        (Locale::ZhCn, MessageKey::AppMenuAbout) => "关于 AzureRipple",
+        (Locale::ZhCn, MessageKey::AppMenuAbout) => "关于 TwicePal",
         (Locale::ZhCn, MessageKey::AppMenuServices) => "服务",
-        (Locale::ZhCn, MessageKey::AppMenuHide) => "隐藏 AzureRipple",
+        (Locale::ZhCn, MessageKey::AppMenuHide) => "隐藏 TwicePal",
         (Locale::ZhCn, MessageKey::AppMenuHideOthers) => "隐藏其他",
         (Locale::ZhCn, MessageKey::AppMenuShowAll) => "全部显示",
-        (Locale::ZhCn, MessageKey::AppMenuQuit) => "退出 AzureRipple",
+        (Locale::ZhCn, MessageKey::AppMenuQuit) => "退出 TwicePal",
         (Locale::ZhCn, MessageKey::AppMenuEdit) => "编辑",
         (Locale::ZhCn, MessageKey::AppMenuWindow) => "窗口",
     }

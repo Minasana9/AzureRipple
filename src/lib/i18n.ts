@@ -3,7 +3,7 @@ export type Locale = "en-US" | "zh-CN";
 const messages = {
   "en-US": {
     aboutBuiltWith: "Built with Tauri, Rust, and React.",
-    aboutLicenseNotice: "© AzureRipple contributors. All rights reserved.",
+    aboutLicenseNotice: "© TwicePal contributors. All rights reserved.",
     aboutRepoLink: "View source on GitHub",
     aboutTitle: "About",
     aboutVersion: "Version",
@@ -41,7 +41,7 @@ const messages = {
     locateCurrent: "Find current pet",
     launchAtStartup: "Launch at startup",
     launchAtStartupDescription:
-      "Automatically start AzureRipple in the tray when you sign in.",
+      "Automatically start TwicePal in the tray when you sign in.",
     systemHeading: "System",
     language: "Language",
     navAbout: "About",
@@ -95,7 +95,7 @@ const messages = {
   },
   "zh-CN": {
     aboutBuiltWith: "基于 Tauri、Rust 和 React 构建",
-    aboutLicenseNotice: "© AzureRipple 贡献者，保留所有权利",
+    aboutLicenseNotice: "© TwicePal 贡献者，保留所有权利",
     aboutRepoLink: "在 GitHub 查看源码",
     aboutTitle: "关于",
     aboutVersion: "版本",
@@ -131,7 +131,7 @@ const messages = {
     contextMenuPreviewAuto: "恢复自动模式",
     locateCurrent: "定位当前宠物",
     launchAtStartup: "开机自启动",
-    launchAtStartupDescription: "登录系统时自动在后台托盘启动 AzureRipple",
+    launchAtStartupDescription: "登录系统时自动在后台托盘启动 TwicePal",
     systemHeading: "系统",
     language: "语言",
     navAbout: "关于",

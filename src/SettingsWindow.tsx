@@ -279,7 +279,7 @@ export function SettingsWindow() {
               draggable={false}
               src={azurerippleLogoUrl}
             />
-            <span className="settings-brand-name">AzureRipple</span>
+            <span className="settings-brand-name">TwicePal</span>
           </div>
           <SettingsNav
             active={activeSection}

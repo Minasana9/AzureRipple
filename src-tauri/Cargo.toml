@@ -1,8 +1,8 @@
 [package]
-name = "azureripple"
-version = "2.0.3"
-description = "Local desktop pet companion for Agent CLI workflows"
-authors = ["AzureRipple contributors"]
+name = "twicepal"
+version = "2.1.3"
+description = "TwicePal — Living TWICE desktop pet companion"
+authors = ["TwicePal contributors"]
 edition = "2021"
 
 [lib]
@@ -13,7 +13,7 @@ path = "src/lib.rs"
 # macOS uses the executable filename for the Dock label when no .app bundle
 # is present (i.e. `pnpm tauri dev`). Capitalize so the Dock shows "AzureRipple"
 # in dev as it already does in the bundled .app via CFBundleName.
-name = "AzureRipple"
+name = "TwicePal"
 path = "src/main.rs"
 
 [build-dependencies]

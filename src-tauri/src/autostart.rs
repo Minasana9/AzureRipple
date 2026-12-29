@@ -3,7 +3,7 @@ use std::path::PathBuf;
 #[cfg(windows)]
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
-const VALUE_NAME: &str = "AzureRipple";
+const VALUE_NAME: &str = "TwicePal";
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -134,7 +134,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let entry = format!(
-            "[Desktop Entry]\nType=Application\nName=AzureRipple\nExec=\"{exe}\" --minimized\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=TwicePal\nExec=\"{exe}\" --minimized\nX-GNOME-Autostart-enabled=true\n"
         );
         std::fs::write(&path, entry).map_err(|e| e.to_string())?;
     } else if path.exists() {

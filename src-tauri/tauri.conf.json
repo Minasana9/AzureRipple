@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AzureRipple",
-  "version": "2.0.3",
-  "identifier": "run.azureripple.desktop",
+  "productName": "TwicePal",
+  "version": "2.1.3",
+  "identifier": "run.twicepal.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "pet",
-        "title": "AzureRipple",
+        "title": "TwicePal",
         "width": 164,
         "height": 189,
         "visible": false,
@@ -35,7 +35,7 @@
       },
       {
         "label": "settings",
-        "title": "AzureRipple",
+        "title": "TwicePal",
         "width": 770,
         "height": 760,
         "minWidth": 560,
@@ -52,7 +52,7 @@
       },
       {
         "label": "context-menu",
-        "title": "AzureRipple Menu",
+        "title": "TwicePal Menu",
         "width": 256,
         "height": 388,
         "visible": false,

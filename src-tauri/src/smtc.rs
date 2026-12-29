@@ -377,6 +377,7 @@ mod win_smtc {
     ];
 
     const IGNORED_AUDIO_EXES: &[&str] = &[
+        "twicepal.exe",
         "azureripple.exe",
         "msedgewebview2.exe",
         "audiodg.exe",

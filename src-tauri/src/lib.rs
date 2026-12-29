@@ -224,7 +224,7 @@ fn set_locale_preference(
 fn install_app_menu<M: Manager<Wry>>(manager: &M, locale: Locale) -> tauri::Result<()> {
     use tauri::menu::AboutMetadata;
 
-    let app_name = "AzureRipple";
+    let app_name = "TwicePal";
     let about_metadata = AboutMetadata {
         name: Some(app_name.to_string()),
         version: Some(env!("CARGO_PKG_VERSION").to_string()),
@@ -866,7 +866,7 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
 
     let tray_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
     let mut tray_builder = TrayIconBuilder::with_id("azureripple")
-        .tooltip("AzureRipple")
+        .tooltip("TwicePal")
         .icon(tray_icon)
         .icon_as_template(cfg!(target_os = "macos"))
         .show_menu_on_left_click(cfg!(target_os = "macos"))
@@ -1092,7 +1092,7 @@ pub fn run() {
             smtc::smtc_get_current
         ])
         .build(tauri::generate_context!())
-        .expect("failed to build AzureRipple")
+        .expect("failed to build TwicePal")
         .run(|app, event| match event {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => {
