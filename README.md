@@ -27,7 +27,7 @@
 
 ### Built-In & Custom Pets & Sound Packs
 - **9 Built-In Pets**: Ready to use out of the box, plus support for importing custom Codex-compatible pet packages (`pet.json` + `spritesheet.webp`) from local folders or `~/.codex/pets`.
-- **Sound Packs**: Ships with the built-in `AzureRipple` sound pack and supports custom sound packs.
+- **Sound Packs**: Ships with the built-in `TwicePal` sound pack and supports custom sound packs.
 - **In-App Auto-Updater**: Check for new GitHub Releases, review notes, download with live progress, and auto-relaunch from **About**.
 - **Creation Skills**: Includes [`skills/azureripple-gen`](./skills/azureripple-gen/SKILL.md) and [`skills/azureripple-sound`](./skills/azureripple-sound/SKILL.md) for generating custom pet spritesheets and 11-clip MP3 sound packs.
 
