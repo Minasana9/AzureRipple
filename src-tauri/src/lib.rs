@@ -38,6 +38,7 @@ use window_placement::{
 
 const APP_STATE_CHANGED_EVENT: &str = "azureripple-app-state-changed";
 const PET_WINDOW_VISIBILITY_CHANGED_EVENT: &str = "azureripple-pet-window-visibility-changed";
+const MAIN_WINDOW_VISIBILITY_CHANGED_EVENT: &str = "azureripple-main-window-visibility-changed";
 
 fn resolve_builtin_pets_dir(app: &tauri::App) -> Option<PathBuf> {
     if let Ok(path) = app.path().resolve("assets/pets", BaseDirectory::Resource) {
@@ -85,6 +86,7 @@ fn init_builtin_dirs_from_exe() {
 }
 
 const TRAY_MENU_BRAND_HEADER_ID: &str = "brand-header";
+const TRAY_MENU_SHOW_MAIN_ID: &str = "show-main-window";
 const TRAY_MENU_VISIBILITY_ID: &str = "toggle-visibility";
 const TRAY_MENU_RESET_POSITION_ID: &str = "reset-pet-position";
 const TRAY_MENU_PETS_ID: &str = "open-pets";
@@ -100,6 +102,35 @@ const SETTINGS_SECTION_PREFERENCES: &str = "preferences";
 const SETTINGS_SECTION_ABOUT: &str = "about";
 
 static SKIP_INITIAL_SETTINGS_REVEAL: AtomicBool = AtomicBool::new(false);
+static INITIAL_SETTINGS_REVEAL_DONE: AtomicBool = AtomicBool::new(false);
+static USER_HID_MAIN_WINDOW: AtomicBool = AtomicBool::new(false);
+static IS_EXITING: AtomicBool = AtomicBool::new(false);
+
+pub fn is_exiting() -> bool {
+    IS_EXITING.load(Ordering::SeqCst)
+}
+
+fn exit_application(app: &AppHandle) {
+    if IS_EXITING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(tray) = app.tray_by_id("azureripple") {
+        let _ = tray.set_visible(false);
+    }
+    let _ = app.remove_tray_by_id("azureripple");
+    for label in ["context-menu", "pet", "settings"] {
+        if let Some(win) = app.get_webview_window(label) {
+            let _ = win.hide();
+        }
+    }
+    app.exit(0);
+    // Guarantee process termination on Windows even if WebView2 COM teardown or
+    // a background socket stalls the Tauri event loop exit.
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(300));
+        std::process::exit(0);
+    });
+}
 
 const SETTINGS_NAVIGATE_EVENT: &str = "azureripple-navigate-to-section";
 const SETTINGS_INITIAL_SECTION_GLOBAL: &str = "__AZURERIPPLE_INITIAL_SETTINGS_SECTION__";
@@ -111,6 +142,7 @@ const SETTINGS_NAVIGATE_PAINT_DELAY: Duration = Duration::from_millis(20);
 
 struct TrayMenuHandles {
     brand: MenuItem<Wry>,
+    show_main: MenuItem<Wry>,
     visibility: MenuItem<Wry>,
     reset_position: MenuItem<Wry>,
     pets: MenuItem<Wry>,
@@ -273,6 +305,9 @@ pub fn refresh_tray_menu(app: &AppHandle, state: &AppState) {
         t(locale, MessageKey::TrayBrand),
         env!("CARGO_PKG_VERSION")
     ));
+    let _ = handles
+        .show_main
+        .set_text(t(locale, MessageKey::TrayShowMain));
     let _ = handles.visibility.set_text(t(
         locale,
         if pet_visible {
@@ -618,13 +653,35 @@ fn get_or_create_settings_window(
     }
 }
 
+fn emit_main_window_visibility_changed(app: &tauri::AppHandle, visible: bool) {
+    let _ = app.emit_to(
+        EventTarget::webview_window("settings"),
+        MAIN_WINDOW_VISIBILITY_CHANGED_EVENT,
+        visible,
+    );
+}
+
 fn reveal_settings_window(
     app: &tauri::AppHandle,
     window: &WebviewWindow<Wry>,
 ) -> Result<(), String> {
+    USER_HID_MAIN_WINDOW.store(false, Ordering::SeqCst);
+    INITIAL_SETTINGS_REVEAL_DONE.store(true, Ordering::SeqCst);
     window.show().map_err(|error| error.to_string())?;
+    let _ = window.unminimize();
     prepare_settings_window_for_interaction(app);
     window.set_focus().map_err(|error| error.to_string())?;
+    emit_main_window_visibility_changed(app, true);
+    schedule_pet_window_z_order_reassertions(app);
+    Ok(())
+}
+
+fn hide_settings_window(app: &tauri::AppHandle, label: &str) -> Result<(), String> {
+    USER_HID_MAIN_WINDOW.store(true, Ordering::SeqCst);
+    if let Some(window) = app.get_webview_window(label) {
+        window.hide().map_err(|error| error.to_string())?;
+    }
+    emit_main_window_visibility_changed(app, false);
     schedule_pet_window_z_order_reassertions(app);
     Ok(())
 }
@@ -660,8 +717,33 @@ async fn open_settings_window(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    show_settings_window(&app)
+}
+
+#[tauri::command]
+async fn toggle_main_window(app: tauri::AppHandle) -> Result<bool, String> {
+    if let Some(window) = app.get_webview_window("settings") {
+        let visible = window.is_visible().unwrap_or(false);
+        let minimized = window.is_minimized().unwrap_or(false);
+        if visible && !minimized {
+            hide_settings_window(&app, "settings")?;
+            return Ok(false);
+        }
+    }
+    show_settings_window(&app)?;
+    Ok(true)
+}
+
+#[tauri::command]
 fn settings_window_ready(app: tauri::AppHandle) -> Result<(), String> {
+    if INITIAL_SETTINGS_REVEAL_DONE.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
     if SKIP_INITIAL_SETTINGS_REVEAL.swap(false, Ordering::SeqCst) {
+        return Ok(());
+    }
+    if USER_HID_MAIN_WINDOW.load(Ordering::SeqCst) {
         return Ok(());
     }
     if let Some(window) = app.get_webview_window("settings") {
@@ -724,7 +806,7 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
     }
 
     match action.as_str() {
-        "open-settings" => {
+        "show-main-window" | "open-settings" => {
             let _ = show_settings_window(&app);
         }
         "toggle-file-shelf" => {
@@ -754,7 +836,7 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
             let _ = handle_set_locale(&app, LocalePreference::EnUs);
         }
         "quit" => {
-            std::process::exit(0);
+            exit_application(&app);
         }
         _ => {}
     }
@@ -774,6 +856,13 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         TRAY_MENU_BRAND_HEADER_ID,
         brand_text,
         false,
+        None::<&str>,
+    )?;
+    let show_main = MenuItem::with_id(
+        app,
+        TRAY_MENU_SHOW_MAIN_ID,
+        t(locale, MessageKey::TrayShowMain),
+        true,
         None::<&str>,
     )?;
     let visibility = MenuItem::with_id(
@@ -852,6 +941,7 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         &[
             &brand,
             &separator_after_brand,
+            &show_main,
             &visibility,
             &reset_position,
             &separator_after_reset,
@@ -909,6 +999,9 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
     let tray = tray_builder
         .on_menu_event(|app, event| match event.id().as_ref() {
             TRAY_MENU_BRAND_HEADER_ID => { /* disabled, never fires */ }
+            TRAY_MENU_SHOW_MAIN_ID => {
+                let _ = show_settings_window(app);
+            }
             TRAY_MENU_VISIBILITY_ID => {
                 let _ = handle_toggle_visibility(app);
             }
@@ -927,17 +1020,7 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
                 let _ = handle_set_locale(app, LocalePreference::ZhCn);
             }
             TRAY_MENU_QUIT_ID => {
-                // Tauri 2's `app.exit` on macOS does not reliably reach
-                // `process::exit` — NSApplication can intercept the terminate
-                // event and leave the run loop alive. We release our own
-                // resources, then hard-exit so the `tauri dev` parent observes
-                // the child exit and can attempt to reap its before-dev tree.
-                //
-                // We avoid `cleanup_before_exit()` here because in Tauri 2 it
-                // can re-enter window close handlers (which themselves want to
-                // call cleanup_before_exit), risking either stack overflow or
-                // a hang that defeats the whole point of this handler.
-                std::process::exit(0);
+                exit_application(app);
             }
             _ => {}
         })
@@ -945,6 +1028,7 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
     app.manage::<TrayIcon>(tray);
     app.manage::<TrayMenuHandles>(TrayMenuHandles {
         brand,
+        show_main,
         visibility,
         reset_position,
         pets,
@@ -1048,15 +1132,14 @@ pub fn run() {
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 match window.label() {
-                    "settings" => {
-                        api.prevent_close();
-                        let _ = window.hide();
-                        schedule_pet_window_z_order_reassertions(window.app_handle());
+                    "settings" | "main" => {
+                        if !IS_EXITING.load(Ordering::SeqCst) {
+                            api.prevent_close();
+                            let _ = hide_settings_window(window.app_handle(), window.label());
+                        }
                     }
                     "pet" => {
-                        // Same rationale as the tray quit handler; see comment
-                        // there. cleanup_before_exit is intentionally omitted.
-                        std::process::exit(0);
+                        exit_application(window.app_handle());
                     }
                     _ => {}
                 }
@@ -1089,6 +1172,8 @@ pub fn run() {
             import_pet_folder,
             remove_pet,
             open_settings_window,
+            show_main_window,
+            toggle_main_window,
             settings_window_ready,
             get_autostart_enabled,
             set_autostart_enabled,

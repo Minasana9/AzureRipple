@@ -11,7 +11,7 @@ pub const PET_CONTEXT_MENU_HIDE_ID: &str = "pet-context-menu-hide-pet";
 pub const PET_CONTEXT_MENU_PREVIEW_PREFIX: &str = "pet-context-menu-preview-";
 
 const TRAY_MENU_WIDTH: f64 = 256.0;
-const TRAY_MENU_HEIGHT: f64 = 340.0;
+const TRAY_MENU_HEIGHT: f64 = 368.0;
 const PET_MENU_WIDTH: f64 = 264.0;
 const PET_MENU_HEIGHT: f64 = 446.0;
 

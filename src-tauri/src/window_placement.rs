@@ -281,6 +281,9 @@ pub fn animate_pet_window_from_offscreen_right_to(
 }
 
 pub fn keep_pet_window_on_top(window: &WebviewWindow) -> tauri::Result<()> {
+    if HIDDEN_BY_FULLSCREEN.load(Ordering::SeqCst) {
+        return Ok(());
+    }
     let policy = pet_window_z_order_policy();
     apply_tauri_pet_window_z_order_policy(window)?;
     #[cfg(not(target_os = "macos"))]
@@ -381,14 +384,14 @@ fn settings_window_interaction_policy() -> SettingsWindowInteractionPolicy {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn apply_tauri_pet_window_z_order_policy(_window: &WebviewWindow) -> tauri::Result<()> {
-    // On macOS, ordinary always-on-top only sets a floating level. The native
-    // policy below owns the level and Space/full-screen behavior together.
+    // On macOS and Windows, the native policy below owns z-order without
+    // activating the window or disturbing fullscreen Direct3D/Vulkan games.
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn apply_tauri_pet_window_z_order_policy(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_always_on_top(true)
 }
@@ -401,7 +404,24 @@ fn restore_tauri_pet_window_visibility(
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+fn restore_tauri_pet_window_visibility(
+    window: &WebviewWindow,
+    policy: PetWindowZOrderPolicy,
+) -> tauri::Result<()> {
+    if policy.restores_visibility && !window.is_visible()? {
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+        let hwnd = window.hwnd()?;
+        // SAFETY: SW_SHOWNOACTIVATE reveals the pet window without stealing
+        // foreground focus or knocking fullscreen games out of fullscreen.
+        unsafe {
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn restore_tauri_pet_window_visibility(
     window: &WebviewWindow,
     policy: PetWindowZOrderPolicy,
@@ -492,10 +512,21 @@ fn apply_native_pet_window_z_order_policy(
     policy: PetWindowZOrderPolicy,
 ) -> tauri::Result<()> {
     use windows::Win32::UI::WindowsAndMessaging::{
-        SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, HWND_TOPMOST,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     };
 
     let hwnd = window.hwnd()?;
+
+    // Ensure the pet window carries WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW so
+    // Windows never activates it or steals focus from fullscreen games.
+    unsafe {
+        let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let desired = ex_style | (WS_EX_NOACTIVATE.0 as isize) | (WS_EX_TOOLWINDOW.0 as isize);
+        if desired != ex_style {
+            let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, desired);
+        }
+    }
 
     if policy.windows_hwnd_topmost {
         let flags = if policy.windows_no_activate {

@@ -56,6 +56,10 @@ pub fn start_monitor(app: AppHandle) {
             loop {
                 thread::sleep(Duration::from_millis(500));
 
+                if crate::is_exiting() {
+                    break;
+                }
+
                 if !ENABLED.load(Ordering::SeqCst) {
                     non_fullscreen_streak = 0;
                     continue;
@@ -108,8 +112,10 @@ pub fn start_monitor(app: AppHandle) {
                     }
                 } else if HIDDEN_BY_FULLSCREEN.load(Ordering::SeqCst) {
                     non_fullscreen_streak += 1;
-                    // Wait 2 consecutive non-fullscreen ticks (~1s) to avoid Alt-Tab flicker.
-                    if non_fullscreen_streak >= 2 {
+                    // Wait 6 consecutive non-fullscreen ticks (~3s) so game
+                    // loading screens, D3D resets, or Riot/anti-cheat overlays
+                    // never cause the pet to pop back in mid-game.
+                    if non_fullscreen_streak >= 6 {
                         non_fullscreen_streak = 0;
                         if HIDDEN_BY_FULLSCREEN.swap(false, Ordering::SeqCst) {
                             crate::window_placement::set_hidden_by_fullscreen(false);
@@ -150,6 +156,7 @@ mod win_api {
     pub const GWL_STYLE: i32 = -16;
     pub const WS_CAPTION: isize = 0x00C0_0000;
 
+    pub const QUNS_BUSY: i32 = 2;
     pub const QUNS_RUNNING_D3D_FULL_SCREEN: i32 = 3;
     pub const QUNS_PRESENTATION_MODE: i32 = 4;
 
@@ -251,7 +258,9 @@ fn is_fullscreen_covering_pet_monitor(pet_hwnd: isize) -> bool {
         };
 
         if has_quns
-            && (quns == QUNS_RUNNING_D3D_FULL_SCREEN || quns == QUNS_PRESENTATION_MODE)
+            && (quns == QUNS_BUSY
+                || quns == QUNS_RUNNING_D3D_FULL_SCREEN
+                || quns == QUNS_PRESENTATION_MODE)
         {
             if fg == 0 || pet_monitor == 0 {
                 return true;

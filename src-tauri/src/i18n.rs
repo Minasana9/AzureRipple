@@ -43,6 +43,7 @@ impl LocalePreference {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MessageKey {
     TrayBrand,
+    TrayShowMain,
     TrayPets,
     TrayPreferences,
     TrayQuit,
@@ -116,14 +117,16 @@ pub fn t(locale: Locale, key: MessageKey) -> &'static str {
     match (locale, key) {
         // Existing
         (Locale::EnUs, MessageKey::TrayBrand) => "AzureRipple",
+        (Locale::EnUs, MessageKey::TrayShowMain) => "Show Main Window",
         (Locale::EnUs, MessageKey::TrayPets) => "Pets…",
         (Locale::EnUs, MessageKey::TrayPreferences) => "General…",
-        (Locale::EnUs, MessageKey::TrayQuit) => "Quit",
+        (Locale::EnUs, MessageKey::TrayQuit) => "Quit Completely",
         (Locale::EnUs, MessageKey::SettingsWindowNotFound) => "settings window was not found",
         (Locale::ZhCn, MessageKey::TrayBrand) => "AzureRipple",
+        (Locale::ZhCn, MessageKey::TrayShowMain) => "显示主界面",
         (Locale::ZhCn, MessageKey::TrayPets) => "宠物…",
         (Locale::ZhCn, MessageKey::TrayPreferences) => "通用…",
-        (Locale::ZhCn, MessageKey::TrayQuit) => "退出应用",
+        (Locale::ZhCn, MessageKey::TrayQuit) => "彻底退出",
         (Locale::ZhCn, MessageKey::SettingsWindowNotFound) => "未找到设置窗口",
         // New: Pet lifecycle
         (Locale::EnUs, MessageKey::TrayShowPet) => "Show Pet",

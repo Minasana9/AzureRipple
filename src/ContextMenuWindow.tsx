@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
+  AppWindow,
   Eye,
   EyeOff,
   Globe,
@@ -112,6 +113,16 @@ export function ContextMenuWindow() {
             <div className="custom-menu-group">
               <button
                 className="custom-menu-item"
+                onClick={() => runAction("show-main-window")}
+                role="menuitem"
+                type="button"
+              >
+                <AppWindow aria-hidden="true" />
+                <span>{isZh ? "显示主界面" : "Show Main Window"}</span>
+              </button>
+
+              <button
+                className="custom-menu-item"
                 onClick={() => runAction("toggle-visibility")}
                 role="menuitem"
                 type="button"
@@ -211,7 +222,7 @@ export function ContextMenuWindow() {
               type="button"
             >
               <LogOut aria-hidden="true" />
-              <span>{isZh ? "退出应用" : "Quit AzureRipple"}</span>
+              <span>{isZh ? "彻底退出" : "Quit Completely"}</span>
             </button>
           </>
         ) : (

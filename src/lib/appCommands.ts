@@ -96,6 +96,26 @@ export async function openSettingsWindow(): Promise<CommandResult> {
   }
 }
 
+export async function showMainWindow(): Promise<CommandResult> {
+  try {
+    await invoke("show_main_window");
+    return { errorMessage: null };
+  } catch (error) {
+    return { errorMessage: toMessage(error) };
+  }
+}
+
+export async function toggleMainWindow(): Promise<
+  CommandResult & { visible: boolean }
+> {
+  try {
+    const visible = await invoke<boolean>("toggle_main_window");
+    return { visible, errorMessage: null };
+  } catch (error) {
+    return { visible: false, errorMessage: toMessage(error) };
+  }
+}
+
 export async function setLocalePreference(
   localePreference: LocalePreference,
 ): Promise<CommandResult> {
