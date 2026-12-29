@@ -1,15 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
-  AppWindow,
   Eye,
   EyeOff,
-  Globe,
-  Info,
-  LocateFixed,
   LogOut,
   Package,
   PawPrint,
+  RefreshCw,
   RotateCcw,
   Settings2,
   Sparkles,
@@ -113,16 +110,6 @@ export function ContextMenuWindow() {
             <div className="custom-menu-group">
               <button
                 className="custom-menu-item"
-                onClick={() => runAction("show-main-window")}
-                role="menuitem"
-                type="button"
-              >
-                <AppWindow aria-hidden="true" />
-                <span>{isZh ? "显示主界面" : "Show Main Window"}</span>
-              </button>
-
-              <button
-                className="custom-menu-item"
                 onClick={() => runAction("toggle-visibility")}
                 role="menuitem"
                 type="button"
@@ -135,82 +122,33 @@ export function ContextMenuWindow() {
                 <span>
                   {payload.petVisible
                     ? isZh
-                      ? "隐藏宠物"
+                      ? "隐藏桌宠"
                       : "Hide Pet"
                     : isZh
-                      ? "显示宠物"
+                      ? "显示桌宠"
                       : "Show Pet"}
                 </span>
               </button>
 
               <button
                 className="custom-menu-item"
-                onClick={() => runAction("reset-position")}
-                role="menuitem"
-                type="button"
-              >
-                <LocateFixed aria-hidden="true" />
-                <span>{isZh ? "重置宠物位置" : "Reset Position"}</span>
-              </button>
-            </div>
-
-            <div className="custom-menu-divider" />
-
-            <div className="custom-menu-nav-grid">
-              <button
-                className="custom-menu-pill"
-                onClick={() => runAction("nav:pets")}
-                role="menuitem"
-                type="button"
-              >
-                <PawPrint aria-hidden="true" />
-                <span>{isZh ? "宠物" : "Pets"}</span>
-              </button>
-              <button
-                className="custom-menu-pill"
-                onClick={() => runAction("nav:preferences")}
+                onClick={() => runAction("open-settings")}
                 role="menuitem"
                 type="button"
               >
                 <Settings2 aria-hidden="true" />
-                <span>{isZh ? "通用" : "General"}</span>
+                <span>{isZh ? "打开设置" : "Open Settings"}</span>
               </button>
+
               <button
-                className="custom-menu-pill"
-                onClick={() => runAction("nav:about")}
+                className="custom-menu-item"
+                onClick={() => runAction("check-update")}
                 role="menuitem"
                 type="button"
               >
-                <Info aria-hidden="true" />
-                <span>{isZh ? "关于" : "About"}</span>
+                <RefreshCw aria-hidden="true" />
+                <span>{isZh ? "检查更新" : "Check for Updates"}</span>
               </button>
-            </div>
-
-            <div className="custom-menu-divider" />
-
-            <div className="custom-menu-lang-row">
-              <span className="custom-menu-lang-label">
-                <Globe aria-hidden="true" />
-                {isZh ? "语言" : "Language"}
-              </span>
-              <div className="custom-menu-lang-pills">
-                <button
-                  className="custom-menu-lang-btn"
-                  data-active={isZh}
-                  onClick={() => runAction("lang:zh-CN")}
-                  type="button"
-                >
-                  中文
-                </button>
-                <button
-                  className="custom-menu-lang-btn"
-                  data-active={!isZh}
-                  onClick={() => runAction("lang:en-US")}
-                  type="button"
-                >
-                  EN
-                </button>
-              </div>
             </div>
 
             <div className="custom-menu-divider" />

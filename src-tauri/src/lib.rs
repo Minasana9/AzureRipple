@@ -25,7 +25,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::{
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     path::BaseDirectory,
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, EventTarget, Manager, WebviewWindow, WebviewWindowBuilder, Wry,
@@ -87,23 +87,16 @@ fn init_builtin_dirs_from_exe() {
     }
 }
 
-const TRAY_MENU_BRAND_HEADER_ID: &str = "brand-header";
-const TRAY_MENU_SHOW_MAIN_ID: &str = "show-main-window";
 const TRAY_MENU_VISIBILITY_ID: &str = "toggle-visibility";
-const TRAY_MENU_RESET_POSITION_ID: &str = "reset-pet-position";
-const TRAY_MENU_PETS_ID: &str = "open-pets";
-const TRAY_MENU_PREFERENCES_ID: &str = "open-preferences";
-const TRAY_MENU_ABOUT_ID: &str = "open-about";
-const TRAY_MENU_LANGUAGE_SUBMENU_ID: &str = "language-submenu";
-const TRAY_MENU_LANG_EN_ID: &str = "lang-en-us";
-const TRAY_MENU_LANG_ZH_ID: &str = "lang-zh-cn";
+const TRAY_MENU_OPEN_SETTINGS_ID: &str = "open-settings";
+const TRAY_MENU_CHECK_UPDATE_ID: &str = "check-update";
 const TRAY_MENU_QUIT_ID: &str = "quit-app";
 
 const SETTINGS_SECTION_PETS: &str = "pets";
 const SETTINGS_SECTION_PREFERENCES: &str = "preferences";
 const SETTINGS_SECTION_ABOUT: &str = "about";
 
-static SKIP_INITIAL_SETTINGS_REVEAL: AtomicBool = AtomicBool::new(false);
+static SKIP_INITIAL_SETTINGS_REVEAL: AtomicBool = AtomicBool::new(true);
 static INITIAL_SETTINGS_REVEAL_DONE: AtomicBool = AtomicBool::new(false);
 static USER_HID_MAIN_WINDOW: AtomicBool = AtomicBool::new(false);
 static IS_EXITING: AtomicBool = AtomicBool::new(false);
@@ -143,17 +136,24 @@ const SETTINGS_INITIAL_SECTION_GLOBAL: &str = "__AZURERIPPLE_INITIAL_SETTINGS_SE
 const SETTINGS_NAVIGATE_PAINT_DELAY: Duration = Duration::from_millis(20);
 
 struct TrayMenuHandles {
-    brand: MenuItem<Wry>,
-    show_main: MenuItem<Wry>,
     visibility: MenuItem<Wry>,
-    reset_position: MenuItem<Wry>,
-    pets: MenuItem<Wry>,
-    preferences: MenuItem<Wry>,
-    about: MenuItem<Wry>,
-    language_menu: Submenu<Wry>,
-    language_en: CheckMenuItem<Wry>,
-    language_zh: CheckMenuItem<Wry>,
+    open_settings: MenuItem<Wry>,
+    check_update: MenuItem<Wry>,
     quit: MenuItem<Wry>,
+}
+
+fn tray_open_settings_label(locale: Locale) -> &'static str {
+    match locale {
+        Locale::ZhCn => "打开设置",
+        Locale::EnUs => "Open Settings",
+    }
+}
+
+fn tray_check_update_label(locale: Locale) -> &'static str {
+    match locale {
+        Locale::ZhCn => "检查更新",
+        Locale::EnUs => "Check for Updates",
+    }
 }
 
 fn current_locale() -> Locale {
@@ -302,14 +302,6 @@ pub fn refresh_tray_menu(app: &AppHandle, state: &AppState) {
         .and_then(|window| window.is_visible().ok())
         .unwrap_or(true);
 
-    let _ = handles.brand.set_text(format!(
-        "{} · v{}",
-        t(locale, MessageKey::TrayBrand),
-        env!("CARGO_PKG_VERSION")
-    ));
-    let _ = handles
-        .show_main
-        .set_text(t(locale, MessageKey::TrayShowMain));
     let _ = handles.visibility.set_text(t(
         locale,
         if pet_visible {
@@ -319,31 +311,12 @@ pub fn refresh_tray_menu(app: &AppHandle, state: &AppState) {
         },
     ));
     let _ = handles
-        .reset_position
-        .set_text(t(locale, MessageKey::TrayResetPosition));
-    let _ = handles.pets.set_text(t(locale, MessageKey::TrayPets));
+        .open_settings
+        .set_text(tray_open_settings_label(locale));
     let _ = handles
-        .preferences
-        .set_text(t(locale, MessageKey::TrayPreferences));
-    let _ = handles.about.set_text(t(locale, MessageKey::TrayAbout));
-    let _ = handles
-        .language_menu
-        .set_text(t(locale, MessageKey::TrayLanguageMenu));
-    let _ = handles
-        .language_en
-        .set_text(t(locale, MessageKey::TrayLanguageEnglish));
-    let _ = handles
-        .language_zh
-        .set_text(t(locale, MessageKey::TrayLanguageChinese));
+        .check_update
+        .set_text(tray_check_update_label(locale));
     let _ = handles.quit.set_text(t(locale, MessageKey::TrayQuit));
-
-    let pref = state.locale_preference;
-    let _ = handles
-        .language_en
-        .set_checked(matches!(pref, LocalePreference::EnUs));
-    let _ = handles
-        .language_zh
-        .set_checked(matches!(pref, LocalePreference::ZhCn));
 }
 
 fn handle_toggle_visibility(app: &AppHandle) -> Result<(), String> {
@@ -811,6 +784,9 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
         "show-main-window" | "open-settings" => {
             let _ = show_settings_window(&app);
         }
+        "check-update" => {
+            spawn_navigate_to_settings_section(&app, SETTINGS_SECTION_ABOUT);
+        }
         "toggle-file-shelf" => {
             let _ = app.emit_to(
                 EventTarget::webview_window("pet"),
@@ -847,26 +823,6 @@ fn execute_context_menu_action(app: tauri::AppHandle, action: String) -> Result<
 }
 
 fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> {
-    let brand_text = format!(
-        "{} · v{}",
-        t(locale, MessageKey::TrayBrand),
-        env!("CARGO_PKG_VERSION")
-    );
-    // Brand header: disabled so it can't be clicked, just shows app name + version.
-    let brand = MenuItem::with_id(
-        app,
-        TRAY_MENU_BRAND_HEADER_ID,
-        brand_text,
-        false,
-        None::<&str>,
-    )?;
-    let show_main = MenuItem::with_id(
-        app,
-        TRAY_MENU_SHOW_MAIN_ID,
-        t(locale, MessageKey::TrayShowMain),
-        true,
-        None::<&str>,
-    )?;
     let visibility = MenuItem::with_id(
         app,
         TRAY_MENU_VISIBILITY_ID,
@@ -874,58 +830,21 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         true,
         None::<&str>,
     )?;
-    let reset_position = MenuItem::with_id(
+    let open_settings = MenuItem::with_id(
         app,
-        TRAY_MENU_RESET_POSITION_ID,
-        t(locale, MessageKey::TrayResetPosition),
+        TRAY_MENU_OPEN_SETTINGS_ID,
+        tray_open_settings_label(locale),
         true,
         None::<&str>,
     )?;
-    let pets = MenuItem::with_id(
+    let check_update = MenuItem::with_id(
         app,
-        TRAY_MENU_PETS_ID,
-        t(locale, MessageKey::TrayPets),
+        TRAY_MENU_CHECK_UPDATE_ID,
+        tray_check_update_label(locale),
         true,
         None::<&str>,
     )?;
-    let preferences = MenuItem::with_id(
-        app,
-        TRAY_MENU_PREFERENCES_ID,
-        t(locale, MessageKey::TrayPreferences),
-        true,
-        None::<&str>,
-    )?;
-    let about = MenuItem::with_id(
-        app,
-        TRAY_MENU_ABOUT_ID,
-        t(locale, MessageKey::TrayAbout),
-        true,
-        None::<&str>,
-    )?;
-    let language_en = CheckMenuItem::with_id(
-        app,
-        TRAY_MENU_LANG_EN_ID,
-        t(locale, MessageKey::TrayLanguageEnglish),
-        true,
-        false,
-        None::<&str>,
-    )?;
-    let language_zh = CheckMenuItem::with_id(
-        app,
-        TRAY_MENU_LANG_ZH_ID,
-        t(locale, MessageKey::TrayLanguageChinese),
-        true,
-        false,
-        None::<&str>,
-    )?;
-    let language_menu = Submenu::with_id(
-        app,
-        TRAY_MENU_LANGUAGE_SUBMENU_ID,
-        t(locale, MessageKey::TrayLanguageMenu),
-        true,
-    )?;
-    language_menu.append(&language_en)?;
-    language_menu.append(&language_zh)?;
+    let separator_before_quit = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(
         app,
         TRAY_MENU_QUIT_ID,
@@ -933,25 +852,13 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         true,
         None::<&str>,
     )?;
-    let separator_after_brand = PredefinedMenuItem::separator(app)?;
-    let separator_after_reset = PredefinedMenuItem::separator(app)?;
-    let separator_after_settings = PredefinedMenuItem::separator(app)?;
-    let separator_before_quit = PredefinedMenuItem::separator(app)?;
 
     let menu = Menu::with_items(
         app,
         &[
-            &brand,
-            &separator_after_brand,
-            &show_main,
             &visibility,
-            &reset_position,
-            &separator_after_reset,
-            &pets,
-            &preferences,
-            &about,
-            &separator_after_settings,
-            &language_menu,
+            &open_settings,
+            &check_update,
             &separator_before_quit,
             &quit,
         ],
@@ -1000,26 +907,14 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
 
     let tray = tray_builder
         .on_menu_event(|app, event| match event.id().as_ref() {
-            TRAY_MENU_BRAND_HEADER_ID => { /* disabled, never fires */ }
-            TRAY_MENU_SHOW_MAIN_ID => {
-                let _ = show_settings_window(app);
-            }
             TRAY_MENU_VISIBILITY_ID => {
                 let _ = handle_toggle_visibility(app);
             }
-            TRAY_MENU_RESET_POSITION_ID => {
-                let _ = handle_reset_position(app);
+            TRAY_MENU_OPEN_SETTINGS_ID => {
+                let _ = show_settings_window(app);
             }
-            TRAY_MENU_PETS_ID => spawn_navigate_to_settings_section(app, SETTINGS_SECTION_PETS),
-            TRAY_MENU_PREFERENCES_ID => {
-                spawn_navigate_to_settings_section(app, SETTINGS_SECTION_PREFERENCES)
-            }
-            TRAY_MENU_ABOUT_ID => spawn_navigate_to_settings_section(app, SETTINGS_SECTION_ABOUT),
-            TRAY_MENU_LANG_EN_ID => {
-                let _ = handle_set_locale(app, LocalePreference::EnUs);
-            }
-            TRAY_MENU_LANG_ZH_ID => {
-                let _ = handle_set_locale(app, LocalePreference::ZhCn);
+            TRAY_MENU_CHECK_UPDATE_ID => {
+                spawn_navigate_to_settings_section(app, SETTINGS_SECTION_ABOUT);
             }
             TRAY_MENU_QUIT_ID => {
                 exit_application(app);
@@ -1029,16 +924,9 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
         .build(app)?;
     app.manage::<TrayIcon>(tray);
     app.manage::<TrayMenuHandles>(TrayMenuHandles {
-        brand,
-        show_main,
         visibility,
-        reset_position,
-        pets,
-        preferences,
-        about,
-        language_menu,
-        language_en,
-        language_zh,
+        open_settings,
+        check_update,
         quit,
     });
     Ok(())
