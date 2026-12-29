@@ -434,12 +434,12 @@ export function SettingsPreferencesSection({
           <div className="settings-preferences-row">
             <div className="settings-preferences-row-text">
               <span className="settings-preferences-row-title">
-                {isZh ? "悬停显示敲击计数" : "Show Hover Key Counter"}
+                {isZh ? "悬停/点击显示计数" : "Show Hover/Click Counter"}
               </span>
               <p className="settings-preferences-row-description">
                 {isZh
-                  ? "悬停桌宠时轻柔浮现今日敲击数与当前播放曲目微气泡"
-                  : "Show a subtle bubble with today's keystrokes & song on hover"}
+                  ? "悬停或点击桌宠时轻柔浮现今日点击次数与当前播放曲目"
+                  : "Show a subtle bubble with today's clicks & song on hover or click"}
               </p>
             </div>
             <div className="settings-preferences-row-control">
@@ -474,8 +474,8 @@ export function SettingsPreferencesSection({
             <div className="settings-preferences-row-text">
               <span className="settings-preferences-row-title">
                 {isZh
-                  ? `今日敲击次数：${livingSettings.todayCount.toLocaleString()}`
-                  : `Today's Keystrokes: ${livingSettings.todayCount.toLocaleString()}`}
+                  ? `今日点击桌宠次数：${livingSettings.todayClickCount.toLocaleString()}`
+                  : `Today's Pet Clicks: ${livingSettings.todayClickCount.toLocaleString()}`}
               </span>
               <p className="settings-preferences-row-description">
                 {isZh

@@ -147,7 +147,8 @@ export function PetWindow() {
     agentActive:
       relay.isRelaying ||
       fileShelf.phase === "drag_over" ||
-      fileShelf.phase === "catch",
+      fileShelf.phase === "catch" ||
+      living.state !== "idle",
     dragging: composed.dragging,
     inputIdle: layers.input.kind === "idle",
     startupActive: startup.composedOverride !== null || relay.isRelaying,
@@ -534,12 +535,14 @@ export function PetWindow() {
     },
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       baseInputHandlers.onClick(event);
-      living.triggerPetting();
+      living.registerPetClick();
       if (event.detail === 1 && fileShelf.items.length > 0) {
         fileShelf.toggleShelf();
         return;
       }
-      playful.triggerClickPreset(event.detail >= 2 ? "double" : "single");
+      if (!living.prefs.showHoverStats) {
+        playful.triggerClickPreset(event.detail >= 2 ? "double" : "single");
+      }
     },
     onDoubleClick: (event: ReactMouseEvent<HTMLElement>) => {
       baseInputHandlers.onDoubleClick(event);
@@ -635,7 +638,7 @@ export function PetWindow() {
             <div className="pet-sprite-stage">
               <PetHoverStatsBubble
                 visible={showHoverStatsBubble}
-                todayCount={living.todayCount}
+                todayCount={living.todayClickCount}
                 songTitle={activeSongTitle}
               />
               <PetLivingEffects

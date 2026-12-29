@@ -22,7 +22,7 @@ export function PetHoverStatsBubble({
     >
       <div className="pet-hover-stats-row">
         <span className="pet-hover-stats-icon" aria-hidden="true">
-          ⌨
+          ♥
         </span>
         <span className="pet-hover-stats-count">{formattedCount}</span>
       </div>

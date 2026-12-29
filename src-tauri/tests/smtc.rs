@@ -19,6 +19,10 @@ fn detect_is_twice_matches_all_members_and_group_case_insensitively() {
     assert!(detect_is_twice("Do not touch", "MISAMO"));
     assert!(detect_is_twice("노래", "나연"));
     assert!(detect_is_twice("노래", "미사모"));
+    assert!(detect_is_twice("【兔瓦斯】舞台直拍合集", ""));
+    assert!(detect_is_twice("林娜琏 POP! 现场版", ""));
+    assert!(detect_is_twice("周子瑜 Run Away MV", ""));
+    assert!(detect_is_twice("凑崎纱夏 混剪", ""));
 }
 
 #[test]

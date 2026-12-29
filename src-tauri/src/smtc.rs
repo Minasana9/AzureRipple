@@ -39,18 +39,29 @@ impl Default for SmtcMediaState {
 const TWICE_SUBSTRING_KEYWORDS: &[&str] = &[
     "twice",
     "트와이스",
+    "兔瓦斯",
     "nayeon",
     "나연",
+    "娜琏",
     "jeongyeon",
     "정연",
+    "定延",
+    "平井桃",
+    "凑崎纱夏",
+    "纱夏",
     "jihyo",
     "지효",
+    "志效",
+    "名井南",
     "dahyun",
     "다현",
+    "多贤",
     "chaeyoung",
     "채영",
+    "彩瑛",
     "tzuyu",
     "쯔위",
+    "子瑜",
     "misamo",
     "미사모",
     "모모",
@@ -160,7 +171,7 @@ mod win_smtc {
         CurrentSessionChangedEventArgs, GlobalSystemMediaTransportControlsSession,
         GlobalSystemMediaTransportControlsSessionManager,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus, MediaPropertiesChangedEventArgs,
-        PlaybackInfoChangedEventArgs,
+        PlaybackInfoChangedEventArgs, SessionsChangedEventArgs,
     };
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
 
@@ -242,11 +253,7 @@ mod win_smtc {
         }
     }
 
-    fn read_snapshot(manager: &GlobalSystemMediaTransportControlsSessionManager) -> SmtcMediaState {
-        let Ok(session) = manager.GetCurrentSession() else {
-            return SmtcMediaState::default();
-        };
-
+    fn read_session_state(session: &GlobalSystemMediaTransportControlsSession) -> SmtcMediaState {
         let status = match session
             .GetPlaybackInfo()
             .and_then(|info| info.PlaybackStatus())
@@ -275,7 +282,7 @@ mod win_smtc {
             Err(_) => (String::new(), String::new(), String::new()),
         };
 
-        let is_twice = detect_is_twice(&title, &artist);
+        let is_twice = detect_is_twice(&title, &artist) || detect_is_twice(&album, "");
 
         SmtcMediaState {
             title,
@@ -284,6 +291,51 @@ mod win_smtc {
             status,
             is_twice,
         }
+    }
+
+    fn read_snapshot(manager: &GlobalSystemMediaTransportControlsSessionManager) -> SmtcMediaState {
+        let current_state = manager
+            .GetCurrentSession()
+            .ok()
+            .map(|s| read_session_state(&s));
+
+        // Fast path: if the current session is already playing a TWICE track, return it immediately.
+        if let Some(ref state) = current_state {
+            if state.status == SmtcPlaybackStatus::Playing && state.is_twice {
+                return state.clone();
+            }
+        }
+
+        // Scan all sessions so a playing music app or active browser tab is never
+        // shadowed by another paused session.
+        let mut best_playing: Option<SmtcMediaState> = current_state
+            .as_ref()
+            .filter(|s| s.status == SmtcPlaybackStatus::Playing)
+            .cloned();
+
+        if let Ok(sessions) = manager.GetSessions() {
+            let count = sessions.Size().unwrap_or(0);
+            for idx in 0..count {
+                let Ok(session) = sessions.GetAt(idx) else {
+                    continue;
+                };
+                let state = read_session_state(&session);
+                if state.status == SmtcPlaybackStatus::Playing {
+                    if state.is_twice {
+                        return state;
+                    }
+                    if best_playing.is_none() {
+                        best_playing = Some(state);
+                    }
+                }
+            }
+        }
+
+        if let Some(playing) = best_playing {
+            return playing;
+        }
+
+        current_state.unwrap_or_default()
     }
 
     fn sync_and_emit(
@@ -366,6 +418,16 @@ mod win_smtc {
         });
         let manager_token = manager.CurrentSessionChanged(&session_changed_handler).ok();
 
+        let tx_sessions_changed = tx.clone();
+        let sessions_changed_handler = TypedEventHandler::<
+            GlobalSystemMediaTransportControlsSessionManager,
+            SessionsChangedEventArgs,
+        >::new(move |_, _| {
+            let _ = tx_sessions_changed.send(SmtcThreadMsg::Refresh);
+            Ok(())
+        });
+        let sessions_token = manager.SessionsChanged(&sessions_changed_handler).ok();
+
         let mut attached: Option<AttachedSession> = None;
         sync_and_emit(&app, &manager, &current, &mut attached, &tx);
 
@@ -390,6 +452,9 @@ mod win_smtc {
         }
         if let Some(token) = manager_token {
             let _ = manager.RemoveCurrentSessionChanged(token);
+        }
+        if let Some(token) = sessions_token {
+            let _ = manager.RemoveSessionsChanged(token);
         }
     }
 }

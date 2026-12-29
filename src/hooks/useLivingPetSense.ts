@@ -4,10 +4,14 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  LIVING_PET_CLICK_COUNT_CHANGED_EVENT,
+  LIVING_PET_CLICK_STATS_STORAGE_KEY,
   LIVING_PET_COUNT_RESET_EVENT,
   LIVING_PET_PREFS_CHANGED_EVENT,
   LIVING_PET_PREFS_STORAGE_KEY,
+  incrementTodayClickCount,
   loadLivingPetPrefs,
+  loadTodayClickCount,
   normalizeLivingPetPrefs,
 } from "../lib/livingPetPrefs";
 import type { LivingPetPrefs } from "../lib/livingPetPrefs";
@@ -102,6 +106,7 @@ export type UseLivingPetSenseResult = {
   state: LivingPetState;
   prefs: LivingPetPrefs;
   todayCount: number;
+  todayClickCount: number;
   typingSide: TypingHandSide;
   typingSpeed: number;
   typingSpeedTier: TypingSpeedTier;
@@ -112,6 +117,7 @@ export type UseLivingPetSenseResult = {
   particles: LivingParticle[];
   hoverStatsVisible: boolean;
   triggerPetting: () => void;
+  registerPetClick: () => void;
   handlePetPointerEnter: () => void;
   handlePetPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
   handlePetPointerLeave: () => void;
@@ -126,6 +132,7 @@ export function useLivingPetSense(opts?: {
   prefsRef.current = prefs;
 
   const [todayCount, setTodayCount] = useState(0);
+  const [todayClickCount, setTodayClickCount] = useState(() => loadTodayClickCount());
   const [isSleepy, setIsSleepy] = useState(false);
   const [smtc, setSmtc] = useState<SmtcMediaState>(EMPTY_SMTC);
 
@@ -206,6 +213,12 @@ export function useLivingPetSense(opts?: {
       { kind: "heart", offsetX: 2, delayMs: 140 },
     ]);
   }, [dragging, spawnParticles]);
+
+  const registerPetClick = useCallback(() => {
+    const next = incrementTodayClickCount();
+    setTodayClickCount(next);
+    triggerPetting();
+  }, [triggerPetting]);
 
   const handlePetPointerEnter = useCallback(() => {
     if (!prefsRef.current.showHoverStats || dragging) {
@@ -290,6 +303,8 @@ export function useLivingPetSense(opts?: {
     const onStorage = (event: StorageEvent) => {
       if (event.key === LIVING_PET_PREFS_STORAGE_KEY) {
         setPrefs(loadLivingPetPrefs());
+      } else if (event.key === LIVING_PET_CLICK_STATS_STORAGE_KEY) {
+        setTodayClickCount(loadTodayClickCount());
       }
     };
     window.addEventListener("storage", onStorage);
@@ -368,6 +383,10 @@ export function useLivingPetSense(opts?: {
             if (disposed) return;
             setTodayCount(typeof event.payload === "number" ? event.payload : 0);
           }),
+          listen<number>(LIVING_PET_CLICK_COUNT_CHANGED_EVENT, (event) => {
+            if (disposed) return;
+            setTodayClickCount(typeof event.payload === "number" ? event.payload : 0);
+          }),
         ]);
         if (disposed) {
           cleanups.forEach((fn) => fn());
@@ -418,6 +437,7 @@ export function useLivingPetSense(opts?: {
     state,
     prefs,
     todayCount,
+    todayClickCount,
     typingSide,
     typingSpeed,
     typingSpeedTier,
@@ -428,6 +448,7 @@ export function useLivingPetSense(opts?: {
     particles,
     hoverStatsVisible,
     triggerPetting,
+    registerPetClick,
     handlePetPointerEnter,
     handlePetPointerMove,
     handlePetPointerLeave,

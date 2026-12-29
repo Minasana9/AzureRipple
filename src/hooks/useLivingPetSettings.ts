@@ -3,11 +3,15 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  LIVING_PET_CLICK_COUNT_CHANGED_EVENT,
+  LIVING_PET_CLICK_STATS_STORAGE_KEY,
   LIVING_PET_COUNT_RESET_EVENT,
   LIVING_PET_PREFS_CHANGED_EVENT,
   LIVING_PET_PREFS_STORAGE_KEY,
   loadLivingPetPrefs,
+  loadTodayClickCount,
   normalizeLivingPetPrefs,
+  resetTodayClickCount,
   saveLivingPetPrefs,
 } from "../lib/livingPetPrefs";
 import type { LivingPetPrefs } from "../lib/livingPetPrefs";
@@ -20,6 +24,7 @@ function hasTauriRuntime(): boolean {
 export type UseLivingPetSettingsResult = {
   prefs: LivingPetPrefs;
   todayCount: number;
+  todayClickCount: number;
   resettingCount: boolean;
   updatePref: <K extends keyof LivingPetPrefs>(
     key: K,
@@ -31,6 +36,7 @@ export type UseLivingPetSettingsResult = {
 export function useLivingPetSettings(): UseLivingPetSettingsResult {
   const [prefs, setPrefs] = useState<LivingPetPrefs>(() => loadLivingPetPrefs());
   const [todayCount, setTodayCount] = useState(0);
+  const [todayClickCount, setTodayClickCount] = useState(() => loadTodayClickCount());
   const [resettingCount, setResettingCount] = useState(false);
 
   useEffect(() => {
@@ -40,6 +46,8 @@ export function useLivingPetSettings(): UseLivingPetSettingsResult {
     const onStorage = (event: StorageEvent) => {
       if (event.key === LIVING_PET_PREFS_STORAGE_KEY) {
         setPrefs(loadLivingPetPrefs());
+      } else if (event.key === LIVING_PET_CLICK_STATS_STORAGE_KEY) {
+        setTodayClickCount(loadTodayClickCount());
       }
     };
     window.addEventListener("storage", onStorage);
@@ -71,6 +79,11 @@ export function useLivingPetSettings(): UseLivingPetSettingsResult {
           listen<number>(LIVING_PET_COUNT_RESET_EVENT, (event) => {
             if (!disposed) {
               setTodayCount(typeof event.payload === "number" ? event.payload : 0);
+            }
+          }),
+          listen<number>(LIVING_PET_CLICK_COUNT_CHANGED_EVENT, (event) => {
+            if (!disposed) {
+              setTodayClickCount(typeof event.payload === "number" ? event.payload : 0);
             }
           }),
         ]);
@@ -105,6 +118,8 @@ export function useLivingPetSettings(): UseLivingPetSettingsResult {
   const resetTodayCount = useCallback(async () => {
     setResettingCount(true);
     try {
+      const nextClickCount = resetTodayClickCount();
+      setTodayClickCount(nextClickCount);
       let nextCount = 0;
       if (hasTauriRuntime()) {
         nextCount = await invoke<number>("reset_today_typing_count");
@@ -124,6 +139,7 @@ export function useLivingPetSettings(): UseLivingPetSettingsResult {
   return {
     prefs,
     todayCount,
+    todayClickCount,
     resettingCount,
     updatePref,
     resetTodayCount,
