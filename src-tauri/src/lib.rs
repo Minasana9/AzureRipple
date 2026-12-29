@@ -6,10 +6,12 @@ pub mod diagnostics;
 pub mod file_shelf;
 pub mod fullscreen_guard;
 pub mod i18n;
+pub mod input_sense;
 pub mod pet_context_menu;
 pub mod pet_import;
 pub mod pet_package;
 pub mod pet_registry;
+pub mod smtc;
 pub mod sound_pack;
 pub mod window_placement;
 
@@ -1043,6 +1045,9 @@ fn install_tray_menu(app: &mut tauri::App, locale: Locale) -> tauri::Result<()> 
 }
 
 pub fn run() {
+    if std::env::args().any(|arg| arg == "--hook") {
+        return;
+    }
     // CRITICAL: built-in asset dirs must be set before the Tauri app is built.
     // The webview loads and frontend JS calls get_app_state → list_pets() before
     // setup() runs. If the OnceLock for builtin dirs is empty at that point,
@@ -1054,7 +1059,10 @@ pub fn run() {
         SKIP_INITIAL_SETTINGS_REVEAL.store(true, Ordering::SeqCst);
     }
     let mut builder = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|arg| arg == "--hook") {
+                return;
+            }
             let _ = show_settings_window(app);
             schedule_pet_window_z_order_reassertions(app);
         }))
@@ -1086,6 +1094,8 @@ pub fn run() {
             });
             install_tray_menu(app, startup_app_state.locale)?;
             install_app_menu(app, startup_app_state.locale)?;
+            input_sense::start_monitor(app.handle().clone());
+            smtc::start_monitor(app.handle().clone());
             if let Some(window) = app.get_webview_window("pet") {
                 #[cfg(target_os = "macos")]
                 {
@@ -1188,7 +1198,10 @@ pub fn run() {
             commands::reset_pet_window_position,
             commands::run_pet_startup_window_animation,
             commands::run_pet_exit_window_animation,
-            commands::run_pet_enter_window_animation
+            commands::run_pet_enter_window_animation,
+            input_sense::get_typing_stats,
+            input_sense::reset_today_typing_count,
+            smtc::smtc_get_current
         ])
         .build(tauri::generate_context!())
         .expect("failed to build AzureRipple")
