@@ -233,7 +233,7 @@ mod win_input {
     const IDLE_CHECK_MS: u32 = 5_000;
     const PERSIST_INTERVAL_MS: u32 = 30_000;
     const EXIT_CHECK_MS: u32 = 500;
-    const EMIT_THROTTLE: Duration = Duration::from_millis(33);
+    const EMIT_THROTTLE: Duration = Duration::from_millis(16);
 
     struct LoopContext {
         app: AppHandle,

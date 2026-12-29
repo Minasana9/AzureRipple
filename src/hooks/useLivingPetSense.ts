@@ -54,9 +54,9 @@ export type LivingParticle = {
   delayMs: number;
 };
 
-const TYPING_DECAY_MS = 1200;
-const PETTING_DURATION_MS = 820;
-const HOVER_STATS_DELAY_MS = 250;
+const TYPING_DECAY_MS = 450;
+const PETTING_DURATION_MS = 650;
+const HOVER_STATS_DELAY_MS = 60;
 const PARTICLE_LIFETIME_MS = 960;
 const FAST_TYPING_PARTICLE_COOLDOWN_MS = 280;
 const STROKE_WINDOW_MS = 550;
@@ -185,6 +185,13 @@ export function useLivingPetSense(opts?: {
   const triggerPetting = useCallback(() => {
     setIsPetting(true);
     setPettingSeq((seq) => seq + 1);
+    if (prefsRef.current.showHoverStats && !dragging) {
+      if (hoverTimerRef.current !== null) {
+        window.clearTimeout(hoverTimerRef.current);
+        hoverTimerRef.current = null;
+      }
+      setHoverStatsVisible(true);
+    }
     if (pettingTimerRef.current !== null) {
       window.clearTimeout(pettingTimerRef.current);
     }
@@ -198,7 +205,7 @@ export function useLivingPetSense(opts?: {
       { kind: "sparkle", offsetX: 18, delayMs: 70 },
       { kind: "heart", offsetX: 2, delayMs: 140 },
     ]);
-  }, [spawnParticles]);
+  }, [dragging, spawnParticles]);
 
   const handlePetPointerEnter = useCallback(() => {
     if (!prefsRef.current.showHoverStats || dragging) {

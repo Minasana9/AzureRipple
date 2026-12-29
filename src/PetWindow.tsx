@@ -573,7 +573,6 @@ export function PetWindow() {
     living.hoverStatsVisible &&
     !hideAllMessages &&
     !fileShelf.shelfOpen &&
-    !displayedPlayfulBubble &&
     !composed.dragging;
 
   const activeSongTitle =
@@ -622,7 +621,7 @@ export function PetWindow() {
               onStartDragOut={(path) => void fileShelf.startDragOut(path)}
             />
           ) : null}
-          {!fileShelf.shelfOpen && displayedPlayfulBubble ? (
+          {!fileShelf.shelfOpen && !showHoverStatsBubble && displayedPlayfulBubble ? (
             <div
               className="pet-agent-messages pet-playful-bubble"
               onClick={playful.clearBubble}

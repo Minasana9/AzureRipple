@@ -373,8 +373,9 @@ mod win_smtc {
             if crate::is_exiting() {
                 break;
             }
-            match rx.recv_timeout(Duration::from_millis(1000)) {
+            match rx.recv_timeout(Duration::from_millis(200)) {
                 Ok(SmtcThreadMsg::Refresh) | Err(RecvTimeoutError::Timeout) => {
+                    while rx.try_recv().is_ok() {}
                     if crate::is_exiting() {
                         break;
                     }
