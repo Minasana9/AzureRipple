@@ -107,6 +107,174 @@ pub fn detect_is_twice(title: &str, artist: &str) -> bool {
     false
 }
 
+fn strip_english_edge_more_pages(input: &str) -> &str {
+    // Matches Edge's English suffix: " and 7 more pages..." or " and 1 more page..."
+    let lower = input.to_lowercase();
+    let mut search_from = 0;
+    while let Some(rel) = lower[search_from..].find(" and ") {
+        let idx = search_from + rel;
+        let after_and = &lower[idx + 5..];
+        let digits_len = after_and.chars().take_while(|c| c.is_ascii_digit()).count();
+        if digits_len > 0 {
+            let after_digits = &after_and[digits_len..];
+            if after_digits.starts_with(" more page") {
+                return &input[..idx];
+            }
+        }
+        search_from = idx + 5;
+    }
+    input
+}
+
+/// Parses a top-level browser window title into `(clean_tab_title, is_media_site)`.
+/// Strips zero-width characters, browser brand/profile suffixes, Edge multi-tab counts,
+/// and common video/music site suffixes (`_哔哩哔哩_bilibili`, `- YouTube`, etc.).
+pub fn parse_browser_window_title(raw_title: &str) -> Option<(String, bool)> {
+    let cleaned_zw: String = raw_title
+        .chars()
+        .filter(|&c| c != '\u{200b}' && c != '\u{feff}')
+        .collect();
+    let mut s = cleaned_zw.trim();
+    if s.is_empty() {
+        return None;
+    }
+
+    for suffix in [
+        " - Microsoft Edge",
+        " - Google Chrome",
+        " - Mozilla Firefox",
+        " - Brave",
+        " - Vivaldi",
+        " - Opera",
+        " - Arc",
+    ] {
+        if let Some(prefix) = s.strip_suffix(suffix) {
+            s = prefix.trim();
+            break;
+        }
+    }
+
+    if let Some(idx) = s.find(" 和另外 ") {
+        s = s[..idx].trim();
+    } else {
+        s = strip_english_edge_more_pages(s).trim();
+    }
+
+    // Single-tab Edge windows may still carry a trailing profile label like " - 个人" / " - Personal".
+    for profile_suffix in [
+        " - 个人",
+        " - Personal",
+        " - Work",
+        " - 工作",
+        " - InPrivate",
+    ] {
+        if let Some(prefix) = s.strip_suffix(profile_suffix) {
+            s = prefix.trim();
+            break;
+        }
+    }
+
+    let lower = s.to_lowercase();
+    let is_media_site = [
+        "_哔哩哔哩",
+        "bilibili",
+        "- youtube",
+        "youtube music",
+        "网易云音乐",
+        "qq音乐",
+        "spotify",
+        "apple music",
+        "soundcloud",
+        "汽水音乐",
+        "酷狗音乐",
+        "酷我音乐",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker));
+
+    for site_suffix in [
+        "_哔哩哔哩_bilibili",
+        " - 哔哩哔哩",
+        " - YouTube Music",
+        " - YouTube",
+        " - 网易云音乐",
+        " - QQ音乐",
+        " - Spotify",
+    ] {
+        if let Some(prefix) = s.strip_suffix(site_suffix) {
+            s = prefix.trim();
+            break;
+        }
+    }
+
+    // Strip leading unread/playing notification count like "(1) " on YouTube/Bilibili tabs.
+    if s.starts_with('(') {
+        if let Some(close_idx) = s.find(") ") {
+            let inside = &s[1..close_idx];
+            if !inside.is_empty() && inside.chars().all(|c| c.is_ascii_digit()) {
+                s = s[close_idx + 2..].trim();
+            }
+        }
+    }
+
+    if s.is_empty() {
+        None
+    } else {
+        Some((s.to_string(), is_media_site))
+    }
+}
+
+/// Reconciles potentially lagging Windows SMTC state (e.g. Chromium/Edge's 5–10s start
+/// and 5s pause debounce on HTML5 video sites like Bilibili) with real-time WASAPI audio
+/// session activity and the active browser media tab title.
+pub fn reconcile_smtc_with_live_audio(
+    smtc: &SmtcMediaState,
+    audio_meter_available: bool,
+    any_external_audible: bool,
+    browser_audible: bool,
+    browser_tab: Option<(&str, bool)>,
+) -> SmtcMediaState {
+    // 1. Instant pause/stop: if WASAPI reports all external apps have been silent past the
+    //    grace window, immediately downgrade a stale SMTC `Playing` state to `Paused`.
+    if audio_meter_available && !any_external_audible {
+        if smtc.status == SmtcPlaybackStatus::Playing {
+            let mut paused = smtc.clone();
+            paused.status = SmtcPlaybackStatus::Paused;
+            return paused;
+        }
+        return smtc.clone();
+    }
+
+    // 2. Instant browser start / tab handover: if a browser process is actively outputting
+    //    audio right now, bridge the 5–10s Chromium SMTC activation/switch gap using the
+    //    browser's live media tab title.
+    if browser_audible {
+        if let Some((tab_title, is_media_site)) = browser_tab {
+            let tab_is_twice = detect_is_twice(tab_title, "");
+            let smtc_not_playing = smtc.status != SmtcPlaybackStatus::Playing;
+            let active_media_tab_switched =
+                (is_media_site || tab_is_twice) && smtc.title != tab_title;
+
+            if smtc_not_playing || active_media_tab_switched {
+                return SmtcMediaState {
+                    title: tab_title.to_string(),
+                    artist: String::new(),
+                    album: String::new(),
+                    status: SmtcPlaybackStatus::Playing,
+                    is_twice: tab_is_twice,
+                };
+            }
+        } else if smtc.status != SmtcPlaybackStatus::Playing && !smtc.title.is_empty() {
+            // Browser resumed playing the already-known SMTC track before SMTC flipped to Playing.
+            let mut resumed = smtc.clone();
+            resumed.status = SmtcPlaybackStatus::Playing;
+            return resumed;
+        }
+    }
+
+    smtc.clone()
+}
+
 pub fn should_emit_update(previous: &SmtcMediaState, next: &SmtcMediaState) -> bool {
     previous != next
 }
@@ -159,13 +327,15 @@ pub fn start_monitor(app: AppHandle) {
 #[cfg(target_os = "windows")]
 mod win_smtc {
     use super::{
-        detect_is_twice, should_emit_update, SmtcMediaState, SmtcPlaybackStatus, SmtcThreadMsg,
-        SMTC_UPDATE_EVENT,
+        detect_is_twice, parse_browser_window_title, reconcile_smtc_with_live_audio,
+        should_emit_update, SmtcMediaState, SmtcPlaybackStatus, SmtcThreadMsg, SMTC_UPDATE_EVENT,
     };
+    use std::collections::{HashMap, HashSet};
     use std::sync::mpsc::{self, RecvTimeoutError};
     use std::sync::{Arc, Mutex};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
     use tauri::{AppHandle, Emitter};
+    use windows::core::{Interface, BOOL, PWSTR};
     use windows::Foundation::TypedEventHandler;
     use windows::Media::Control::{
         CurrentSessionChangedEventArgs, GlobalSystemMediaTransportControlsSession,
@@ -173,7 +343,45 @@ mod win_smtc {
         GlobalSystemMediaTransportControlsSessionPlaybackStatus, MediaPropertiesChangedEventArgs,
         PlaybackInfoChangedEventArgs, SessionsChangedEventArgs,
     };
-    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+    use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+    use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+    use windows::Win32::Media::Audio::{
+        eConsole, eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2,
+        IMMDeviceEnumerator, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
+        IsWindowVisible,
+    };
+
+    const POLL_TICK: Duration = Duration::from_millis(120);
+    const SMTC_POLL_INTERVAL: Duration = Duration::from_millis(600);
+    const SILENCE_GRACE: Duration = Duration::from_millis(380);
+    const AUDIO_PEAK_THRESHOLD: f32 = 0.0003;
+
+    const BROWSER_EXES: &[&str] = &[
+        "msedge.exe",
+        "chrome.exe",
+        "brave.exe",
+        "firefox.exe",
+        "vivaldi.exe",
+        "opera.exe",
+        "arc.exe",
+    ];
+
+    const IGNORED_AUDIO_EXES: &[&str] = &[
+        "azureripple.exe",
+        "msedgewebview2.exe",
+        "audiodg.exe",
+        "explorer.exe",
+    ];
 
     struct AttachedSession {
         source_app_id: String,
@@ -209,6 +417,214 @@ mod win_smtc {
                 // SAFETY: Matches successful CoInitializeEx on this thread.
                 unsafe { CoUninitialize() };
             }
+        }
+    }
+
+    struct LiveAudioProbe {
+        pid_exe_cache: HashMap<u32, String>,
+        last_external_sound_at: Option<Instant>,
+        last_browser_sound_at: Option<Instant>,
+        active_browser_exes: HashSet<String>,
+    }
+
+    struct AudioSnapshot {
+        meter_available: bool,
+        any_external_audible: bool,
+        browser_audible: bool,
+        browser_tab: Option<(String, bool)>,
+    }
+
+    impl LiveAudioProbe {
+        fn new() -> Self {
+            Self {
+                pid_exe_cache: HashMap::with_capacity(32),
+                last_external_sound_at: None,
+                last_browser_sound_at: None,
+                active_browser_exes: HashSet::with_capacity(4),
+            }
+        }
+
+        fn exe_name_for_pid(&mut self, pid: u32) -> Option<String> {
+            if pid == 0 {
+                return None;
+            }
+            if let Some(cached) = self.pid_exe_cache.get(&pid) {
+                return Some(cached.clone());
+            }
+            if self.pid_exe_cache.len() > 256 {
+                self.pid_exe_cache.clear();
+            }
+            // SAFETY: Standard Win32 limited process image query; handle is closed immediately.
+            let exe = unsafe {
+                let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+                let mut buf = [0u16; 512];
+                let mut len = buf.len() as u32;
+                let ok = QueryFullProcessImageNameW(
+                    handle,
+                    PROCESS_NAME_WIN32,
+                    PWSTR(buf.as_mut_ptr()),
+                    &mut len,
+                );
+                let _ = CloseHandle(handle);
+                ok.ok()?;
+                let full_path = String::from_utf16_lossy(&buf[..len as usize]);
+                full_path
+                    .rsplit(['\\', '/'])
+                    .next()
+                    .map(|name| name.to_ascii_lowercase())?
+            };
+            self.pid_exe_cache.insert(pid, exe.clone());
+            Some(exe)
+        }
+
+        fn sample(&mut self, now: Instant) -> AudioSnapshot {
+            let self_pid = std::process::id();
+            let mut external_peak_now = false;
+            let mut browser_peak_now = false;
+            let mut now_browsers = HashSet::new();
+
+            // SAFETY: Thread initialized COM MTA; WASAPI interfaces are released before returning.
+            let meter_result: windows::core::Result<()> = (|| unsafe {
+                let enumerator: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+                let device = enumerator
+                    .GetDefaultAudioEndpoint(eRender, eMultimedia)
+                    .or_else(|_| enumerator.GetDefaultAudioEndpoint(eRender, eConsole))?;
+                let session_mgr: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+                let session_enum = session_mgr.GetSessionEnumerator()?;
+                let count = session_enum.GetCount()?;
+
+                for idx in 0..count {
+                    let Ok(ctrl) = session_enum.GetSession(idx) else {
+                        continue;
+                    };
+                    let Ok(meter) = ctrl.cast::<IAudioMeterInformation>() else {
+                        continue;
+                    };
+                    let Ok(peak) = meter.GetPeakValue() else {
+                        continue;
+                    };
+                    if peak <= AUDIO_PEAK_THRESHOLD {
+                        continue;
+                    }
+
+                    let pid = ctrl
+                        .cast::<IAudioSessionControl2>()
+                        .and_then(|c2| c2.GetProcessId())
+                        .unwrap_or(0);
+                    if pid == 0 || pid == self_pid {
+                        continue;
+                    }
+                    let Some(exe) = self.exe_name_for_pid(pid) else {
+                        external_peak_now = true;
+                        continue;
+                    };
+                    if IGNORED_AUDIO_EXES.contains(&exe.as_str()) {
+                        continue;
+                    }
+
+                    external_peak_now = true;
+                    if BROWSER_EXES.contains(&exe.as_str()) {
+                        browser_peak_now = true;
+                        now_browsers.insert(exe);
+                    }
+                }
+                Ok(())
+            })();
+
+            let meter_available = meter_result.is_ok();
+            if external_peak_now {
+                self.last_external_sound_at = Some(now);
+            }
+            if browser_peak_now {
+                self.last_browser_sound_at = Some(now);
+                self.active_browser_exes = now_browsers;
+            }
+
+            let any_external_audible = self
+                .last_external_sound_at
+                .is_some_and(|t| now.saturating_duration_since(t) <= SILENCE_GRACE);
+            let browser_audible = self
+                .last_browser_sound_at
+                .is_some_and(|t| now.saturating_duration_since(t) <= SILENCE_GRACE);
+
+            if !browser_audible {
+                self.active_browser_exes.clear();
+            }
+
+            let browser_tab = if browser_audible && !self.active_browser_exes.is_empty() {
+                self.find_best_browser_tab()
+            } else {
+                None
+            };
+
+            AudioSnapshot {
+                meter_available,
+                any_external_audible,
+                browser_audible,
+                browser_tab,
+            }
+        }
+
+        fn find_best_browser_tab(&mut self) -> Option<(String, bool)> {
+            struct EnumCtx {
+                raw_candidates: Vec<(u32, String)>,
+            }
+
+            unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+                if !IsWindowVisible(hwnd).as_bool() {
+                    return BOOL(1);
+                }
+                let len = GetWindowTextLengthW(hwnd);
+                if len <= 0 {
+                    return BOOL(1);
+                }
+                let mut pid: u32 = 0;
+                GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                if pid == 0 {
+                    return BOOL(1);
+                }
+                let mut buf = vec![0u16; (len as usize) + 1];
+                let copied = GetWindowTextW(hwnd, &mut buf);
+                if copied <= 0 {
+                    return BOOL(1);
+                }
+                let title = String::from_utf16_lossy(&buf[..copied as usize]);
+                let ctx = &mut *(lparam.0 as *mut EnumCtx);
+                ctx.raw_candidates.push((pid, title));
+                BOOL(1)
+            }
+
+            let mut ctx = EnumCtx {
+                raw_candidates: Vec::with_capacity(16),
+            };
+            // SAFETY: Synchronous EnumWindows passes stack pointer valid for duration of call.
+            unsafe {
+                let _ = EnumWindows(Some(enum_proc), LPARAM((&mut ctx as *mut EnumCtx) as isize));
+            }
+
+            let mut fallback: Option<(String, bool)> = None;
+            // EnumWindows iterates in top-to-bottom Z-order, so the first matching
+            // media window is the user's most recently active browser window.
+            for (pid, raw_title) in ctx.raw_candidates {
+                let Some(exe) = self.exe_name_for_pid(pid) else {
+                    continue;
+                };
+                if !self.active_browser_exes.contains(&exe) {
+                    continue;
+                }
+                let Some((clean_title, is_media_site)) = parse_browser_window_title(&raw_title)
+                else {
+                    continue;
+                };
+                if is_media_site || detect_is_twice(&clean_title, "") {
+                    return Some((clean_title, is_media_site));
+                }
+                if fallback.is_none() {
+                    fallback = Some((clean_title, is_media_site));
+                }
+            }
+            fallback
         }
     }
 
@@ -299,15 +715,12 @@ mod win_smtc {
             .ok()
             .map(|s| read_session_state(&s));
 
-        // Fast path: if the current session is already playing a TWICE track, return it immediately.
         if let Some(ref state) = current_state {
             if state.status == SmtcPlaybackStatus::Playing && state.is_twice {
                 return state.clone();
             }
         }
 
-        // Scan all sessions so a playing music app or active browser tab is never
-        // shadowed by another paused session.
         let mut best_playing: Option<SmtcMediaState> = current_state
             .as_ref()
             .filter(|s| s.status == SmtcPlaybackStatus::Playing)
@@ -338,13 +751,11 @@ mod win_smtc {
         current_state.unwrap_or_default()
     }
 
-    fn sync_and_emit(
-        app: &AppHandle,
+    fn refresh_smtc_cache(
         manager: &GlobalSystemMediaTransportControlsSessionManager,
-        current: &Arc<Mutex<SmtcMediaState>>,
         attached: &mut Option<AttachedSession>,
         tx: &mpsc::Sender<SmtcThreadMsg>,
-    ) {
+    ) -> SmtcMediaState {
         let active_session = manager.GetCurrentSession().ok();
         match active_session {
             Some(session) => {
@@ -366,8 +777,14 @@ mod win_smtc {
                 }
             }
         }
+        read_snapshot(manager)
+    }
 
-        let next = read_snapshot(manager);
+    fn emit_if_changed(
+        app: &AppHandle,
+        current: &Arc<Mutex<SmtcMediaState>>,
+        next: SmtcMediaState,
+    ) {
         let changed = {
             let Ok(mut guard) = current.lock() else {
                 return;
@@ -429,22 +846,62 @@ mod win_smtc {
         let sessions_token = manager.SessionsChanged(&sessions_changed_handler).ok();
 
         let mut attached: Option<AttachedSession> = None;
-        sync_and_emit(&app, &manager, &current, &mut attached, &tx);
+        let mut audio_probe = LiveAudioProbe::new();
+        let mut cached_smtc = refresh_smtc_cache(&manager, &mut attached, &tx);
+        let mut last_smtc_refresh = Instant::now();
+
+        {
+            let now = Instant::now();
+            let audio = audio_probe.sample(now);
+            let reconciled = reconcile_smtc_with_live_audio(
+                &cached_smtc,
+                audio.meter_available,
+                audio.any_external_audible,
+                audio.browser_audible,
+                audio
+                    .browser_tab
+                    .as_ref()
+                    .map(|(title, is_media)| (title.as_str(), *is_media)),
+            );
+            emit_if_changed(&app, &current, reconciled);
+        }
 
         loop {
             if crate::is_exiting() {
                 break;
             }
-            match rx.recv_timeout(Duration::from_millis(200)) {
-                Ok(SmtcThreadMsg::Refresh) | Err(RecvTimeoutError::Timeout) => {
+            let event_triggered = match rx.recv_timeout(POLL_TICK) {
+                Ok(SmtcThreadMsg::Refresh) => {
                     while rx.try_recv().is_ok() {}
-                    if crate::is_exiting() {
-                        break;
-                    }
-                    sync_and_emit(&app, &manager, &current, &mut attached, &tx);
+                    true
                 }
+                Err(RecvTimeoutError::Timeout) => false,
                 Err(RecvTimeoutError::Disconnected) => break,
+            };
+            if crate::is_exiting() {
+                break;
             }
+
+            let now = Instant::now();
+            if event_triggered
+                || now.saturating_duration_since(last_smtc_refresh) >= SMTC_POLL_INTERVAL
+            {
+                cached_smtc = refresh_smtc_cache(&manager, &mut attached, &tx);
+                last_smtc_refresh = now;
+            }
+
+            let audio = audio_probe.sample(now);
+            let reconciled = reconcile_smtc_with_live_audio(
+                &cached_smtc,
+                audio.meter_available,
+                audio.any_external_audible,
+                audio.browser_audible,
+                audio
+                    .browser_tab
+                    .as_ref()
+                    .map(|(title, is_media)| (title.as_str(), *is_media)),
+            );
+            emit_if_changed(&app, &current, reconciled);
         }
 
         if let Some(old) = attached.take() {

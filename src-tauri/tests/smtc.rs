@@ -1,5 +1,6 @@
 use azureripple_lib::smtc::{
-    detect_is_twice, should_emit_update, SmtcMediaState, SmtcPlaybackStatus,
+    detect_is_twice, parse_browser_window_title, reconcile_smtc_with_live_audio,
+    should_emit_update, SmtcMediaState, SmtcPlaybackStatus,
 };
 
 #[test]
@@ -69,4 +70,72 @@ fn default_state_serializes_with_expected_camel_case_fields() {
             "isTwice": false
         })
     );
+}
+
+#[test]
+fn parse_browser_window_title_extracts_edge_bilibili_and_youtube_titles() {
+    let raw_edge = "【4K 中字】TWICE - SIGNAL 打歌舞台170528 SBS Inkigayo_哔哩哔哩_bilibili 和另外 7 个页面 - 个人 - Microsoft\u{200b} Edge";
+    let (clean, is_media) = parse_browser_window_title(raw_edge).expect("parsed edge title");
+    assert_eq!(
+        clean,
+        "【4K 中字】TWICE - SIGNAL 打歌舞台170528 SBS Inkigayo"
+    );
+    assert!(is_media);
+    assert!(detect_is_twice(&clean, ""));
+
+    let raw_youtube = "(2) TWICE \"Strategy\" M/V - YouTube - Google Chrome";
+    let (clean_yt, is_media_yt) =
+        parse_browser_window_title(raw_youtube).expect("parsed youtube title");
+    assert_eq!(clean_yt, "TWICE \"Strategy\" M/V");
+    assert!(is_media_yt);
+}
+
+#[test]
+fn reconcile_smtc_eliminates_browser_start_and_stop_delays() {
+    // 1. Edge Bilibili just started playing audio, but SMTC hasn't activated yet (still Paused on old video).
+    let stale_paused = SmtcMediaState {
+        title: "手绘100张密码书".to_string(),
+        artist: String::new(),
+        album: String::new(),
+        status: SmtcPlaybackStatus::Paused,
+        is_twice: false,
+    };
+    let started = reconcile_smtc_with_live_audio(
+        &stale_paused,
+        true,
+        true,
+        true,
+        Some(("【4K 中字】TWICE - SIGNAL 打歌舞台", true)),
+    );
+    assert_eq!(started.status, SmtcPlaybackStatus::Playing);
+    assert!(started.is_twice);
+    assert_eq!(started.title, "【4K 中字】TWICE - SIGNAL 打歌舞台");
+
+    // 2. User clicked Pause on Edge Bilibili: WASAPI audio dropped to silent, while Edge SMTC
+    //    is still stuck on `Playing` during Chromium's 5-second debounce.
+    let stuck_playing = started.clone();
+    let stopped_fast = reconcile_smtc_with_live_audio(
+        &stuck_playing,
+        true,
+        false,
+        false,
+        Some(("【4K 中字】TWICE - SIGNAL 打歌舞台", true)),
+    );
+    assert_eq!(stopped_fast.status, SmtcPlaybackStatus::Paused);
+
+    // 3. Background TWICE playback continues while user switches foreground Edge tab to GitHub Docs.
+    let bg_twice = started.clone();
+    let kept_bg = reconcile_smtc_with_live_audio(
+        &bg_twice,
+        true,
+        true,
+        true,
+        Some((
+            "tauri-apps/tauri: Build smaller desktop apps - GitHub",
+            false,
+        )),
+    );
+    assert_eq!(kept_bg.status, SmtcPlaybackStatus::Playing);
+    assert!(kept_bg.is_twice);
+    assert_eq!(kept_bg.title, "【4K 中字】TWICE - SIGNAL 打歌舞台");
 }
