@@ -11,6 +11,7 @@
     {
       "identifier": "shell:allow-open",
       "allow": [
+        { "url": "https://github.com/Minasana9/TwicePal/**" },
         { "url": "https://github.com/Minasana9/AzureRipple/**" },
         { "url": "https://github.com/ChanceYu/AzureRipple/**" }
       ]

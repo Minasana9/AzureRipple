@@ -112,7 +112,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/Minasana9/AzureRipple/releases/latest/download/latest.json"
+        "https://github.com/Minasana9/TwicePal/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU2QkIxQjEwOEY3OTIyOTIKUldTU0lubVBFQnU3VnNtNUQ1cEw3WnhlU1BsczFNajFGdC9uTjJsclZXQ09yUWtEbUpSakxQT0MK"
     }
