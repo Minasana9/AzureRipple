@@ -82,7 +82,7 @@ export const Scene3LivingEngine: React.FC = () => {
     {
       id: 2,
       title: "听歌摇摆，TWICE 专属彩蛋",
-      desc: "网易云 / QQ音乐 / B站全识别，放 TWICE 歌触发极光应援",
+      desc: "网易云 / QQ音乐 / B站全识别，放 TWICE 歌触发九色粒子应援",
     },
     {
       id: 3,
@@ -91,12 +91,24 @@ export const Scene3LivingEngine: React.FC = () => {
     },
   ] as const;
 
+  // 18 radial 360° particles using all 9 TWICE member official colors
   const floatingParticles = [
-    { glyph: "♪", x: -110, delay: 0, color: COLORS.apricot },
-    { glyph: "♥", x: 96, delay: 12, color: COLORS.neonMagenta },
-    { glyph: "✦", x: -58, delay: 24, color: COLORS.skyBlue },
-    { glyph: "♪", x: 124, delay: 36, color: COLORS.sakuraPink },
-    { glyph: "♥", x: -135, delay: 48, color: COLORS.neonMagenta },
+    { glyph: "♪", angle: -155, reach: 245, size: 36, delay: 0, color: "#68C2E8" },
+    { glyph: "♥", angle: -125, reach: 235, size: 34, delay: 6, color: "#F89CB8" },
+    { glyph: "✦", angle: -95, reach: 225, size: 32, delay: 12, color: "#F7B267" },
+    { glyph: "♫", angle: -60, reach: 248, size: 38, delay: 18, color: "#9B72CF" },
+    { glyph: "♥", angle: -28, reach: 230, size: 32, delay: 24, color: "#F15A59" },
+    { glyph: "♪", angle: 12, reach: 215, size: 34, delay: 30, color: "#67C3BA" },
+    { glyph: "✦", angle: 46, reach: 200, size: 28, delay: 36, color: "#9BCB3C" },
+    { glyph: "♥", angle: 138, reach: 205, size: 30, delay: 42, color: "#3B6EB5" },
+    { glyph: "♫", angle: 170, reach: 225, size: 34, delay: 48, color: "#68C2E8" },
+    { glyph: "✦", angle: -170, reach: 210, size: 26, delay: 15, color: "#FFF5E4" },
+    { glyph: "♥", angle: -75, reach: 260, size: 30, delay: 27, color: "#F89CB8" },
+    { glyph: "♪", angle: -42, reach: 265, size: 32, delay: 39, color: "#9BCB3C" },
+    { glyph: "✦", angle: -140, reach: 195, size: 24, delay: 51, color: "#F7B267" },
+    { glyph: "♥", angle: 28, reach: 195, size: 28, delay: 9, color: "#F15A59" },
+    { glyph: "♪", angle: 154, reach: 195, size: 28, delay: 21, color: "#9B72CF" },
+    { glyph: "✦", angle: -15, reach: 250, size: 28, delay: 33, color: "#67C3BA" },
   ];
 
   return (
@@ -280,21 +292,28 @@ export const Scene3LivingEngine: React.FC = () => {
             </div>
           )}
 
-          {/* Floating Particles */}
+          {/* Floating 360° 9-Member Cheer Particles */}
           {beat === 2 &&
             floatingParticles.map((p, idx) => {
-              const pf = ((frame - 220 + p.delay * 3) % 72) / 72;
-              const py = interpolate(pf, [0, 1], [60, -170]);
-              const pop = interpolate(pf, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
+              const cycle = 78;
+              const pf = (((frame - 220 + p.delay * 2) % cycle) + cycle) % cycle / cycle;
+              const eased = 1 - Math.pow(1 - pf, 1.7);
+              const rad = (p.angle * Math.PI) / 180;
+              const dist = (isTwiceSong ? p.reach : p.reach * 0.68) * eased + 52;
+              const px = Math.cos(rad) * dist;
+              const py = Math.sin(rad) * dist + 20;
+              const pop = interpolate(pf, [0, 0.18, 0.74, 1], [0, 1, 0.9, 0]);
+              const sc = interpolate(pf, [0, 0.2, 1], [0.45, 1.08, 0.65]);
               return (
                 <div
                   key={idx}
                   style={{
                     position: "absolute",
-                    fontSize: isTwiceSong ? 40 : 30,
+                    fontSize: isTwiceSong ? p.size : Math.round(p.size * 0.78),
                     fontWeight: 900,
                     color: p.color,
-                    transform: `translate(${p.x}px, ${Math.round(py)}px)`,
+                    textShadow: `0 0 10px ${p.color}88`,
+                    transform: `translate(${Math.round(px)}px, ${Math.round(py)}px) scale(${sc.toFixed(2)})`,
                     opacity: pop,
                     zIndex: 4,
                   }}

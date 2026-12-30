@@ -263,7 +263,7 @@ export const Scene4ShortcutsAndMute: React.FC = () => {
               fontFamily: FONT_MONO,
             }}
           >
-            03 / SHORTCUTS & SYSTEM SYNC · NEW IN V2.1.5
+            03 / SHORTCUTS & SYSTEM SYNC
           </div>
           <div
             style={{

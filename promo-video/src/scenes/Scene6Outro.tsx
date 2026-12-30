@@ -277,7 +277,7 @@ export const Scene6Outro: React.FC = () => {
                 lineHeight: 1.1,
               }}
             >
-              TwicePal V2.1.5
+              TwicePal
             </div>
             <div
               style={{

@@ -342,7 +342,7 @@ export const Scene5Productivity: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              进入全屏自动藏到屏幕边上，退出全屏立刻回到你身边。
+              支持直接隐藏极速恢复，也能趴在屏幕边缘露脸陪伴。
             </div>
           </div>
 

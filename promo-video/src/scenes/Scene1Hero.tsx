@@ -318,7 +318,7 @@ export const Scene1Hero: React.FC = () => {
             >
               <span
                 style={{
-                  fontSize: 106,
+                  fontSize: 112,
                   fontWeight: 900,
                   letterSpacing: "-0.03em",
                   background: `linear-gradient(120deg, ${COLORS.apricot} 0%, ${COLORS.neonMagenta} 55%, ${COLORS.skyBlue} 100%)`,
@@ -328,21 +328,6 @@ export const Scene1Hero: React.FC = () => {
                 }}
               >
                 TwicePal
-              </span>
-              <span
-                style={{
-                  padding: "8px 22px",
-                  borderRadius: 999,
-                  background: "rgba(255, 255, 255, 0.88)",
-                  border: `2px solid ${COLORS.sakuraPink}`,
-                  color: COLORS.neonMagenta,
-                  fontSize: 28,
-                  fontWeight: 800,
-                  fontFamily: FONT_MONO,
-                  boxShadow: "0 10px 24px rgba(249, 168, 201, 0.25)",
-                }}
-              >
-                V2.1.5
               </span>
             </div>
 
