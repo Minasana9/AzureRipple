@@ -4,12 +4,17 @@ import { ContextMenuWindow } from "./ContextMenuWindow";
 import { useBootstrapAppStore } from "./hooks/useAppStore";
 import { PetWindow } from "./PetWindow";
 import { SettingsWindow } from "./SettingsWindow";
+import { UpdatePromptWindow } from "./UpdatePromptWindow";
 
 function MainApp({ label }: { label: string }) {
   useBootstrapAppStore();
 
   if (label === "settings") {
     return <SettingsWindow />;
+  }
+
+  if (label === "update-prompt") {
+    return <UpdatePromptWindow />;
   }
 
   return <PetWindow />;

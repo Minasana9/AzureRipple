@@ -25,6 +25,11 @@ export type TwiceJumpStyle = {
   durationMs: number;
 };
 
+export type VoicePitchRange = {
+  min: number;
+  max: number;
+};
+
 export type PetActionConfig = {
   /** Primary TWICE member support color (hex) */
   accentColor: string;
@@ -46,6 +51,8 @@ export type PetActionConfig = {
   jumpingScale: number;
   /** Per-pet high-jump motion profile when a TWICE song triggers `music_twice` */
   twiceJump: TwiceJumpStyle;
+  /** Per-member character voice playbackRate range (UI sounds stay at 1.0) */
+  voicePitch: VoicePitchRange;
   /** Per-action overlay position fine-tuning (px) */
   offsets: {
     copy: ActionOverlayOffset;
@@ -70,6 +77,7 @@ export const DEFAULT_PET_ACTION_CONFIG: PetActionConfig = {
   muteTextEn: "Muted",
   jumpingScale: 1,
   twiceJump: { peakPx: 9, swayPx: 5, tiltDeg: 3.5, durationMs: 700 },
+  voicePitch: { min: 0.99, max: 1.03 },
   offsets: {
     copy: { ...DEFAULT_OFFSETS.copy },
     paste: { ...DEFAULT_OFFSETS.paste },
@@ -93,6 +101,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.22,
     twiceJump: { peakPx: 9, swayPx: 5, tiltDeg: 3.5, durationMs: 700 },
+    voicePitch: { min: 1.05, max: 1.08 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -109,6 +118,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.42,
     twiceJump: { peakPx: 8, swayPx: 6, tiltDeg: 4, durationMs: 740 },
+    voicePitch: { min: 0.93, max: 0.97 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -125,6 +135,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1,
     twiceJump: { peakPx: 11, swayPx: 5, tiltDeg: 4, durationMs: 660 },
+    voicePitch: { min: 0.99, max: 1.03 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -141,6 +152,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.52,
     twiceJump: { peakPx: 10, swayPx: 4, tiltDeg: 3, durationMs: 680 },
+    voicePitch: { min: 1.05, max: 1.08 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -157,6 +169,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.3,
     twiceJump: { peakPx: 12, swayPx: 5, tiltDeg: 3.5, durationMs: 690 },
+    voicePitch: { min: 0.99, max: 1.03 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -173,6 +186,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 0.92,
     twiceJump: { peakPx: 8, swayPx: 3, tiltDeg: 2.5, durationMs: 760 },
+    voicePitch: { min: 0.93, max: 0.97 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -189,6 +203,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.08,
     twiceJump: { peakPx: 10, swayPx: 6, tiltDeg: 4.5, durationMs: 680 },
+    voicePitch: { min: 1.05, max: 1.08 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -205,6 +220,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.2,
     twiceJump: { peakPx: 11, swayPx: 5, tiltDeg: 4, durationMs: 670 },
+    voicePitch: { min: 0.99, max: 1.03 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -221,6 +237,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextEn: "Muted",
     jumpingScale: 1.25,
     twiceJump: { peakPx: 9, swayPx: 3, tiltDeg: 2.5, durationMs: 750 },
+    voicePitch: { min: 0.93, max: 0.97 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },

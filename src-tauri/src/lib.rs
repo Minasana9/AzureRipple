@@ -8,6 +8,7 @@ pub mod fullscreen_guard;
 pub mod i18n;
 pub mod input_sense;
 pub mod pet_context_menu;
+pub mod pet_custom_sounds;
 pub mod pet_import;
 pub mod pet_package;
 pub mod pet_registry;
@@ -113,7 +114,7 @@ fn exit_application(app: &AppHandle) {
         let _ = tray.set_visible(false);
     }
     let _ = app.remove_tray_by_id("azureripple");
-    for label in ["context-menu", "pet", "settings"] {
+    for label in ["context-menu", "update-prompt", "pet", "settings"] {
         if let Some(win) = app.get_webview_window(label) {
             let _ = win.hide();
         }
@@ -388,6 +389,96 @@ fn get_pet_window_visible(app: tauri::AppHandle) -> Result<bool, String> {
 #[tauri::command]
 fn dismiss_fullscreen_peek(app: tauri::AppHandle) {
     fullscreen_guard::dismiss_peek(&app);
+}
+
+fn emit_custom_sounds_changed(
+    app: &AppHandle,
+    all: &pet_custom_sounds::AllPetCustomSounds,
+) {
+    let _ = app.emit(pet_custom_sounds::CUSTOM_SOUNDS_CHANGED_EVENT, all);
+}
+
+#[tauri::command]
+fn get_all_pet_custom_sounds() -> Result<pet_custom_sounds::AllPetCustomSounds, String> {
+    pet_custom_sounds::CustomSoundStore::from_home()?.load_all()
+}
+
+#[tauri::command]
+fn set_pet_custom_sounds_enabled(
+    app: AppHandle,
+    pet_id: String,
+    enabled: bool,
+) -> Result<pet_custom_sounds::AllPetCustomSounds, String> {
+    let all = pet_custom_sounds::CustomSoundStore::from_home()?.set_enabled(&pet_id, enabled)?;
+    emit_custom_sounds_changed(&app, &all);
+    Ok(all)
+}
+
+#[tauri::command]
+async fn pick_and_set_pet_custom_sound(
+    app: AppHandle,
+    pet_id: String,
+    slot: String,
+) -> Result<Option<pet_custom_sounds::AllPetCustomSounds>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let app_for_dialog = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_for_dialog
+            .dialog()
+            .file()
+            .add_filter("Audio Files", &["mp3", "wav", "ogg"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| format!("file picker failed: {e}"))?;
+
+    let Some(file_path) = picked else {
+        return Ok(None);
+    };
+    let path_buf = file_path
+        .into_path()
+        .map_err(|e| format!("invalid audio file path: {e}"))?;
+
+    let all = pet_custom_sounds::CustomSoundStore::from_home()?
+        .import_slot_file(&pet_id, &slot, &path_buf)?;
+    emit_custom_sounds_changed(&app, &all);
+    Ok(Some(all))
+}
+
+#[tauri::command]
+fn set_pet_custom_sound_volume(
+    app: AppHandle,
+    pet_id: String,
+    slot: String,
+    volume: u8,
+) -> Result<pet_custom_sounds::AllPetCustomSounds, String> {
+    let all = pet_custom_sounds::CustomSoundStore::from_home()?
+        .set_slot_volume(&pet_id, &slot, volume)?;
+    emit_custom_sounds_changed(&app, &all);
+    Ok(all)
+}
+
+#[tauri::command]
+fn reset_pet_custom_sound_slot(
+    app: AppHandle,
+    pet_id: String,
+    slot: String,
+) -> Result<pet_custom_sounds::AllPetCustomSounds, String> {
+    let all =
+        pet_custom_sounds::CustomSoundStore::from_home()?.reset_slot(&pet_id, &slot)?;
+    emit_custom_sounds_changed(&app, &all);
+    Ok(all)
+}
+
+#[tauri::command]
+fn reset_all_pet_custom_sounds(
+    app: AppHandle,
+    pet_id: String,
+) -> Result<pet_custom_sounds::AllPetCustomSounds, String> {
+    let all = pet_custom_sounds::CustomSoundStore::from_home()?.reset_all_for_pet(&pet_id)?;
+    emit_custom_sounds_changed(&app, &all);
+    Ok(all)
 }
 
 #[tauri::command]
@@ -696,6 +787,55 @@ fn show_settings_window(app: &tauri::AppHandle) -> Result<(), String> {
 #[tauri::command]
 async fn open_settings_window(app: tauri::AppHandle) -> Result<(), String> {
     show_settings_window(&app)
+}
+
+#[tauri::command]
+async fn open_update_prompt_window(
+    app: tauri::AppHandle,
+    version: String,
+    body: String,
+) -> Result<(), String> {
+    let payload = serde_json::json!({
+        "version": version,
+        "body": body,
+    });
+    if let Some(window) = app.get_webview_window("update-prompt") {
+        let _ = app.emit_to(
+            EventTarget::webview_window("update-prompt"),
+            "twicepal-update-prompt-data",
+            &payload,
+        );
+        window.show().map_err(|error| error.to_string())?;
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        return Ok(());
+    }
+
+    let init_script = format!("window.__TWICEPAL_UPDATE_PROMPT__ = {};", payload);
+    let mut builder = WebviewWindowBuilder::new(
+        &app,
+        "update-prompt",
+        tauri::WebviewUrl::App("index.html".into()),
+    )
+    .title("TwicePal Update")
+    .inner_size(440.0, 380.0)
+    .resizable(false)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .always_on_top(true)
+    .center()
+    .visible(true)
+    .initialization_script(&init_script);
+
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder.background_color(tauri::window::Color(0, 0, 0, 0));
+    }
+
+    let window = builder.build().map_err(|error| error.to_string())?;
+    let _ = window.set_focus();
+    Ok(())
 }
 
 #[tauri::command]
@@ -1082,6 +1222,7 @@ pub fn run() {
             import_pet_folder,
             remove_pet,
             open_settings_window,
+            open_update_prompt_window,
             show_main_window,
             toggle_main_window,
             settings_window_ready,
@@ -1106,7 +1247,13 @@ pub fn run() {
             input_sense::reset_today_typing_count,
             smtc::smtc_get_current,
             smtc::get_system_mute,
-            dismiss_fullscreen_peek
+            dismiss_fullscreen_peek,
+            get_all_pet_custom_sounds,
+            set_pet_custom_sounds_enabled,
+            pick_and_set_pet_custom_sound,
+            set_pet_custom_sound_volume,
+            reset_pet_custom_sound_slot,
+            reset_all_pet_custom_sounds
         ])
         .build(tauri::generate_context!())
         .expect("failed to build TwicePal")

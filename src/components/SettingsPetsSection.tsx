@@ -1,6 +1,7 @@
 import { Import, RefreshCw, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import type { AllPetCustomSounds } from "../hooks/usePetCustomSounds";
 import type { PetSummary } from "../lib/appTypes";
 import {
   refreshListMinimumLoadingMs,
@@ -17,8 +18,11 @@ type PetSourceFilter = "all" | "builtIn" | "custom";
 
 interface SettingsPetsSectionProps {
   currentPetId: string;
+  customSoundProfiles?: AllPetCustomSounds;
   installedPets: PetSummary[];
   isSelecting: boolean;
+  isZh?: boolean;
+  onOpenPetSounds?: (pet: PetSummary) => void;
   petBusyId: string | null;
   refreshPetLists: () => Promise<unknown>;
   removePet: (pet: PetSummary) => Promise<void>;
@@ -28,8 +32,11 @@ interface SettingsPetsSectionProps {
 
 export function SettingsPetsSection({
   currentPetId,
+  customSoundProfiles,
   installedPets,
   isSelecting,
+  isZh = true,
+  onOpenPetSounds,
   petBusyId,
   refreshPetLists,
   removePet,
@@ -173,19 +180,29 @@ export function SettingsPetsSection({
         scrollToPetId={pendingScrollPetId}
         showCurrentLocator
         strings={petCardStrings}
-        cardProps={(pet) => ({
-          active: pet.id === currentPetId,
-          busy: petBusyId === pet.id || isSelecting,
-          mode: "installed",
-          onRemove: !pet.builtIn && pet.id !== currentPetId
-            ? (target) => {
-                void removePet(target);
-              }
-            : undefined,
-          onSelect: (target) => {
-            void selectPet(target);
-          },
-        })}
+        cardProps={(pet) => {
+          const petProfile = customSoundProfiles?.[pet.id];
+          const hasCustomSounds =
+            Boolean(petProfile?.enabled) &&
+            Object.keys(petProfile?.slots ?? {}).length > 0;
+          return {
+            active: pet.id === currentPetId,
+            busy: petBusyId === pet.id || isSelecting,
+            hasCustomSounds,
+            mode: "installed",
+            onOpenSounds: onOpenPetSounds,
+            onRemove:
+              !pet.builtIn && pet.id !== currentPetId
+                ? (target) => {
+                    void removePet(target);
+                  }
+                : undefined,
+            onSelect: (target) => {
+              void selectPet(target);
+            },
+            soundButtonLabel: isZh ? "音效" : "Sounds",
+          };
+        }}
       />
       <SettingsPetImportDrawer
         onOpenChange={setImportDrawerOpen}

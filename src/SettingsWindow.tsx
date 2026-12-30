@@ -10,9 +10,11 @@ import azurerippleLogoUrl from "./assets/logo.png";
 import { ErrorView, LoadingView } from "./components/AppShell";
 import { SettingsAboutSection } from "./components/SettingsAboutSection";
 import { SettingsNav } from "./components/SettingsNav";
+import { SettingsPetSoundDrawer } from "./components/SettingsPetSoundDrawer";
 import { SettingsPetsSection } from "./components/SettingsPetsSection";
 import { SettingsPreferencesSection } from "./components/SettingsPreferencesSection";
 import { SettingsSectionHost } from "./components/SettingsSectionHost";
+import { usePetCustomSounds } from "./hooks/usePetCustomSounds";
 import type {
   SettingsNavItem,
   SettingsSectionId,
@@ -127,6 +129,8 @@ export function SettingsWindow() {
   const appState = useAppState();
   const [activeSection, setActiveSection] =
     useState<SettingsSectionId>(initialSettingsSection);
+  const [soundDrawerPetId, setSoundDrawerPetId] = useState<string | null>(null);
+  const customSounds = usePetCustomSounds();
   const isReady = loadState.status === "ready" && appState !== null;
   const { busyId: petBusyId } = useCodexPets();
   const isSelecting = useIsSelecting();
@@ -226,8 +230,11 @@ export function SettingsWindow() {
         return (
           <SettingsPetsSection
             currentPetId={currentPetId}
+            customSoundProfiles={customSounds.profiles}
             installedPets={installedPets}
             isSelecting={isSelecting}
+            isZh={appState.locale === "zh-CN"}
+            onOpenPetSounds={(pet) => setSoundDrawerPetId(pet.id)}
             petBusyId={petBusyId}
             refreshPetLists={refreshPetLists}
             removePet={removePet}
@@ -267,6 +274,19 @@ export function SettingsWindow() {
       appState.pets[0] ??
       null
     );
+  }, [appState]);
+
+  const soundDrawerPet = useMemo(() => {
+    if (!appState || !soundDrawerPetId) return null;
+    return appState.pets.find((p) => p.id === soundDrawerPetId) ?? null;
+  }, [appState, soundDrawerPetId]);
+
+  const activeBuiltInSounds = useMemo(() => {
+    if (!appState) return undefined;
+    const pack =
+      appState.soundPacks?.find((p) => p.id === appState.currentSoundPackId) ??
+      appState.soundPacks?.[0];
+    return pack?.sounds;
   }, [appState]);
 
   const memberTheme = useMemo(
@@ -336,6 +356,23 @@ export function SettingsWindow() {
         >
           {renderActiveSection()}
         </SettingsSectionHost>
+
+        <SettingsPetSoundDrawer
+          builtInSounds={activeBuiltInSounds}
+          busySlot={customSounds.busySlot}
+          isZh={appState?.locale !== "en-US"}
+          onClose={() => setSoundDrawerPetId(null)}
+          onPickSlot={customSounds.pickAndImportSlot}
+          onResetAll={customSounds.resetAllForPet}
+          onResetSlot={customSounds.resetSlot}
+          onSetEnabled={customSounds.setEnabled}
+          onSetVolume={customSounds.setSlotVolume}
+          open={activeSection === "pets" && soundDrawerPet !== null}
+          pet={soundDrawerPet}
+          profile={
+            soundDrawerPet ? customSounds.profiles[soundDrawerPet.id] : undefined
+          }
+        />
       </div>
       <Toaster />
     </main>

@@ -4534,7 +4534,736 @@ select {
   }
 }
 
+/* ==========================================================================
+   Per-Pet Custom Sounds — Card Entry Button & Member-Synced Slide-Over Drawer
+   ========================================================================== */
+
+.pet-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 10px 9px;
+  margin-top: -2px;
+}
+
+.pet-card-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 34%, hsl(var(--border)));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 8%, rgba(255, 255, 255, 0.88));
+  color: hsl(var(--foreground) / 0.82);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+}
+
+.pet-card-sound-btn svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+}
+
+.pet-card-sound-btn:hover {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 75%, transparent);
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 18%, #ffffff);
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+}
+
+.pet-card-sound-btn:active {
+  transform: scale(0.96);
+}
+
+.pet-card-sound-btn[data-has-custom="true"] {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 68%, transparent);
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 16%, #ffffff);
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+}
+
+.pet-card-sound-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--member-accent, #5ac4f0);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--member-accent, #5ac4f0) 24%, transparent);
+}
+
+/* Right Slide-over Overlay Backdrop */
+.pet-sound-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(2px);
+  animation: pet-sound-backdrop-in 180ms ease forwards;
+}
+
+@keyframes pet-sound-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Right Slide-over Panel — synced 1:1 with .settings-shell's --member-accent gradient */
+.pet-sound-drawer-panel {
+  width: min(404px, calc(100% - 44px));
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 36%, rgba(255, 255, 255, 0.8));
+  background:
+    radial-gradient(circle at 12% 6%, color-mix(in srgb, var(--member-accent, #5ac4f0) 24%, transparent), transparent 46%),
+    radial-gradient(circle at 92% 10%, color-mix(in srgb, var(--member-accent, #f687a8) 24%, transparent), transparent 48%),
+    radial-gradient(circle at 84% 94%, color-mix(in srgb, var(--member-accent, #f687a8) 18%, transparent), transparent 48%),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--member-accent, #5ac4f0) 13%, #f8fbff) 0%,
+      #fdfdff 52%,
+      color-mix(in srgb, var(--member-accent, #f687a8) 11%, #fff9fc) 100%
+    );
+  transition: --member-accent 380ms ease, border-color 380ms ease;
+  box-shadow:
+    -18px 0 42px rgba(15, 23, 42, 0.14),
+    -1px 0 0 rgba(255, 255, 255, 0.72) inset;
+  animation: pet-sound-drawer-slide 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pet-sound-drawer-slide {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.pet-sound-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 22%, rgba(15, 23, 42, 0.08));
+}
+
+.pet-sound-drawer-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pet-sound-drawer-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 44%, transparent);
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 14%, rgba(255, 255, 255, 0.9));
+  overflow: hidden;
+}
+
+.pet-sound-drawer-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pet-sound-drawer-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pet-sound-drawer-subtitle {
+  font-size: 11px;
+  color: var(--member-accent-text, hsl(var(--muted-foreground)));
+  font-weight: 600;
+}
+
+.pet-sound-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 26%, transparent);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72);
+  color: hsl(var(--foreground) / 0.72);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.pet-sound-drawer-close:hover {
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 18%, #ffffff);
+  color: var(--member-accent-text, hsl(var(--foreground)));
+}
+
+.pet-sound-drawer-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pet-sound-drawer-master {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 14px 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 30%, rgba(255, 255, 255, 0.9));
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.pet-sound-drawer-master-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pet-sound-drawer-master-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+}
+
+.pet-sound-drawer-master-title svg {
+  width: 13px;
+  height: 13px;
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+}
+
+.pet-sound-drawer-master-hint {
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.35;
+}
+
+.pet-sound-drawer-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-sound-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 20%, rgba(15, 23, 42, 0.08));
+  background: rgba(255, 255, 255, 0.78);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.pet-sound-slot-card[data-customized="true"] {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 58%, transparent);
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 9%, rgba(255, 255, 255, 0.92));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--member-accent, #5ac4f0) 14%, transparent);
+}
+
+.pet-sound-slot-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pet-sound-slot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pet-sound-slot-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+}
+
+.pet-sound-slot-file {
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pet-sound-slot-card[data-customized="true"] .pet-sound-slot-file {
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+  font-weight: 600;
+}
+
+.pet-sound-slot-file[data-unset="true"] {
+  color: hsl(var(--muted-foreground) / 0.78);
+  font-style: italic;
+}
+
+.pet-sound-slot-vol-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 18%, #ffffff);
+}
+
+.pet-sound-slot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pet-sound-slot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.9);
+  color: hsl(var(--foreground) / 0.85);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pet-sound-slot-btn svg {
+  width: 11.5px;
+  height: 11.5px;
+  flex-shrink: 0;
+}
+
+.pet-sound-slot-btn:hover:not(:disabled),
+.pet-sound-slot-btn[data-active="true"] {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 68%, transparent);
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 16%, #ffffff);
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+}
+
+.pet-sound-slot-btn-accent {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 45%, transparent);
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 10%, #ffffff);
+}
+
+.pet-sound-slot-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pet-sound-slot-volume-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 2px;
+  border-top: 1px dashed color-mix(in srgb, var(--member-accent, #5ac4f0) 26%, transparent);
+}
+
+.pet-sound-slot-volume-bar svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--member-accent-text, hsl(var(--primary-deep)));
+}
+
+.pet-sound-slot-volume-num {
+  width: 34px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--member-accent-text, hsl(var(--foreground)));
+  flex-shrink: 0;
+}
+
+.pet-sound-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 24%, rgba(15, 23, 42, 0.08));
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 7%, rgba(255, 255, 255, 0.84));
+}
+
+.pet-sound-drawer-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pet-sound-drawer-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--member-accent-text, #16a34a);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.pet-sound-drawer-saved[data-visible="true"] {
+  opacity: 1;
+}
+
+.pet-sound-drawer-saved svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pet-sound-drawer-done-btn {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 80%, transparent) !important;
+  background: var(--member-accent, #5ac4f0) !important;
+  color: #ffffff !important;
+}
+
+.pet-sound-drawer-done-btn:hover {
+  filter: brightness(0.95);
+}
+
+/* ============================================================
+   Daily Update Reminder Window (Member-Color Synced)
+   ============================================================ */
+
+html.update-prompt-doc,
+body.update-prompt-doc {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+.update-prompt-window {
+  width: 100vw;
+  height: 100vh;
+  padding: 14px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  background: transparent;
+}
+
+.update-prompt-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 16px;
+  border-radius: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 34%, rgba(255, 255, 255, 0.85));
+  background:
+    radial-gradient(
+      circle at 12% 8%,
+      color-mix(in srgb, var(--member-accent, #5ac4f0) 24%, transparent),
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 92% 94%,
+      color-mix(in srgb, var(--member-accent, #5ac4f0) 18%, transparent),
+      transparent 54%
+    ),
+    linear-gradient(
+      148deg,
+      color-mix(in srgb, var(--member-accent, #5ac4f0) 10%, #ffffff) 0%,
+      #ffffff 55%,
+      color-mix(in srgb, var(--member-accent, #5ac4f0) 12%, #ffffff) 100%
+    );
+  box-shadow:
+    0 14px 32px rgba(24, 34, 52, 0.16),
+    0 4px 12px color-mix(in srgb, var(--member-accent, #5ac4f0) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  color: hsl(var(--foreground));
+  overflow: hidden;
+}
+
+.update-prompt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: grab;
+  user-select: none;
+}
+
+.update-prompt-header:active {
+  cursor: grabbing;
+}
+
+.update-prompt-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.update-prompt-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 16%, #ffffff);
+  border: 1.5px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 38%, transparent);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--member-accent, #5ac4f0) 16%, transparent);
+  overflow: hidden;
+}
+
+.update-prompt-avatar-fallback {
+  width: 22px;
+  height: 22px;
+  color: var(--member-accent-text, #0284c7);
+}
+
+.update-prompt-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.update-prompt-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.update-prompt-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: hsl(var(--foreground));
+}
+
+.update-prompt-version-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: var(--member-accent, #5ac4f0);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--member-accent, #5ac4f0) 36%, transparent);
+}
+
+.update-prompt-subtitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-prompt-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 24%, transparent);
+  background: rgba(255, 255, 255, 0.72);
+  color: hsl(var(--muted-foreground));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.update-prompt-close:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 16%, #ffffff);
+  color: hsl(var(--foreground));
+}
+
+.update-prompt-close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.update-prompt-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.update-prompt-notes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--member-accent, #5ac4f0) 20%, rgba(255, 255, 255, 0.8));
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(8px);
+}
+
+.update-prompt-notes-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--member-accent-text, #0284c7);
+}
+
+.update-prompt-notes-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: hsl(var(--foreground));
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding-right: 4px;
+}
+
+.update-prompt-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(254, 226, 226, 0.85);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: #b91c1c;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.update-prompt-error svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.update-prompt-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.update-prompt-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.update-prompt-progress-pct {
+  color: var(--member-accent-text, #0284c7);
+  font-variant-numeric: tabular-nums;
+}
+
+.update-prompt-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--member-accent, #5ac4f0) 18%, rgba(255, 255, 255, 0.85));
+  overflow: hidden;
+}
+
+.update-prompt-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--member-accent, #5ac4f0);
+  transition: width 160ms ease;
+}
+
+.update-prompt-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.update-prompt-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.update-prompt-gh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--member-accent-text, #0284c7);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.update-prompt-gh-link:hover {
+  text-decoration: underline;
+}
+
+.update-prompt-gh-link svg {
+  width: 13px;
+  height: 13px;
+}
+
+.update-prompt-primary-btn {
+  border-color: color-mix(in srgb, var(--member-accent, #5ac4f0) 85%, transparent) !important;
+  background: var(--member-accent, #5ac4f0) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--member-accent, #5ac4f0) 32%, transparent);
+}
+
+.update-prompt-primary-btn:hover {
+  filter: brightness(0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pet-sound-drawer-backdrop,
+  .pet-sound-drawer-panel,
   .pet-living-body,
   .pet-typing-desk-svg,
   .pet-twice-aurora-glow,

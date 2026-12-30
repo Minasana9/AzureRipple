@@ -154,9 +154,26 @@ pub struct AzureRippleMetadata {
 #[serde(rename_all = "camelCase")]
 pub struct PetSounds {
     #[serde(default)]
+    pub ui_sounds: PetUiSounds,
+    #[serde(default)]
     pub interaction_sounds: PetInteractionSounds,
     #[serde(default)]
     pub agent_sounds: PetAgentSounds,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PetUiSounds {
+    #[serde(default)]
+    pub tap: Option<String>,
+    #[serde(default)]
+    pub copy: Option<String>,
+    #[serde(default)]
+    pub paste: Option<String>,
+    #[serde(default)]
+    pub mute_toggle: Option<String>,
+    #[serde(default)]
+    pub file_shelf: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -343,6 +360,16 @@ pub fn collect_pet_sounds(manifest: &PetManifest, package_dir: &Path) -> Option<
 fn collect_embedded_pet_sounds(manifest: &PetManifest, package_dir: &Path) -> Option<PetSounds> {
     let raw_sounds = manifest.azureripple.as_ref()?.sound.as_ref()?;
     let sounds = PetSounds {
+        ui_sounds: PetUiSounds {
+            tap: valid_sound_path(raw_sounds.ui_sounds.tap.as_deref(), package_dir),
+            copy: valid_sound_path(raw_sounds.ui_sounds.copy.as_deref(), package_dir),
+            paste: valid_sound_path(raw_sounds.ui_sounds.paste.as_deref(), package_dir),
+            mute_toggle: valid_sound_path(
+                raw_sounds.ui_sounds.mute_toggle.as_deref(),
+                package_dir,
+            ),
+            file_shelf: valid_sound_path(raw_sounds.ui_sounds.file_shelf.as_deref(), package_dir),
+        },
         interaction_sounds: PetInteractionSounds {
             click: valid_sound_path(raw_sounds.interaction_sounds.click.as_deref(), package_dir),
             double_click: valid_sound_path(
@@ -483,7 +510,12 @@ fn has_symlink_component(root: &Path, relative_path: &Path) -> bool {
 }
 
 fn has_any_sound(sounds: &PetSounds) -> bool {
-    sounds.interaction_sounds.click.is_some()
+    sounds.ui_sounds.tap.is_some()
+        || sounds.ui_sounds.copy.is_some()
+        || sounds.ui_sounds.paste.is_some()
+        || sounds.ui_sounds.mute_toggle.is_some()
+        || sounds.ui_sounds.file_shelf.is_some()
+        || sounds.interaction_sounds.click.is_some()
         || sounds.interaction_sounds.double_click.is_some()
         || sounds.interaction_sounds.petted.is_some()
         || sounds.interaction_sounds.petted_slow.is_some()

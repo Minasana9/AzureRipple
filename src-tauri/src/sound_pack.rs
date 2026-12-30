@@ -1,4 +1,6 @@
-use crate::pet_package::{PetAgentSounds, PetInteractionSounds, PetSounds, MAX_PET_SOUND_BYTES};
+use crate::pet_package::{
+    PetAgentSounds, PetInteractionSounds, PetSounds, PetUiSounds, MAX_PET_SOUND_BYTES,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -51,6 +53,8 @@ pub fn parse_runtime_sound_pack_id(runtime_id: &str) -> Option<(SoundPackNamespa
 pub struct SoundPackManifest {
     pub id: String,
     pub display_name: String,
+    #[serde(default)]
+    pub ui_sounds: PetUiSounds,
     #[serde(default)]
     pub interaction_sounds: PetInteractionSounds,
     #[serde(default)]
@@ -105,6 +109,13 @@ pub fn read_sound_pack(dir: &Path) -> Option<SoundPack> {
     }
 
     let raw_sounds = PetSounds {
+        ui_sounds: PetUiSounds {
+            tap: manifest.ui_sounds.tap.clone(),
+            copy: manifest.ui_sounds.copy.clone(),
+            paste: manifest.ui_sounds.paste.clone(),
+            mute_toggle: manifest.ui_sounds.mute_toggle.clone(),
+            file_shelf: manifest.ui_sounds.file_shelf.clone(),
+        },
         interaction_sounds: PetInteractionSounds {
             click: manifest.interaction_sounds.click.clone(),
             double_click: manifest.interaction_sounds.double_click.clone(),
@@ -153,6 +164,19 @@ pub(crate) fn collect_valid_sound_pack_sounds(
     pack_dir: &Path,
 ) -> Option<PetSounds> {
     let sounds = PetSounds {
+        ui_sounds: PetUiSounds {
+            tap: valid_sound_pack_sound_path(raw_sounds.ui_sounds.tap.as_deref(), pack_dir),
+            copy: valid_sound_pack_sound_path(raw_sounds.ui_sounds.copy.as_deref(), pack_dir),
+            paste: valid_sound_pack_sound_path(raw_sounds.ui_sounds.paste.as_deref(), pack_dir),
+            mute_toggle: valid_sound_pack_sound_path(
+                raw_sounds.ui_sounds.mute_toggle.as_deref(),
+                pack_dir,
+            ),
+            file_shelf: valid_sound_pack_sound_path(
+                raw_sounds.ui_sounds.file_shelf.as_deref(),
+                pack_dir,
+            ),
+        },
         interaction_sounds: PetInteractionSounds {
             click: valid_sound_pack_sound_path(
                 raw_sounds.interaction_sounds.click.as_deref(),
@@ -285,7 +309,12 @@ fn symlink_metadata_is_symlink(path: &Path) -> bool {
 }
 
 fn has_any_sound(sounds: &PetSounds) -> bool {
-    sounds.interaction_sounds.click.is_some()
+    sounds.ui_sounds.tap.is_some()
+        || sounds.ui_sounds.copy.is_some()
+        || sounds.ui_sounds.paste.is_some()
+        || sounds.ui_sounds.mute_toggle.is_some()
+        || sounds.ui_sounds.file_shelf.is_some()
+        || sounds.interaction_sounds.click.is_some()
         || sounds.interaction_sounds.double_click.is_some()
         || sounds.interaction_sounds.petted.is_some()
         || sounds.interaction_sounds.petted_slow.is_some()

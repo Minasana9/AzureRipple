@@ -17,6 +17,14 @@ export type PetState = {
   durationMs: number;
 };
 
+export type PetUiSounds = {
+  tap?: string;
+  copy?: string;
+  paste?: string;
+  muteToggle?: string;
+  fileShelf?: string;
+};
+
 export type PetInteractionSounds = {
   click?: string;
   doubleClick?: string;
@@ -35,6 +43,7 @@ export type PetAgentSounds = {
 };
 
 export type PetSounds = {
+  uiSounds?: PetUiSounds;
   interactionSounds?: PetInteractionSounds;
   agentSounds?: PetAgentSounds;
 };

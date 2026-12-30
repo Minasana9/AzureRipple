@@ -1,4 +1,4 @@
-import { Check, Trash2 } from "lucide-react";
+import { Check, Music, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 
@@ -10,12 +10,15 @@ export type PetPackageCardProps = {
   active?: boolean;
   busy?: boolean;
   checked?: boolean;
+  hasCustomSounds?: boolean;
   mode: "installed" | "preview";
+  onOpenSounds?: (pet: PetSummary) => void;
   onRemove?: (pet: PetSummary) => void;
   onSelect?: (pet: PetSummary) => void;
   onToggleChecked?: (pet: PetSummary) => void;
   pet: PetSummary;
   secondaryText?: ReactNode;
+  soundButtonLabel?: string;
   strings: {
     currentPet: string;
     customBadge: string;
@@ -32,12 +35,15 @@ export function PetPackageCard({
   active = false,
   busy = false,
   checked = false,
+  hasCustomSounds = false,
   mode,
+  onOpenSounds,
   onRemove,
   onSelect,
   onToggleChecked,
   pet,
   secondaryText,
+  soundButtonLabel = "音效",
   strings,
 }: PetPackageCardProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -141,6 +147,30 @@ export function PetPackageCard({
           </span>
         </span>
       </button>
+      {mode === "installed" && onOpenSounds ? (
+        <div className="pet-card-footer">
+          <button
+            aria-label={`${pet.displayName} ${soundButtonLabel}`}
+            className="pet-card-sound-btn"
+            data-has-custom={hasCustomSounds ? "true" : "false"}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenSounds(pet);
+            }}
+            type="button"
+          >
+            <Music aria-hidden="true" />
+            <span>{soundButtonLabel}</span>
+            {hasCustomSounds ? (
+              <span
+                className="pet-card-sound-dot"
+                aria-hidden="true"
+                title={soundButtonLabel}
+              />
+            ) : null}
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

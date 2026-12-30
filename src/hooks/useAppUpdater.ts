@@ -126,8 +126,23 @@ export function useAppUpdater(isZh: boolean) {
   }, [isZh]);
 
   const installUpdate = useCallback(async (): Promise<void> => {
-    const update = pendingUpdateRef.current;
-    if (!update) return;
+    let update = pendingUpdateRef.current;
+    if (!update) {
+      try {
+        update = await check();
+        pendingUpdateRef.current = update;
+      } catch (error) {
+        setState({
+          status: "error",
+          message: formatFriendlyError(error, isZh),
+        });
+        return;
+      }
+    }
+    if (!update) {
+      setState({ status: "up-to-date" });
+      return;
+    }
 
     const version = update.version;
     const body = (update.body ?? "").trim();

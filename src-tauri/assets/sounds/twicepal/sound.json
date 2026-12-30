@@ -2,8 +2,15 @@
   "id": "twicepal",
   "displayName": "TwicePal",
   "schemaVersion": 1,
+  "uiSounds": {
+    "tap": "ui_tap.mp3",
+    "copy": "ui_bubble.mp3",
+    "paste": "ui_bubble.mp3",
+    "muteToggle": "ui_switch.mp3",
+    "fileShelf": "ui_bubble.mp3"
+  },
   "interactionSounds": {
-    "click": "click.mp3",
+    "click": "ui_tap.mp3",
     "doubleClick": "surprised.mp3",
     "petted": "purr.mp3",
     "pettedSlow": "sigh.mp3",

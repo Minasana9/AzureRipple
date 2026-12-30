@@ -36,6 +36,8 @@ import {
   setPetVisible as setPetVisibleCommand,
 } from "./lib/appCommands";
 import { usePetContextMenu } from "./hooks/usePetContextMenu";
+import { useDailyUpdateReminder } from "./hooks/useDailyUpdateReminder";
+import { usePetCustomSounds } from "./hooks/usePetCustomSounds";
 import { usePetFileShelf } from "./hooks/usePetFileShelf";
 import {
   applyPlayfulOverride,
@@ -81,10 +83,26 @@ export function PetWindow() {
   const locale = useLocale();
   const t = createTranslator(locale);
 
-  const { playInteractionSound, playAgentSound, stopAllSounds } = usePetSounds({
+  const customSounds = usePetCustomSounds();
+  useDailyUpdateReminder(loadState.status === "ready" && appState !== null);
+  const activeCustomSoundProfile = selectedPet
+    ? customSounds.profiles[selectedPet.id] ?? null
+    : null;
+
+  const {
+    playUiSound,
+    playInteractionSound,
+    playAgentSound,
+    playRapidPokeEasterEgg,
+    playTypingCustomSound,
+    stopAllSounds,
+  } = usePetSounds({
     enabled: soundEnabled,
     sounds: selectedSoundPack?.sounds,
+    petSlug: selectedPet?.slug,
+    customProfile: activeCustomSoundProfile,
   });
+  const rapidPokeTimestampsRef = useRef<number[]>([]);
   const selectedPetIdRef = useRef<string | null>(null);
   const selectedSoundPackIdRef = useRef<string | null>(null);
   // macOS NSPanel does not always deliver contextmenu to the webview; long-press
@@ -110,6 +128,14 @@ export function PetWindow() {
   });
   const [fullscreenHidden, setFullscreenHidden] = useState(false);
   const [fullscreenPeeking, setFullscreenPeeking] = useState(false);
+
+  const prevFullscreenPeekingRef = useRef(false);
+  useEffect(() => {
+    if (!prevFullscreenPeekingRef.current && fullscreenPeeking) {
+      playAgentSound("inspecting");
+    }
+    prevFullscreenPeekingRef.current = fullscreenPeeking;
+  }, [fullscreenPeeking, playAgentSound]);
 
   // If the user drags the pet out from the fullscreen peek edge, straighten immediately
   // and tell Rust not to pull it back to the edge for this fullscreen session.
@@ -149,8 +175,57 @@ export function PetWindow() {
   const living = useLivingPetSense({ dragging: composed.dragging });
   const fileShelf = usePetFileShelf({
     isZh: isZhLocale,
-    onCatchSound: () => playInteractionSound("click"),
+    onCatchSound: () => playUiSound("fileShelf"),
   });
+
+  // Tiered sound triggers for Ctrl+C, Ctrl+V, System Mute, TWICE Cheer, Sleepy, and optional Typing custom sound
+  const prevCopySeqRef = useRef(living.copySeq);
+  const prevPasteSeqRef = useRef(living.pasteSeq);
+  const prevTypingSeqRef = useRef(living.typingPulseSeq);
+  const prevSystemMutedRef = useRef<boolean | null>(null);
+  const prevLivingStateRef = useRef(living.state);
+
+  useEffect(() => {
+    if (living.typingPulseSeq > prevTypingSeqRef.current) {
+      playTypingCustomSound();
+    }
+    prevTypingSeqRef.current = living.typingPulseSeq;
+  }, [living.typingPulseSeq, playTypingCustomSound]);
+
+  useEffect(() => {
+    if (living.copySeq > prevCopySeqRef.current) {
+      playUiSound("copy");
+    }
+    prevCopySeqRef.current = living.copySeq;
+  }, [living.copySeq, playUiSound]);
+
+  useEffect(() => {
+    if (living.pasteSeq > prevPasteSeqRef.current) {
+      playUiSound("paste");
+    }
+    prevPasteSeqRef.current = living.pasteSeq;
+  }, [living.pasteSeq, playUiSound]);
+
+  useEffect(() => {
+    if (
+      prevSystemMutedRef.current !== null &&
+      prevSystemMutedRef.current !== living.isMuted
+    ) {
+      playUiSound("muteToggle");
+    }
+    prevSystemMutedRef.current = living.isMuted;
+  }, [living.isMuted, playUiSound]);
+
+  useEffect(() => {
+    if (prevLivingStateRef.current !== living.state) {
+      if (living.state === "music_twice") {
+        playAgentSound("celebrating", "musicTwice");
+      } else if (living.state === "sleepy") {
+        playAgentSound("thinking", "sleep");
+      }
+    }
+    prevLivingStateRef.current = living.state;
+  }, [living.state, playAgentSound]);
   const relay = usePetRelaySwitch({
     autoRotateEnabled: Boolean(petInteractions.autoRotatePets),
     pets: installedPets,
@@ -715,6 +790,15 @@ export function PetWindow() {
       }
       baseInputHandlers.onClick(event);
       living.registerPetClick();
+      // Rapid-poke easter egg: 3+ clicks within 1s occasionally triggers soft peek/surprised
+      const now = Date.now();
+      const recent = rapidPokeTimestampsRef.current.filter((t) => now - t <= 1000);
+      recent.push(now);
+      rapidPokeTimestampsRef.current = recent;
+      if (recent.length >= 3) {
+        rapidPokeTimestampsRef.current = [];
+        playRapidPokeEasterEgg();
+      }
       if (
         event.detail === 1 &&
         fileShelf.items.length > 0 &&
