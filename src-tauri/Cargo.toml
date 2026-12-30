@@ -1,6 +1,6 @@
 [package]
 name = "twicepal"
-version = "2.1.3"
+version = "2.2.0"
 description = "TwicePal — Living TWICE desktop pet companion"
 authors = ["TwicePal contributors"]
 edition = "2021"

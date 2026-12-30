@@ -14,6 +14,17 @@ export type ActionOverlayOffset = {
   offsetY: number;
 };
 
+export type TwiceJumpStyle = {
+  /** Peak vertical jump height in px (positive magnitude, applied upward) */
+  peakPx: number;
+  /** Horizontal sway amplitude in px */
+  swayPx: number;
+  /** Tilt angle in deg */
+  tiltDeg: number;
+  /** Full jump cycle duration in ms */
+  durationMs: number;
+};
+
 export type PetActionConfig = {
   /** Primary TWICE member support color (hex) */
   accentColor: string;
@@ -33,6 +44,8 @@ export type PetActionConfig = {
    * spritesheets where the jumping frames were drawn smaller to fit headroom.
    */
   jumpingScale: number;
+  /** Per-pet high-jump motion profile when a TWICE song triggers `music_twice` */
+  twiceJump: TwiceJumpStyle;
   /** Per-action overlay position fine-tuning (px) */
   offsets: {
     copy: ActionOverlayOffset;
@@ -56,6 +69,7 @@ export const DEFAULT_PET_ACTION_CONFIG: PetActionConfig = {
   muteTextZh: "静音中",
   muteTextEn: "Muted",
   jumpingScale: 1,
+  twiceJump: { peakPx: 9, swayPx: 5, tiltDeg: 3.5, durationMs: 700 },
   offsets: {
     copy: { ...DEFAULT_OFFSETS.copy },
     paste: { ...DEFAULT_OFFSETS.paste },
@@ -78,6 +92,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.22,
+    twiceJump: { peakPx: 9, swayPx: 5, tiltDeg: 3.5, durationMs: 700 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -93,6 +108,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.42,
+    twiceJump: { peakPx: 8, swayPx: 6, tiltDeg: 4, durationMs: 740 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -108,6 +124,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1,
+    twiceJump: { peakPx: 11, swayPx: 5, tiltDeg: 4, durationMs: 660 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -123,6 +140,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.52,
+    twiceJump: { peakPx: 10, swayPx: 4, tiltDeg: 3, durationMs: 680 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -138,6 +156,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.3,
+    twiceJump: { peakPx: 12, swayPx: 5, tiltDeg: 3.5, durationMs: 690 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -153,6 +172,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 0.92,
+    twiceJump: { peakPx: 8, swayPx: 3, tiltDeg: 2.5, durationMs: 760 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -168,6 +188,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.08,
+    twiceJump: { peakPx: 10, swayPx: 6, tiltDeg: 4.5, durationMs: 680 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -183,6 +204,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.2,
+    twiceJump: { peakPx: 11, swayPx: 5, tiltDeg: 4, durationMs: 670 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },
@@ -198,6 +220,7 @@ export const PET_ACTION_CONFIGS: Record<BuiltInLovelySlug, PetActionConfig> = {
     muteTextZh: "静音中",
     muteTextEn: "Muted",
     jumpingScale: 1.25,
+    twiceJump: { peakPx: 9, swayPx: 3, tiltDeg: 2.5, durationMs: 750 },
     offsets: {
       copy: { offsetX: 0, offsetY: -14 },
       paste: { offsetX: 18, offsetY: 22 },

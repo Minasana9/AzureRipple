@@ -10,6 +10,7 @@ static ENABLED: AtomicBool = AtomicBool::new(true);
 static MODE: AtomicU8 = AtomicU8::new(0); // 0 = Hide, 1 = Peek
 static HIDDEN_BY_FULLSCREEN: AtomicBool = AtomicBool::new(false);
 static PEEKING_AT_EDGE: AtomicBool = AtomicBool::new(false);
+static PEEK_DISMISSED_FOR_SESSION: AtomicBool = AtomicBool::new(false);
 static PRE_PEEK_POSITION: Mutex<Option<(i32, i32)>> = Mutex::new(None);
 
 pub const FULLSCREEN_PEEK_EVENT: &str = "azureripple-fullscreen-peek";
@@ -41,10 +42,22 @@ pub fn clear_hidden_by_fullscreen() {
     crate::window_placement::set_hidden_by_fullscreen(false);
 }
 
+pub fn dismiss_peek(app: &AppHandle) {
+    let was_peeking = PEEKING_AT_EDGE.swap(false, Ordering::SeqCst);
+    PEEK_DISMISSED_FOR_SESSION.store(true, Ordering::SeqCst);
+    if let Ok(mut guard) = PRE_PEEK_POSITION.lock() {
+        *guard = None;
+    }
+    if was_peeking {
+        emit_fullscreen_state(app, false, false);
+    }
+}
+
 pub fn set_mode(app: &AppHandle, mode: FullscreenAvoidMode) {
     let next = mode_to_u8(mode);
     let prev = MODE.swap(next, Ordering::SeqCst);
     if prev != next {
+        PEEK_DISMISSED_FOR_SESSION.store(false, Ordering::SeqCst);
         if PEEKING_AT_EDGE.load(Ordering::SeqCst) {
             restore_from_peek(app);
         }
@@ -58,6 +71,7 @@ pub fn set_mode(app: &AppHandle, mode: FullscreenAvoidMode) {
 pub fn set_enabled(app: &AppHandle, enabled: bool) {
     ENABLED.store(enabled, Ordering::SeqCst);
     if !enabled {
+        PEEK_DISMISSED_FOR_SESSION.store(false, Ordering::SeqCst);
         if PEEKING_AT_EDGE.load(Ordering::SeqCst) {
             restore_from_peek(app);
         }
@@ -188,7 +202,11 @@ pub fn start_monitor(app: AppHandle) {
 
                     if mode == 1 {
                         // Peek mode: slide pet smoothly to right monitor edge so half peeks out
-                        if is_currently_visible && !PEEKING_AT_EDGE.load(Ordering::SeqCst) {
+                        // (skip if the user manually dragged the pet back out during this fullscreen session)
+                        if is_currently_visible
+                            && !PEEKING_AT_EDGE.load(Ordering::SeqCst)
+                            && !PEEK_DISMISSED_FOR_SESSION.load(Ordering::SeqCst)
+                        {
                             if let (Ok(cur_pos), Ok(outer_size)) =
                                 (pet_window.outer_position(), pet_window.outer_size())
                             {
@@ -246,11 +264,13 @@ pub fn start_monitor(app: AppHandle) {
                     }
                 } else if HIDDEN_BY_FULLSCREEN.load(Ordering::SeqCst)
                     || PEEKING_AT_EDGE.load(Ordering::SeqCst)
+                    || PEEK_DISMISSED_FOR_SESSION.load(Ordering::SeqCst)
                 {
                     non_fullscreen_streak += 1;
                     // Fast ~0.6s recovery (2 consecutive 300ms checks)
                     if non_fullscreen_streak >= 2 {
                         non_fullscreen_streak = 0;
+                        PEEK_DISMISSED_FOR_SESSION.store(false, Ordering::SeqCst);
                         if PEEKING_AT_EDGE.load(Ordering::SeqCst) {
                             restore_from_peek(&app);
                         }

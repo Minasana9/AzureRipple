@@ -1,6 +1,7 @@
 use azureripple_lib::smtc::{
-    detect_is_twice, parse_browser_window_title, reconcile_smtc_with_live_audio,
-    should_emit_update, SmtcMediaState, SmtcPlaybackStatus,
+    detect_is_twice, parse_browser_window_title, parse_desktop_player_window_title,
+    reconcile_smtc_with_live_audio, reconcile_with_desktop_player, should_emit_update,
+    SmtcMediaState, SmtcPlaybackStatus,
 };
 
 #[test]
@@ -159,4 +160,46 @@ fn reconcile_smtc_eliminates_browser_start_and_stop_delays() {
     assert_eq!(kept_normal.status, SmtcPlaybackStatus::Playing);
     assert!(!kept_normal.is_twice);
     assert_eq!(kept_normal.title, "Blinding Lights");
+}
+
+#[test]
+fn parse_desktop_player_window_title_handles_netease_qq_spotify_and_filters_generic() {
+    assert_eq!(
+        parse_desktop_player_window_title("FANCY - TWICE - 网易云音乐").as_deref(),
+        Some("FANCY - TWICE")
+    );
+    assert_eq!(
+        parse_desktop_player_window_title("What is Love? - TWICE (트와이스)").as_deref(),
+        Some("What is Love? - TWICE (트와이스)")
+    );
+    assert_eq!(
+        parse_desktop_player_window_title("Strategy - TWICE - QQ音乐").as_deref(),
+        Some("Strategy - TWICE")
+    );
+    assert_eq!(
+        parse_desktop_player_window_title("TWICE - Feel Special - Spotify").as_deref(),
+        Some("TWICE - Feel Special")
+    );
+    assert_eq!(parse_desktop_player_window_title("网易云音乐"), None);
+    assert_eq!(parse_desktop_player_window_title("桌面歌词"), None);
+    assert_eq!(parse_desktop_player_window_title("Spotify Free"), None);
+    assert_eq!(parse_desktop_player_window_title("GDI+ Window (cloudmusic.exe)"), None);
+}
+
+#[test]
+fn reconcile_with_desktop_player_detects_twice_when_smtc_is_empty() {
+    let empty_smtc = SmtcMediaState::default();
+    let playing = reconcile_with_desktop_player(empty_smtc, true, Some("FANCY - TWICE"));
+    assert_eq!(playing.status, SmtcPlaybackStatus::Playing);
+    assert_eq!(playing.title, "FANCY - TWICE");
+    assert!(playing.is_twice);
+
+    let normal = reconcile_with_desktop_player(
+        SmtcMediaState::default(),
+        true,
+        Some("晴天 - 周杰伦"),
+    );
+    assert_eq!(normal.status, SmtcPlaybackStatus::Playing);
+    assert_eq!(normal.title, "晴天 - 周杰伦");
+    assert!(!normal.is_twice);
 }

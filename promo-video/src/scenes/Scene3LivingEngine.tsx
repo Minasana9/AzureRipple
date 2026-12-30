@@ -57,14 +57,13 @@ export const Scene3LivingEngine: React.FC = () => {
     config: SPRING_BOUNCY,
   });
   const musicSwayX = beat === 2 ? Math.sin(frame * 0.16) * 14 : 0;
+  const musicPhase = Math.abs(Math.sin(frame * 0.16));
   const musicBounceY =
-    beat === 2 ? -Math.abs(Math.sin(frame * 0.16)) * (isTwiceSong ? 22 : 12) : 0;
-  const clickCounter = Math.round(
-    interpolate(frame, [250, 480], [124, 256], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-  );
+    beat === 2 ? -Math.pow(musicPhase, 0.85) * (isTwiceSong ? 44 : 14) : 0;
+  const musicScaleY =
+    beat === 2 && isTwiceSong ? 0.94 + musicPhase * 0.13 : 1;
+  const musicScaleX =
+    beat === 2 && isTwiceSong ? 1.07 - musicPhase * 0.1 : 1;
 
   // Beat 3: Sleepy physics
   const sleepSpring = spring({
@@ -184,20 +183,35 @@ export const Scene3LivingEngine: React.FC = () => {
             justifyContent: "center",
           }}
         >
-          {/* TWICE AURORA GLOW */}
+          {/* TWICE OFFICIAL APRICOT & NEON MAGENTA GLOW */}
           {isTwiceSong && (
-            <div
-              style={{
-                position: "absolute",
-                width: 470,
-                height: 470,
-                borderRadius: "50%",
-                background: `conic-gradient(from ${frame * 3}deg, ${COLORS.apricot}, ${COLORS.neonMagenta}, ${COLORS.sakuraPink}, ${COLORS.skyBlue}, ${COLORS.apricot})`,
-                filter: "blur(55px)",
-                opacity: auroraSpring * 0.58,
-                transform: `scale(${0.85 + Math.sin(frame * 0.12) * 0.08})`,
-              }}
-            />
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  width: 480,
+                  height: 480,
+                  borderRadius: "50%",
+                  background: `radial-gradient(circle, ${COLORS.apricot}66 0%, ${COLORS.neonMagenta}52 45%, transparent 74%)`,
+                  filter: "blur(52px)",
+                  opacity: auroraSpring * 0.72,
+                  transform: `scale(${0.88 + Math.sin(frame * 0.12) * 0.08})`,
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 132,
+                  width: 260,
+                  height: 42,
+                  borderRadius: "50%",
+                  background: `linear-gradient(90deg, ${COLORS.apricot}AA, ${COLORS.neonMagenta}99, ${COLORS.apricot}AA)`,
+                  filter: "blur(18px)",
+                  opacity: auroraSpring * (0.58 + (1 - musicPhase) * 0.34),
+                  transform: `scaleX(${0.86 + (1 - musicPhase) * 0.24})`,
+                }}
+              />
+            </>
           )}
 
           {/* Top Status HUD inside stage */}
@@ -247,85 +261,6 @@ export const Scene3LivingEngine: React.FC = () => {
             </div>
           )}
 
-          {beat === 2 && (
-            <div
-              style={{
-                position: "absolute",
-                top: 32,
-                left: 36,
-                right: 36,
-                padding: "18px 26px",
-                borderRadius: 24,
-                background: isTwiceSong
-                  ? `linear-gradient(120deg, ${COLORS.apricot}E8, ${COLORS.neonMagenta}E8)`
-                  : "rgba(255, 255, 255, 0.94)",
-                color: isTwiceSong ? "#FFFFFF" : COLORS.ink,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                boxShadow: isTwiceSong
-                  ? "0 18px 40px rgba(236, 82, 139, 0.35)"
-                  : "0 12px 28px rgba(108, 196, 238, 0.16)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 14,
-                    background: isTwiceSong
-                      ? "rgba(255,255,255,0.24)"
-                      : COLORS.skySoft,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 28,
-                    fontWeight: 900,
-                  }}
-                >
-                  ♪
-                </div>
-                <div>
-                  <div style={{ fontSize: 26, fontWeight: 900 }}>
-                    {isTwiceSong ? "FANCY — TWICE" : "轻音乐 · 专注模式"}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 18,
-                      opacity: 0.9,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {isTwiceSong
-                      ? "★ 识别到 TWICE 歌曲 · 专属极光应援已开启！"
-                      : "网易云 / QQ音乐 / B站 实时跟随律动"}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", gap: 6, alignItems: "flex-end", height: 36 }}>
-                {[0, 1, 2, 3, 4].map((bar) => {
-                  const h =
-                    10 +
-                    Math.abs(Math.sin(frame * 0.22 + bar * 1.1)) *
-                      (isTwiceSong ? 26 : 16);
-                  return (
-                    <div
-                      key={bar}
-                      style={{
-                        width: 6,
-                        height: Math.round(h),
-                        borderRadius: 999,
-                        background: isTwiceSong ? "#FFFFFF" : COLORS.skyBlue,
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {beat === 3 && (
             <div
               style={{
@@ -342,35 +277,6 @@ export const Scene3LivingEngine: React.FC = () => {
               }}
             >
               ☾ 长时间无操作 · 自动进入打盹陪伴模式
-            </div>
-          )}
-
-          {/* Hover Stats Bubble (Beat 2) */}
-          {beat === 2 && (
-            <div
-              style={{
-                position: "absolute",
-                top: 132,
-                padding: "10px 22px",
-                borderRadius: 999,
-                background: "rgba(255, 255, 255, 0.94)",
-                border: `1.5px solid ${
-                  isTwiceSong ? COLORS.neonMagenta : COLORS.skyBlue
-                }`,
-                boxShadow: "0 10px 24px rgba(21, 34, 56, 0.08)",
-                display: "flex",
-                alignItems: "center",
-                gap: 18,
-                fontSize: 20,
-                fontWeight: 800,
-                color: COLORS.ink,
-                zIndex: 5,
-              }}
-            >
-              <span style={{ color: COLORS.neonMagenta }}>♥ {clickCounter}</span>
-              <span style={{ color: COLORS.skyBlue }}>
-                ♪ {isTwiceSong ? "TWICE - FANCY" : "轻音乐 · 专注模式"}
-              </span>
             </div>
           )}
 
@@ -434,10 +340,12 @@ export const Scene3LivingEngine: React.FC = () => {
             style={{
               position: "relative",
               zIndex: 3,
-              marginTop: beat === 1 ? 30 : 65,
+              marginTop: beat === 1 ? 30 : beat === 2 ? 96 : 65,
               transform: `translate(${Math.round(musicSwayX)}px, ${Math.round(
                 typingBounceY + musicBounceY,
-              )}px) rotate(${typingTilt}deg) scaleY(${breathScaleY})`,
+              )}px) rotate(${typingTilt}deg) scale(${musicScaleX}, ${
+                beat === 3 ? breathScaleY : musicScaleY
+              })`,
               filter: isTwiceSong
                 ? "drop-shadow(0 24px 36px rgba(236, 82, 139, 0.42))"
                 : "drop-shadow(0 22px 30px rgba(108, 196, 238, 0.28))",

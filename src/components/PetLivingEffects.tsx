@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import type { LivingParticle, LivingPetState } from "../hooks/useLivingPetSense";
 import { getPetActionConfig } from "../lib/petActionConfigs";
+import { TwiceCheerCanvas } from "./TwiceCheerCanvas";
 
 export type PetLivingEffectsProps = {
   state: LivingPetState;
@@ -10,6 +11,7 @@ export type PetLivingEffectsProps = {
   isZh?: boolean;
   copySeq?: number;
   pasteSeq?: number;
+  jumpDurationMs?: number;
 };
 
 const PARTICLE_GLYPHS: Record<LivingParticle["kind"], string> = {
@@ -25,6 +27,7 @@ export function PetLivingEffects({
   isZh = true,
   copySeq = 0,
   pasteSeq = 0,
+  jumpDurationMs = 700,
 }: PetLivingEffectsProps) {
   const actionConfig = getPetActionConfig(petSlug);
   const memberStyle = {
@@ -150,11 +153,7 @@ export function PetLivingEffects({
         </span>
       </div>
       {state === "music_twice" ? (
-        <div
-          className="pet-twice-aurora-glow"
-          data-testid="pet-twice-aurora-glow"
-          aria-hidden="true"
-        />
+        <TwiceCheerCanvas jumpDurationMs={jumpDurationMs} />
       ) : null}
 
       {state === "sleepy" ? (

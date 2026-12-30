@@ -35,6 +35,7 @@ export type PetSpriteProps = {
   rightTapSrc?: string;
   sleepSrc?: string;
   livingFrameOverride?: LivingFrameOverride;
+  durationOverrideMs?: number | null;
   inputHandlers?: InteractionHandlers;
   motionHandlers?: MotionHandlers;
 };
@@ -57,6 +58,7 @@ export function PetSprite({
   rightTapSrc,
   sleepSrc,
   livingFrameOverride = null,
+  durationOverrideMs = null,
   inputHandlers,
   motionHandlers,
 }: PetSpriteProps) {
@@ -184,7 +186,7 @@ export function PetSprite({
                 "--sprite-url": `url("${convertFileSrc(pet.spritePath)}")`,
                 "--sprite-row": animation.row,
                 "--sprite-frames": animation.frames,
-                "--sprite-duration": `${animation.durationMs}ms`,
+                "--sprite-duration": `${durationOverrideMs ?? animation.durationMs}ms`,
               } as CSSProperties
             }
           />

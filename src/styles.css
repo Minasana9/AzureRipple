@@ -3793,23 +3793,39 @@ select {
 }
 
 /* 3. TWICE High-Energy Music — rhythmic upbeat bounce */
+/* 3. TWICE song cheer — synced gentle sway & light lift around the jumping spritesheet row, plus delicate silhouette glow */
 .pet-living-body[data-living-state="music_twice"] {
-  animation: pet-living-music-twice 0.56s cubic-bezier(0.34, 1.36, 0.64, 1) infinite;
+  filter:
+    drop-shadow(0 0 6px rgba(252, 200, 155, 0.28))
+    drop-shadow(0 0 11px rgba(255, 95, 162, 0.2));
+  animation: pet-living-music-twice var(--twice-jump-duration, 700ms) ease-in-out
+    infinite;
 }
 
 @keyframes pet-living-music-twice {
   0%,
   100% {
-    transform: translateY(2px) rotate(-4.5deg) scale(1.06, 0.93);
+    transform: translate3d(0, 0, 0) rotate(calc(var(--twice-jump-tilt, 3.5deg) * -0.45));
   }
-  30% {
-    transform: translateY(-7px) rotate(1deg) scale(0.95, 1.07);
+  20% {
+    transform: translate3d(calc(var(--twice-jump-sway, 5px) * -0.6), 1px, 0)
+      rotate(calc(var(--twice-jump-tilt, 3.5deg) * -0.8));
   }
-  55% {
-    transform: translateY(2px) rotate(4.5deg) scale(1.06, 0.93);
+  48% {
+    transform: translate3d(
+        calc(var(--twice-jump-sway, 5px) * 0.65),
+        calc(var(--twice-jump-peak, 9px) * -1),
+        0
+      )
+      rotate(var(--twice-jump-tilt, 3.5deg));
   }
-  82% {
-    transform: translateY(-6px) rotate(-1deg) scale(0.96, 1.06);
+  72% {
+    transform: translate3d(
+        calc(var(--twice-jump-sway, 5px) * 0.35),
+        calc(var(--twice-jump-peak, 9px) * -0.25),
+        0
+      )
+      rotate(calc(var(--twice-jump-tilt, 3.5deg) * 0.4));
   }
 }
 
@@ -4402,46 +4418,16 @@ select {
   white-space: nowrap;
 }
 
-/* TWICE 9-color restrained pastel aurora foot glow */
-.pet-twice-aurora-glow {
+/* TWICE multi-layer 360° burst cheer canvas (wide borderless mist + staggered particles + jump-synced bursts) */
+.pet-twice-cheer-canvas {
   position: absolute;
   left: 50%;
-  bottom: -4px;
+  bottom: -6px;
   z-index: 1;
-  width: 86%;
-  height: 20px;
+  width: 412px;
+  height: 420px;
   transform: translateX(-50%);
-  border-radius: 999px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(108, 196, 238, 0.48),
-    rgba(167, 212, 137, 0.46),
-    rgba(249, 168, 201, 0.5),
-    rgba(176, 152, 226, 0.48),
-    rgba(250, 200, 118, 0.48),
-    rgba(128, 214, 198, 0.46),
-    rgba(240, 244, 248, 0.5),
-    rgba(235, 134, 146, 0.46),
-    rgba(96, 142, 224, 0.48)
-  );
-  background-size: 220% 100%;
-  filter: blur(8px);
-  animation: pet-twice-aurora-pulse 3.2s ease-in-out infinite;
-}
-
-@keyframes pet-twice-aurora-pulse {
-  0%,
-  100% {
-    opacity: 0.62;
-    background-position: 0% 50%;
-    transform: translateX(-50%) scaleX(0.95);
-  }
-  50% {
-    opacity: 0.9;
-    background-position: 100% 50%;
-    transform: translateX(-50%) scaleX(1.06);
-  }
 }
 
 /* Late-night sleepy floating Zzz */
@@ -4552,6 +4538,7 @@ select {
   .pet-living-body,
   .pet-typing-desk-svg,
   .pet-twice-aurora-glow,
+  .pet-twice-confetti-item,
   .pet-zzz-char,
   .pet-living-particle,
   .pet-sprite-override-frame,

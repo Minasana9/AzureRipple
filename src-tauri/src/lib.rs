@@ -386,6 +386,11 @@ fn get_pet_window_visible(app: tauri::AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn dismiss_fullscreen_peek(app: tauri::AppHandle) {
+    fullscreen_guard::dismiss_peek(&app);
+}
+
+#[tauri::command]
 fn set_pet_interactions(
     app: tauri::AppHandle,
     prefs: PetInteractionPrefs,
@@ -1100,7 +1105,8 @@ pub fn run() {
             input_sense::get_typing_stats,
             input_sense::reset_today_typing_count,
             smtc::smtc_get_current,
-            smtc::get_system_mute
+            smtc::get_system_mute,
+            dismiss_fullscreen_peek
         ])
         .build(tauri::generate_context!())
         .expect("failed to build TwicePal")

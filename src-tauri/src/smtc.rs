@@ -227,6 +227,119 @@ pub fn parse_browser_window_title(raw_title: &str) -> Option<(String, bool)> {
     }
 }
 
+/// Parses a desktop music/media player window title (e.g. NetEase Cloud Music,
+/// QQ Music, Kugou, Kuwo, Soda/Qishui, Spotify, Apple Music, foobar2000, PotPlayer)
+/// into a clean track title, filtering out generic app-only and auxiliary windows.
+pub fn parse_desktop_player_window_title(raw_title: &str) -> Option<String> {
+    let cleaned_zw: String = raw_title
+        .chars()
+        .filter(|&c| c != '\u{200b}' && c != '\u{feff}')
+        .collect();
+    let mut s = cleaned_zw.trim();
+    if s.is_empty() {
+        return None;
+    }
+
+    for suffix in [
+        " - 网易云音乐",
+        " - QQ音乐",
+        " - 酷狗音乐",
+        " - 酷我音乐",
+        " - 汽水音乐",
+        " - Spotify",
+        " - Apple Music",
+        " - PotPlayer",
+        " - VLC media player",
+        " [foobar2000]",
+        " - foobar2000",
+        " - MusicBee",
+        " - AIMP",
+        " - YesPlayMusic",
+        " - LX Music",
+    ] {
+        if let Some(prefix) = s.strip_suffix(suffix) {
+            s = prefix.trim();
+            break;
+        }
+    }
+
+    let lower = s.to_lowercase();
+    let is_generic = matches!(
+        lower.as_str(),
+        "" | "网易云音乐"
+            | "桌面歌词"
+            | "迷你模式"
+            | "迷你播放器"
+            | "cloudmusic"
+            | "qq音乐"
+            | "qqmusic"
+            | "酷狗音乐"
+            | "kugou"
+            | "酷我音乐"
+            | "汽水音乐"
+            | "spotify"
+            | "spotify free"
+            | "spotify premium"
+            | "apple music"
+            | "itunes"
+            | "foobar2000"
+            | "aimp"
+            | "musicbee"
+            | "yesplaymusic"
+            | "lx music"
+            | "落雪音乐"
+            | "musicfree"
+            | "listen1"
+            | "potplayer"
+            | "vlc media player"
+            | "default ime"
+            | "msctfime ui"
+            | "gdi+ window"
+            | "tooltip"
+    ) || lower.starts_with("gdi+ window");
+
+    if is_generic {
+        None
+    } else {
+        Some(s.to_string())
+    }
+}
+
+/// Bridges desktop music players (e.g. NetEase Cloud Music, QQ Music, Kugou, Spotify)
+/// whose Windows SMTC integration may be disabled or lagging behind WASAPI audio.
+pub fn reconcile_with_desktop_player(
+    state: SmtcMediaState,
+    player_audible: bool,
+    player_title: Option<&str>,
+) -> SmtcMediaState {
+    if !player_audible {
+        return state;
+    }
+
+    if let Some(track) = player_title.map(str::trim).filter(|t| !t.is_empty()) {
+        let track_is_twice = detect_is_twice(track, "");
+        let needs_override = state.status != SmtcPlaybackStatus::Playing
+            || state.title.is_empty()
+            || (track_is_twice && !state.is_twice)
+            || (!state.is_twice && state.title != track);
+        if needs_override {
+            return SmtcMediaState {
+                title: track.to_string(),
+                artist: String::new(),
+                album: String::new(),
+                status: SmtcPlaybackStatus::Playing,
+                is_twice: track_is_twice,
+            };
+        }
+    } else if state.status != SmtcPlaybackStatus::Playing {
+        let mut playing = state;
+        playing.status = SmtcPlaybackStatus::Playing;
+        return playing;
+    }
+
+    state
+}
+
 /// Reconciles potentially lagging Windows SMTC state (e.g. Chromium/Edge's 5–10s start
 /// and 5s pause debounce on HTML5 video sites like Bilibili) with real-time WASAPI audio
 /// session activity and the active browser media tab title.
@@ -347,8 +460,9 @@ pub fn start_monitor(app: AppHandle) {
 #[cfg(target_os = "windows")]
 mod win_smtc {
     use super::{
-        detect_is_twice, parse_browser_window_title, reconcile_smtc_with_live_audio,
-        should_emit_update, SmtcMediaState, SmtcPlaybackStatus, SmtcThreadMsg, SMTC_UPDATE_EVENT,
+        detect_is_twice, parse_browser_window_title, parse_desktop_player_window_title,
+        reconcile_smtc_with_live_audio, reconcile_with_desktop_player, should_emit_update,
+        SmtcMediaState, SmtcPlaybackStatus, SmtcThreadMsg, SMTC_UPDATE_EVENT,
         SYSTEM_MUTE_CHANGE_EVENT,
     };
     use std::collections::{HashMap, HashSet};
@@ -400,6 +514,29 @@ mod win_smtc {
         "arc.exe",
     ];
 
+    const DESKTOP_PLAYER_EXES: &[&str] = &[
+        "cloudmusic.exe",
+        "qqmusic.exe",
+        "kugou.exe",
+        "kwmusic.exe",
+        "soda.exe",
+        "qishuimusic.exe",
+        "douyinmusic.exe",
+        "spotify.exe",
+        "applemusic.exe",
+        "itunes.exe",
+        "foobar2000.exe",
+        "aimp.exe",
+        "musicbee.exe",
+        "yesplaymusic.exe",
+        "lx-music-desktop.exe",
+        "musicfree.exe",
+        "listen1.exe",
+        "potplayermini64.exe",
+        "potplayermini.exe",
+        "vlc.exe",
+    ];
+
     const IGNORED_AUDIO_EXES: &[&str] = &[
         "twicepal.exe",
         "azureripple.exe",
@@ -449,7 +586,9 @@ mod win_smtc {
         pid_exe_cache: HashMap<u32, String>,
         last_external_sound_at: Option<Instant>,
         last_browser_sound_at: Option<Instant>,
+        last_player_sound_at: Option<Instant>,
         active_browser_exes: HashSet<String>,
+        active_player_exes: HashSet<String>,
     }
 
     struct AudioSnapshot {
@@ -457,6 +596,8 @@ mod win_smtc {
         any_external_audible: bool,
         browser_audible: bool,
         browser_tab: Option<(String, bool)>,
+        player_audible: bool,
+        player_title: Option<String>,
         system_muted: Option<bool>,
     }
 
@@ -466,7 +607,9 @@ mod win_smtc {
                 pid_exe_cache: HashMap::with_capacity(32),
                 last_external_sound_at: None,
                 last_browser_sound_at: None,
+                last_player_sound_at: None,
                 active_browser_exes: HashSet::with_capacity(4),
+                active_player_exes: HashSet::with_capacity(4),
             }
         }
 
@@ -507,7 +650,9 @@ mod win_smtc {
             let self_pid = std::process::id();
             let mut external_peak_now = false;
             let mut browser_peak_now = false;
+            let mut player_peak_now = false;
             let mut now_browsers = HashSet::new();
+            let mut now_players = HashSet::new();
             let mut system_muted: Option<bool> = None;
 
             // SAFETY: Thread initialized COM MTA; WASAPI interfaces are released before returning.
@@ -560,6 +705,9 @@ mod win_smtc {
                     if BROWSER_EXES.contains(&exe.as_str()) {
                         browser_peak_now = true;
                         now_browsers.insert(exe);
+                    } else if DESKTOP_PLAYER_EXES.contains(&exe.as_str()) {
+                        player_peak_now = true;
+                        now_players.insert(exe);
                     }
                 }
                 Ok(())
@@ -573,6 +721,10 @@ mod win_smtc {
                 self.last_browser_sound_at = Some(now);
                 self.active_browser_exes = now_browsers;
             }
+            if player_peak_now {
+                self.last_player_sound_at = Some(now);
+                self.active_player_exes = now_players;
+            }
 
             let any_external_audible = self
                 .last_external_sound_at
@@ -580,13 +732,25 @@ mod win_smtc {
             let browser_audible = self
                 .last_browser_sound_at
                 .is_some_and(|t| now.saturating_duration_since(t) <= SILENCE_GRACE);
+            let player_audible = self
+                .last_player_sound_at
+                .is_some_and(|t| now.saturating_duration_since(t) <= SILENCE_GRACE);
 
             if !browser_audible {
                 self.active_browser_exes.clear();
             }
+            if !player_audible {
+                self.active_player_exes.clear();
+            }
 
             let browser_tab = if browser_audible && !self.active_browser_exes.is_empty() {
                 self.find_best_browser_tab()
+            } else {
+                None
+            };
+
+            let player_title = if player_audible && !self.active_player_exes.is_empty() {
+                self.find_best_desktop_player_title()
             } else {
                 None
             };
@@ -596,8 +760,71 @@ mod win_smtc {
                 any_external_audible,
                 browser_audible,
                 browser_tab,
+                player_audible,
+                player_title,
                 system_muted,
             }
+        }
+
+        fn find_best_desktop_player_title(&mut self) -> Option<String> {
+            struct EnumCtx {
+                raw_candidates: Vec<(u32, String)>,
+            }
+
+            // Include non-visible windows so minimized-to-tray players (like NetEase Cloud Music
+            // and QQ Music) still report their active track title.
+            unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+                let len = GetWindowTextLengthW(hwnd);
+                if len <= 0 {
+                    return BOOL(1);
+                }
+                let mut pid: u32 = 0;
+                GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                if pid == 0 {
+                    return BOOL(1);
+                }
+                let mut buf = vec![0u16; (len as usize) + 1];
+                let copied = GetWindowTextW(hwnd, &mut buf);
+                if copied <= 0 {
+                    return BOOL(1);
+                }
+                let title = String::from_utf16_lossy(&buf[..copied as usize]);
+                let ctx = &mut *(lparam.0 as *mut EnumCtx);
+                ctx.raw_candidates.push((pid, title));
+                BOOL(1)
+            }
+
+            let mut ctx = EnumCtx {
+                raw_candidates: Vec::with_capacity(24),
+            };
+            // SAFETY: Synchronous EnumWindows passes stack pointer valid for duration of call.
+            unsafe {
+                let _ = EnumWindows(Some(enum_proc), LPARAM((&mut ctx as *mut EnumCtx) as isize));
+            }
+
+            let mut best_hyphen: Option<String> = None;
+            let mut fallback: Option<String> = None;
+
+            for (pid, raw_title) in ctx.raw_candidates {
+                let Some(exe) = self.exe_name_for_pid(pid) else {
+                    continue;
+                };
+                if !self.active_player_exes.contains(&exe) {
+                    continue;
+                }
+                let Some(clean) = parse_desktop_player_window_title(&raw_title) else {
+                    continue;
+                };
+                if detect_is_twice(&clean, "") {
+                    return Some(clean);
+                }
+                if best_hyphen.is_none() && (clean.contains(" - ") || clean.contains(" — ")) {
+                    best_hyphen = Some(clean);
+                } else if fallback.is_none() {
+                    fallback = Some(clean);
+                }
+            }
+            best_hyphen.or(fallback)
         }
 
         fn find_best_browser_tab(&mut self) -> Option<(String, bool)> {
@@ -905,15 +1132,19 @@ mod win_smtc {
             let now = Instant::now();
             let audio = audio_probe.sample(now);
             emit_mute_if_changed(&app, &muted, audio.system_muted);
-            let reconciled = reconcile_smtc_with_live_audio(
-                &cached_smtc,
-                audio.meter_available,
-                audio.any_external_audible,
-                audio.browser_audible,
-                audio
-                    .browser_tab
-                    .as_ref()
-                    .map(|(title, is_media)| (title.as_str(), *is_media)),
+            let reconciled = reconcile_with_desktop_player(
+                reconcile_smtc_with_live_audio(
+                    &cached_smtc,
+                    audio.meter_available,
+                    audio.any_external_audible,
+                    audio.browser_audible,
+                    audio
+                        .browser_tab
+                        .as_ref()
+                        .map(|(title, is_media)| (title.as_str(), *is_media)),
+                ),
+                audio.player_audible,
+                audio.player_title.as_deref(),
             );
             emit_if_changed(&app, &current, reconciled);
         }
@@ -944,15 +1175,19 @@ mod win_smtc {
 
             let audio = audio_probe.sample(now);
             emit_mute_if_changed(&app, &muted, audio.system_muted);
-            let reconciled = reconcile_smtc_with_live_audio(
-                &cached_smtc,
-                audio.meter_available,
-                audio.any_external_audible,
-                audio.browser_audible,
-                audio
-                    .browser_tab
-                    .as_ref()
-                    .map(|(title, is_media)| (title.as_str(), *is_media)),
+            let reconciled = reconcile_with_desktop_player(
+                reconcile_smtc_with_live_audio(
+                    &cached_smtc,
+                    audio.meter_available,
+                    audio.any_external_audible,
+                    audio.browser_audible,
+                    audio
+                        .browser_tab
+                        .as_ref()
+                        .map(|(title, is_media)| (title.as_str(), *is_media)),
+                ),
+                audio.player_audible,
+                audio.player_title.as_deref(),
             );
             emit_if_changed(&app, &current, reconciled);
         }

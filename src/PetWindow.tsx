@@ -44,6 +44,7 @@ import {
 import { usePetRelaySwitch } from "./hooks/usePetRelaySwitch";
 import { usePetSounds } from "./hooks/usePetSounds";
 import { createTranslator } from "./lib/i18n";
+import { getPetActionConfig } from "./lib/petActionConfigs";
 import { PET_ACTION_PREVIEW_ITEMS } from "./lib/petPlayfulConfig";
 import type { PetWindowSize } from "./lib/appTypes";
 import {
@@ -59,7 +60,7 @@ import {
 } from "./lib/petWindowUi";
 import type { PetWindowSizeSliderDragPayload } from "./lib/petWindowUi";
 
-const PET_FIXED_STAGE_SIZE = { width: 300, height: 460 } as const;
+const PET_FIXED_STAGE_SIZE = { width: 420, height: 480 } as const;
 
 const runContextMenuCommand = async (
   command: Promise<{ errorMessage: string | null }>,
@@ -109,6 +110,15 @@ export function PetWindow() {
   });
   const [fullscreenHidden, setFullscreenHidden] = useState(false);
   const [fullscreenPeeking, setFullscreenPeeking] = useState(false);
+
+  // If the user drags the pet out from the fullscreen peek edge, straighten immediately
+  // and tell Rust not to pull it back to the edge for this fullscreen session.
+  useEffect(() => {
+    if (composed.dragging && fullscreenPeeking) {
+      setFullscreenPeeking(false);
+      void invoke("dismiss_fullscreen_peek").catch(() => undefined);
+    }
+  }, [composed.dragging, fullscreenPeeking]);
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -181,7 +191,8 @@ export function PetWindow() {
         fileShelf.phase === "catch" ||
         living.state === "typing" ||
         living.state === "copy" ||
-        living.state === "paste",
+        living.state === "paste" ||
+        living.state === "music_twice",
       playful.override,
     );
 
@@ -656,6 +667,10 @@ export function PetWindow() {
   }, []);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button === 0 && fullscreenPeeking) {
+      setFullscreenPeeking(false);
+      void invoke("dismiss_fullscreen_peek").catch(() => undefined);
+    }
     motionHandlers.onPointerDown(event);
   };
 
@@ -725,6 +740,18 @@ export function PetWindow() {
     relay.isRelaying ||
     fileShelf.phase === "drag_over" ||
     fileShelf.phase === "catch";
+
+  const isTwiceCheerJump =
+    !livingPhysicsPaused &&
+    living.state === "music_twice" &&
+    displayedComposed.bodySpriteRow === "idle" &&
+    displayedComposed.emotionOverlay === null;
+
+  const renderedComposed = isTwiceCheerJump
+    ? { ...displayedComposed, bodySpriteRow: "jumping" as const }
+    : displayedComposed;
+
+  const twiceJump = getPetActionConfig(selectedPet?.slug).twiceJump;
 
   const livingFrameOverride: LivingFrameOverride = livingPhysicsPaused
     ? null
@@ -823,6 +850,7 @@ export function PetWindow() {
                 isZh={isZhLocale}
                 copySeq={living.copySeq}
                 pasteSeq={living.pasteSeq}
+                jumpDurationMs={twiceJump.durationMs}
               />
               <div
                 className="pet-living-body"
@@ -834,14 +862,23 @@ export function PetWindow() {
                 data-petting-beat={living.pettingSeq % 2}
                 data-copy-beat={living.copySeq % 2}
                 data-paste-beat={living.pasteSeq % 2}
+                style={
+                  {
+                    "--twice-jump-peak": `${twiceJump.peakPx}px`,
+                    "--twice-jump-sway": `${twiceJump.swayPx}px`,
+                    "--twice-jump-tilt": `${twiceJump.tiltDeg}deg`,
+                    "--twice-jump-duration": `${twiceJump.durationMs}ms`,
+                  } as CSSProperties
+                }
               >
                 <PetSprite
                   pet={selectedPet}
-                  composed={displayedComposed}
+                  composed={renderedComposed}
                   scale={petScale}
                   customAnimation={activeCustomAnimation}
                   catchState={fileShelf.phase}
                   livingFrameOverride={livingFrameOverride}
+                  durationOverrideMs={isTwiceCheerJump ? twiceJump.durationMs : null}
                   inputHandlers={inputHandlers}
                 />
               </div>
