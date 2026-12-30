@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -42,6 +42,52 @@ pub struct TypingStatsSnapshot {
 pub fn is_late_night_sleepy(hour: u16, minute: u16, idle_secs: u64) -> bool {
     let is_late_night = hour < 5 || (hour == 5 && minute <= 30);
     is_late_night && idle_secs >= LATE_NIGHT_IDLE_THRESHOLD_SECS
+}
+
+/// Tracks currently pressed physical keys purely in volatile memory to ignore
+/// OS auto-repeat events while a key is held down. Key tokens are never logged,
+/// persisted, or transmitted.
+#[derive(Debug, Default)]
+pub struct PressedKeyFilter {
+    held: HashSet<u32>,
+}
+
+impl PressedKeyFilter {
+    pub fn new() -> Self {
+        Self {
+            held: HashSet::with_capacity(16),
+        }
+    }
+
+    /// Returns `true` only on the initial key-down transition (first press).
+    /// Repeated key-down packets while held return `false`. Key-up clears the key.
+    pub fn on_key_event(&mut self, key_token: u32, is_key_down: bool) -> bool {
+        if is_key_down {
+            self.held.insert(key_token)
+        } else {
+            self.held.remove(&key_token);
+            false
+        }
+    }
+
+    /// Clears any stale held keys (e.g. if a key-up was missed during UAC/lock).
+    pub fn clear(&mut self) {
+        self.held.clear();
+    }
+
+    pub fn held_len(&self) -> usize {
+        self.held.len()
+    }
+}
+
+/// Builds a volatile hardware key token from Raw Input keyboard fields without
+/// storing or translating character content.
+pub fn raw_key_token(make_code: u16, flags: u16, vkey: u16) -> u32 {
+    if make_code != 0 {
+        u32::from(make_code) | (u32::from(flags & 0x06) << 16)
+    } else {
+        0x8000_0000 | u32::from(vkey)
+    }
 }
 
 /// Alternates hand side purely by parity of the monotonic counter — never inspects any key code.
@@ -198,9 +244,9 @@ pub fn start_monitor(app: AppHandle) {
 #[cfg(target_os = "windows")]
 mod win_input {
     use super::{
-        compute_typing_speed_cps, is_late_night_sleepy, local_date_and_time,
-        save_typing_stats_to_path, side_for_count, PersistedTypingStats, TypingPulsePayload,
-        IDLE_SLEEP_CHANGE_EVENT, TYPING_PULSE_EVENT,
+        compute_typing_speed_cps, is_late_night_sleepy, local_date_and_time, raw_key_token,
+        save_typing_stats_to_path, side_for_count, PersistedTypingStats, PressedKeyFilter,
+        TypingPulsePayload, IDLE_SLEEP_CHANGE_EVENT, TYPING_PULSE_EVENT,
     };
     use std::cell::RefCell;
     use std::collections::VecDeque;
@@ -243,6 +289,7 @@ mod win_input {
         stats_path: PathBuf,
         timestamps: VecDeque<Instant>,
         last_emit: Option<Instant>,
+        pressed_keys: PressedKeyFilter,
     }
 
     thread_local! {
@@ -338,6 +385,11 @@ mod win_input {
             }
         }
         let idle_secs = system_idle_secs();
+        // If no input occurred for >= 3s, clear any orphaned held-key state
+        // (e.g. from UAC prompts or screen lock dropping a key-up event).
+        if idle_secs >= 3 && ctx.pressed_keys.held_len() > 0 {
+            ctx.pressed_keys.clear();
+        }
         let next_sleepy = is_late_night_sleepy(hour, minute, idle_secs);
         let prev_sleepy = ctx.sleepy.swap(next_sleepy, Ordering::SeqCst);
         if prev_sleepy != next_sleepy {
@@ -371,18 +423,20 @@ mod win_input {
                     &mut size,
                     std::mem::size_of::<RAWINPUTHEADER>() as u32,
                 );
-                // Privacy guarantee: inspect ONLY device type and key-down flag.
-                // Never read, store, or transmit VKey / MakeCode / character content.
+                // Privacy guarantee: only use volatile hardware scan token to
+                // deduplicate key-hold auto-repeat; never log, store, or transmit key content.
                 if res != u32::MAX && raw.header.dwType == RIM_TYPEKEYBOARD.0 {
-                    let flags = raw.data.keyboard.Flags;
+                    let kb = raw.data.keyboard;
+                    let flags = kb.Flags;
                     let is_key_down = (flags & (RI_KEY_BREAK as u16)) == 0;
-                    if is_key_down {
-                        CONTEXT.with(|cell| {
-                            if let Some(ctx) = cell.borrow_mut().as_mut() {
+                    let token = raw_key_token(kb.MakeCode, flags, kb.VKey);
+                    CONTEXT.with(|cell| {
+                        if let Some(ctx) = cell.borrow_mut().as_mut() {
+                            if ctx.pressed_keys.on_key_event(token, is_key_down) {
                                 handle_key_down_pulse(ctx);
                             }
-                        });
-                    }
+                        }
+                    });
                 }
                 LRESULT(0)
             }
@@ -436,6 +490,7 @@ mod win_input {
                 stats_path,
                 timestamps: VecDeque::with_capacity(64),
                 last_emit: None,
+                pressed_keys: PressedKeyFilter::new(),
             });
         });
 

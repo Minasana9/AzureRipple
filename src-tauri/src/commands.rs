@@ -5,8 +5,41 @@ use crate::window_placement::{
     animate_pet_window_to_offscreen_right, keep_pet_window_on_top, place_window_bottom_right,
     schedule_pet_window_z_order_reassertions,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 use tauri::Manager;
+
+static PET_DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PetLogicalHitRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    #[serde(default)]
+    pub expand_on_external_drag: bool,
+}
+
+#[derive(Default)]
+pub struct PetHitTestState {
+    rects: Arc<Mutex<Option<Vec<PetLogicalHitRect>>>>,
+}
+
+#[tauri::command]
+pub fn set_pet_hit_rects(
+    state: tauri::State<'_, PetHitTestState>,
+    rects: Vec<PetLogicalHitRect>,
+) -> Result<(), String> {
+    if let Ok(mut guard) = state.rects.lock() {
+        *guard = Some(rects);
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +54,7 @@ pub fn resize_pet_window_centered(
     app: tauri::AppHandle,
     width: f64,
     height: f64,
+    anchor: Option<String>,
 ) -> Result<(), String> {
     let window = app
         .get_webview_window("pet")
@@ -44,9 +78,14 @@ pub fn resize_pet_window_centered(
     }
 
     let center_x = old_pos.x as f64 + old_outer.width as f64 / 2.0;
-    let center_y = old_pos.y as f64 + old_outer.height as f64 / 2.0;
     let new_x = (center_x - new_outer_w as f64 / 2.0).round() as i32;
-    let new_y = (center_y - new_outer_h as f64 / 2.0).round() as i32;
+    let new_y = if anchor.as_deref() == Some("bottom") {
+        let old_bottom = old_pos.y + old_outer.height as i32;
+        old_bottom - new_outer_h
+    } else {
+        let center_y = old_pos.y as f64 + old_outer.height as f64 / 2.0;
+        (center_y - new_outer_h as f64 / 2.0).round() as i32
+    };
 
     #[cfg(target_os = "windows")]
     {
@@ -165,5 +204,194 @@ pub fn run_pet_enter_window_animation(
             let _ = place_window_bottom_right(&window);
             Err(error.to_string())
         }
+    }
+}
+
+/// Native Win32 cursor-tracking drag loop for the `WS_EX_NOACTIVATE` pet window.
+/// Unlike `WM_NCLBUTTONDOWN(HTCAPTION)`, this never fails due to WebView2 child
+/// HWND mouse capture or `WS_EX_NOACTIVATE`, never steals focus, and resolves
+/// at the exact instant the physical left mouse button is released.
+#[tauri::command(async)]
+pub async fn start_pet_window_drag(app: tauri::AppHandle) -> Result<u32, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::time::Duration;
+        use windows::Win32::Foundation::{HWND, POINT, RECT};
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetCursorPos, GetWindowRect, SetWindowPos, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
+        };
+
+        let window = app
+            .get_webview_window("pet")
+            .ok_or_else(|| "pet window is not available".to_string())?;
+        let _ = window.set_ignore_cursor_events(false);
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        let hwnd_raw = hwnd.0 as isize;
+
+        if PET_DRAG_ACTIVE.swap(true, Ordering::SeqCst) {
+            return Ok(0);
+        }
+
+        struct DragResetGuard;
+        impl Drop for DragResetGuard {
+            fn drop(&mut self) {
+                PET_DRAG_ACTIVE.store(false, Ordering::SeqCst);
+            }
+        }
+
+        return tauri::async_runtime::spawn_blocking(move || {
+            let _guard = DragResetGuard;
+            let hwnd = HWND(hwnd_raw as *mut _);
+            let mut start_cursor = POINT::default();
+            let mut start_rect = RECT::default();
+            unsafe {
+                if GetCursorPos(&mut start_cursor).is_err()
+                    || GetWindowRect(hwnd, &mut start_rect).is_err()
+                {
+                    return Ok(0);
+                }
+            }
+
+            let mut last_x = start_cursor.x;
+            let mut last_y = start_cursor.y;
+            let mut total_dx: u32 = 0;
+
+            while !crate::is_exiting() {
+                let lbutton_down = (unsafe { GetAsyncKeyState(0x01) } as u16 & 0x8000) != 0;
+                if !lbutton_down {
+                    break;
+                }
+
+                let mut cur = POINT::default();
+                if unsafe { GetCursorPos(&mut cur) }.is_ok()
+                    && (cur.x != last_x || cur.y != last_y)
+                {
+                    total_dx = total_dx.saturating_add((cur.x - last_x).unsigned_abs());
+                    last_x = cur.x;
+                    last_y = cur.y;
+                    let new_x = start_rect.left + (cur.x - start_cursor.x);
+                    let new_y = start_rect.top + (cur.y - start_cursor.y);
+                    unsafe {
+                        let _ = SetWindowPos(
+                            hwnd,
+                            None,
+                            new_x,
+                            new_y,
+                            0,
+                            0,
+                            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+                        );
+                    }
+                }
+
+                std::thread::sleep(Duration::from_millis(4));
+            }
+
+            Ok(total_dx)
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let window = app
+            .get_webview_window("pet")
+            .ok_or_else(|| "pet window is not available".to_string())?;
+        window.start_dragging().map_err(|e| e.to_string())?;
+        Ok(0)
+    }
+}
+
+pub fn start_pet_hit_test_monitor(app: tauri::AppHandle) {
+    let state = PetHitTestState::default();
+    #[cfg(target_os = "windows")]
+    let rects_arc = Arc::clone(&state.rects);
+    app.manage(state);
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::time::Duration;
+        use tauri::{Emitter, EventTarget};
+        use windows::Win32::Foundation::{POINT, RECT};
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+        use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
+
+        let _ = std::thread::Builder::new()
+            .name("azureripple-pet-hittest".to_string())
+            .spawn(move || {
+                let mut current_ignore = false;
+                while !crate::is_exiting() {
+                    std::thread::sleep(Duration::from_millis(16));
+
+                    if PET_DRAG_ACTIVE.load(Ordering::SeqCst) {
+                        if current_ignore {
+                            if let Some(win) = app.get_webview_window("pet") {
+                                let _ = win.set_ignore_cursor_events(false);
+                            }
+                            current_ignore = false;
+                        }
+                        continue;
+                    }
+
+                    let rects = match rects_arc.lock() {
+                        Ok(guard) => match guard.as_ref() {
+                            Some(list) => list.clone(),
+                            None => continue,
+                        },
+                        Err(_) => continue,
+                    };
+
+                    let Some(win) = app.get_webview_window("pet") else {
+                        continue;
+                    };
+                    if !win.is_visible().unwrap_or(false) {
+                        continue;
+                    }
+                    let Ok(hwnd) = win.hwnd() else {
+                        continue;
+                    };
+                    let scale = win.scale_factor().unwrap_or(1.0).max(0.25);
+
+                    let mut cursor = POINT::default();
+                    let mut wr = RECT::default();
+                    let ok = unsafe {
+                        GetCursorPos(&mut cursor).is_ok() && GetWindowRect(hwnd, &mut wr).is_ok()
+                    };
+                    if !ok {
+                        continue;
+                    }
+
+                    let lx = (cursor.x - wr.left) as f64 / scale;
+                    let ly = (cursor.y - wr.top) as f64 / scale;
+                    let lbutton_down = (unsafe { GetAsyncKeyState(0x01) } as u16 & 0x8000) != 0;
+
+                    let inside = rects.iter().any(|r| {
+                        let pad = if lbutton_down && r.expand_on_external_drag {
+                            36.0
+                        } else {
+                            0.0
+                        };
+                        lx >= r.x - pad
+                            && lx <= r.x + r.width + pad
+                            && ly >= r.y - pad
+                            && ly <= r.y + r.height + pad
+                    });
+
+                    let want_ignore = !inside;
+                    if want_ignore != current_ignore {
+                        current_ignore = want_ignore;
+                        let _ = win.set_ignore_cursor_events(want_ignore);
+                        if want_ignore {
+                            let _ = app.emit_to(
+                                EventTarget::webview_window("pet"),
+                                "pet-cursor-outside",
+                                (),
+                            );
+                        }
+                    }
+                }
+            });
     }
 }

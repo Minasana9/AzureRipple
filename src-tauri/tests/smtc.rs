@@ -33,6 +33,8 @@ fn detect_is_twice_rejects_unrelated_and_substring_false_positives() {
     assert!(!detect_is_twice("Banana Song", "Minions"));
     assert!(!detect_is_twice("Promoting Peace", "Indie Band"));
     assert!(!detect_is_twice("Criminal", "Taemin"));
+    assert!(!detect_is_twice("Minasana9/TwicePal", ""));
+    assert!(!detect_is_twice("TwicePal Desktop Pet", "TwicePal"));
     assert!(!detect_is_twice("", ""));
 }
 
@@ -138,4 +140,23 @@ fn reconcile_smtc_eliminates_browser_start_and_stop_delays() {
     assert_eq!(kept_bg.status, SmtcPlaybackStatus::Playing);
     assert!(kept_bg.is_twice);
     assert_eq!(kept_bg.title, "【4K 中字】TWICE - SIGNAL 打歌舞台");
+
+    // 4. Non-TWICE playback must NOT be hijacked into is_twice=true by a non-media tab mentioning TWICE.
+    let normal_song = SmtcMediaState {
+        title: "Blinding Lights".to_string(),
+        artist: "The Weeknd".to_string(),
+        album: String::new(),
+        status: SmtcPlaybackStatus::Playing,
+        is_twice: false,
+    };
+    let kept_normal = reconcile_smtc_with_live_audio(
+        &normal_song,
+        true,
+        true,
+        true,
+        Some(("TWICE wiki - Wikipedia", false)),
+    );
+    assert_eq!(kept_normal.status, SmtcPlaybackStatus::Playing);
+    assert!(!kept_normal.is_twice);
+    assert_eq!(kept_normal.title, "Blinding Lights");
 }

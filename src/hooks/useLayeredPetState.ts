@@ -24,6 +24,7 @@ export type UseLayeredPetStateResult = {
   bindInput: () => InteractionHandlers;
   bindMotion: () => MotionHandlers;
   notifyFailed: () => void;
+  wasDraggingRecently: () => boolean;
 };
 
 export function useLayeredPetState(opts?: {
@@ -71,5 +72,6 @@ export function useLayeredPetState(opts?: {
     bindInput: () => interaction.handlers,
     bindMotion: () => motion.handlers,
     notifyFailed: interaction.notifyFailed,
+    wasDraggingRecently: motion.wasDraggingRecently,
   };
 }

@@ -37,7 +37,6 @@ impl Default for SmtcMediaState {
 }
 
 const TWICE_SUBSTRING_KEYWORDS: &[&str] = &[
-    "twice",
     "트와이스",
     "兔瓦斯",
     "nayeon",
@@ -69,7 +68,7 @@ const TWICE_SUBSTRING_KEYWORDS: &[&str] = &[
     "미나",
 ];
 
-const TWICE_WORD_KEYWORDS: &[&str] = &["momo", "sana", "mina"];
+const TWICE_WORD_KEYWORDS: &[&str] = &["twice", "momo", "sana", "mina"];
 
 fn contains_ascii_word(haystack: &str, needle: &str) -> bool {
     let bytes = haystack.as_bytes();
@@ -250,12 +249,11 @@ pub fn reconcile_smtc_with_live_audio(
     //    browser's live media tab title.
     if browser_audible {
         if let Some((tab_title, is_media_site)) = browser_tab {
-            let tab_is_twice = detect_is_twice(tab_title, "");
+            let tab_is_twice = is_media_site && detect_is_twice(tab_title, "");
             let smtc_not_playing = smtc.status != SmtcPlaybackStatus::Playing;
-            let active_media_tab_switched =
-                (is_media_site || tab_is_twice) && smtc.title != tab_title;
+            let active_media_tab_switched = is_media_site && smtc.title != tab_title;
 
-            if smtc_not_playing || active_media_tab_switched {
+            if (smtc_not_playing && is_media_site) || active_media_tab_switched {
                 return SmtcMediaState {
                     title: tab_title.to_string(),
                     artist: String::new(),
@@ -263,6 +261,11 @@ pub fn reconcile_smtc_with_live_audio(
                     status: SmtcPlaybackStatus::Playing,
                     is_twice: tab_is_twice,
                 };
+            }
+            if smtc_not_playing && !smtc.title.is_empty() {
+                let mut resumed = smtc.clone();
+                resumed.status = SmtcPlaybackStatus::Playing;
+                return resumed;
             }
         } else if smtc.status != SmtcPlaybackStatus::Playing && !smtc.title.is_empty() {
             // Browser resumed playing the already-known SMTC track before SMTC flipped to Playing.
@@ -618,7 +621,7 @@ mod win_smtc {
                 else {
                     continue;
                 };
-                if is_media_site || detect_is_twice(&clean_title, "") {
+                if is_media_site {
                     return Some((clean_title, is_media_site));
                 }
                 if fallback.is_none() {

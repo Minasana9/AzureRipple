@@ -4,6 +4,7 @@ import type { PetStateId } from "../lib/appTypes";
 import type { ComposedView, EmotionOverlayId } from "../lib/petAnimation";
 import {
   CLICK_INTERACTION_PRESETS,
+  MANUAL_PREVIEW_DURATION_MS,
   RANDOM_IDLE_CONFIG,
 } from "../lib/petPlayfulConfig";
 
@@ -228,6 +229,12 @@ export function usePetPlayfulBehavior(
         emotionOverlay: null,
         source: "manual-preview",
       });
+      activeTimerRef.current = window.setTimeout(() => {
+        activeTimerRef.current = null;
+        setOverride((current) =>
+          current?.source === "manual-preview" ? null : current,
+        );
+      }, MANUAL_PREVIEW_DURATION_MS);
     },
     [clearActiveTimer, clearIdleScheduleTimer],
   );

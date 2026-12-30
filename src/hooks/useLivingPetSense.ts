@@ -387,6 +387,14 @@ export function useLivingPetSense(opts?: {
             if (disposed) return;
             setTodayClickCount(typeof event.payload === "number" ? event.payload : 0);
           }),
+          listen("pet-cursor-outside", () => {
+            if (disposed) return;
+            if (hoverTimerRef.current !== null) {
+              window.clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = null;
+            }
+            setHoverStatsVisible(false);
+          }),
         ]);
         if (disposed) {
           cleanups.forEach((fn) => fn());

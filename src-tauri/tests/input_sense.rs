@@ -1,6 +1,6 @@
 use azureripple_lib::input_sense::{
-    compute_typing_speed_cps, is_late_night_sleepy, load_typing_stats_from_path,
-    save_typing_stats_to_path, side_for_count, PersistedTypingStats,
+    compute_typing_speed_cps, is_late_night_sleepy, load_typing_stats_from_path, raw_key_token,
+    save_typing_stats_to_path, side_for_count, PersistedTypingStats, PressedKeyFilter,
 };
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -73,4 +73,30 @@ fn typing_stats_persist_roundtrip_and_reset_on_new_day() {
             today_count: 0,
         }
     );
+}
+
+#[test]
+fn pressed_key_filter_triggers_once_per_press_and_ignores_hold_repeats() {
+    let mut filter = PressedKeyFilter::new();
+    let key_a = raw_key_token(0x1E, 0, 0x41);
+    let key_b = raw_key_token(0x30, 0, 0x42);
+
+    // Initial key-down triggers once; repeated key-downs while held are ignored.
+    assert!(filter.on_key_event(key_a, true));
+    assert!(!filter.on_key_event(key_a, true));
+    assert!(!filter.on_key_event(key_a, true));
+
+    // Pressing a different key while A is still held still triggers once.
+    assert!(filter.on_key_event(key_b, true));
+    assert!(!filter.on_key_event(key_b, true));
+
+    // Key-up never triggers, and releasing allows the next press to trigger again.
+    assert!(!filter.on_key_event(key_a, false));
+    assert!(filter.on_key_event(key_a, true));
+    assert!(!filter.on_key_event(key_a, true));
+
+    // Stale clear resets all held keys.
+    filter.clear();
+    assert_eq!(filter.held_len(), 0);
+    assert!(filter.on_key_event(key_b, true));
 }

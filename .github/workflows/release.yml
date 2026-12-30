@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Read version from tauri.conf.json
         id: version
@@ -74,16 +76,101 @@ jobs:
         if: steps.version.outputs.should_release == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Load release notes
+      - name: Generate release notes
         if: steps.version.outputs.should_release == 'true'
         id: notes
         shell: pwsh
         run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $tag = "${{ steps.version.outputs.tag }}"
+          $body = ""
+
+          # If RELEASE_NOTES.md was explicitly updated for this version, prefer it.
           if (Test-Path "RELEASE_NOTES.md") {
-            $body = Get-Content -Path "RELEASE_NOTES.md" -Raw -Encoding UTF8
-          } else {
-            $body = "See the assets below to download and install TwicePal."
+            $manual = Get-Content -Path "RELEASE_NOTES.md" -Raw -Encoding UTF8
+            $escapedVer = [regex]::Escape($ver)
+            if ($manual -match "(?im)^##\s+.*v?$escapedVer\b") {
+              Write-Host "Using manual RELEASE_NOTES.md matching $ver"
+              $body = $manual.Trim()
+            }
           }
+
+          if (-not $body) {
+            Write-Host "Auto-generating release notes from git commits for $tag"
+            $allTags = git tag --sort=-v:refname | Where-Object { $_ -and $_ -ne $tag }
+            $prevTag = $allTags | Select-Object -First 1
+
+            $logArgs = if ($prevTag) {
+              @("log", "$prevTag..HEAD", "--no-merges", "--pretty=format:%s")
+            } else {
+              @("log", "-n", "20", "--no-merges", "--pretty=format:%s")
+            }
+            $commits = @(git @logArgs | Where-Object { $_ -and $_.Trim() })
+
+            $features = New-Object System.Collections.Generic.List[string]
+            $fixes = New-Object System.Collections.Generic.List[string]
+            $improvements = New-Object System.Collections.Generic.List[string]
+            $others = New-Object System.Collections.Generic.List[string]
+
+            foreach ($raw in $commits) {
+              $msg = $raw.Trim()
+              if ($msg -match '^(?<type>[a-zA-Z]+)(?:\((?<scope>[^)]+)\))?!?:\s*(?<desc>.+)$') {
+                $type = $Matches['type'].ToLower()
+                $scope = $Matches['scope']
+                $desc = $Matches['desc'].Trim()
+                $line = if ($scope) { "- **$scope**：$desc" } else { "- $desc" }
+                switch ($type) {
+                  "feat"     { $features.Add($line) }
+                  "fix"      { $fixes.Add($line) }
+                  "perf"     { $improvements.Add($line) }
+                  "refactor" { $improvements.Add($line) }
+                  "style"    { $improvements.Add($line) }
+                  default    { $others.Add($line) }
+                }
+              } else {
+                $others.Add("- $msg")
+              }
+            }
+
+            $lines = New-Object System.Collections.Generic.List[string]
+            $lines.Add("## TwicePal $tag")
+            $lines.Add("")
+
+            if ($features.Count -gt 0) {
+              $lines.Add("### ✨ 新功能")
+              $features | ForEach-Object { $lines.Add($_) }
+              $lines.Add("")
+            }
+            if ($fixes.Count -gt 0) {
+              $lines.Add("### 🐛 问题修复")
+              $fixes | ForEach-Object { $lines.Add($_) }
+              $lines.Add("")
+            }
+            if ($improvements.Count -gt 0) {
+              $lines.Add("### ⚡ 体验与优化")
+              $improvements | ForEach-Object { $lines.Add($_) }
+              $lines.Add("")
+            }
+            if ($others.Count -gt 0) {
+              $lines.Add("### 🔧 其他更新")
+              $others | ForEach-Object { $lines.Add($_) }
+              $lines.Add("")
+            }
+            if ($features.Count -eq 0 -and $fixes.Count -eq 0 -and $improvements.Count -eq 0 -and $others.Count -eq 0) {
+              $lines.Add("- 常规维护与稳定性优化")
+              $lines.Add("")
+            }
+
+            $lines.Add("### 📦 下载与安装（Windows）")
+            $lines.Add("- 安装版：``TwicePal_${ver}_x64-setup.exe``（支持应用内自动更新）")
+            if ($prevTag) {
+              $lines.Add("")
+              $lines.Add("**完整变更记录**：https://github.com/${{ github.repository }}/compare/$prevTag...$tag")
+            }
+
+            $body = ($lines -join "`n").Trim()
+          }
+
           $eof = "EOF_$([Guid]::NewGuid().ToString('N'))"
           "body<<$eof" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
           $body | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append

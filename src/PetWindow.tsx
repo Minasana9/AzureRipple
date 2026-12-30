@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Package } from "lucide-react";
@@ -58,6 +59,8 @@ import {
 } from "./lib/petWindowUi";
 import type { PetWindowSizeSliderDragPayload } from "./lib/petWindowUi";
 
+const PET_FIXED_STAGE_SIZE = { width: 300, height: 460 } as const;
+
 const runContextMenuCommand = async (
   command: Promise<{ errorMessage: string | null }>,
 ) => {
@@ -93,7 +96,7 @@ export function PetWindow() {
     typeof (window as { __TAURI__?: unknown }).__TAURI__ !== "undefined";
   const initialContentResizeAnchorReleaseMs = 250;
   const openPetContextMenuRef = useRef<() => void>(() => undefined);
-  const { layers, composed, bindInput, bindMotion, notifyFailed } = useLayeredPetState({
+  const { layers, composed, bindInput, bindMotion, notifyFailed, wasDraggingRecently } = useLayeredPetState({
     onLongPress: isMac ? () => openPetContextMenuRef.current() : undefined,
     onInteractionSound: playInteractionSound,
   });
@@ -159,7 +162,14 @@ export function PetWindow() {
   const baseComposed =
     startup.composedOverride ??
     relay.composedOverride ??
-    applyPlayfulOverride(composed, false, playful.override);
+    applyPlayfulOverride(
+      composed,
+      relay.isRelaying ||
+        fileShelf.phase === "drag_over" ||
+        fileShelf.phase === "catch" ||
+        living.state === "typing",
+      playful.override,
+    );
 
   const activeCustomAnimation =
     !composed.dragging &&
@@ -247,6 +257,7 @@ export function PetWindow() {
     onSwitchPet: (petId) => {
       const target = installedPets.find((pet) => pet.id === petId);
       if (target) {
+        fileShelf.closeShelf();
         void relay.switchPetWithRelay(target);
       }
     },
@@ -255,12 +266,18 @@ export function PetWindow() {
     },
     onPopupFailed: notifyFailed,
   });
+  const isWindowsRuntime =
+    typeof window !== "undefined" &&
+    "__TAURI_INTERNALS__" in window &&
+    /windows/i.test(navigator.userAgent);
+  const winStageInitializedRef = useRef(false);
+
   const effectivePetWindowSize = sliderPreviewSize ?? petWindowSize;
   const configuredPetScale = petWindowScaleFromSize(effectivePetWindowSize);
   const hasOverlayAbovePet =
-    Boolean(displayedPlayfulBubble) || fileShelf.shelfOpen;
+    Boolean(displayedPlayfulBubble) || (fileShelf.shelfOpen && !hideAllMessages);
   const fitPetScale =
-    selectedPet && !hasOverlayAbovePet && !sliderResizing
+    selectedPet && !isWindowsRuntime && !hasOverlayAbovePet && !sliderResizing
       ? Math.max(
           0.01,
           Math.min(
@@ -275,9 +292,20 @@ export function PetWindow() {
       ? sliderScaleLock.startScale
       : fitPetScale;
 
-  const resizeToStack = (anchor: "center" | "resetPosition" = "center") => {
+  const resizeToStack = (
+    anchor: "center" | "bottom" | "resetPosition" = "bottom",
+  ) => {
     if (sliderDraggingRef.current || isDraggingRef.current || !stackRef.current) {
       return Promise.resolve();
+    }
+    if (isWindowsRuntime) {
+      return anchor === "resetPosition"
+        ? resizeCurrentPetWindowToResetPosition(PET_FIXED_STAGE_SIZE)
+        : resizeCurrentPetWindowFromCenter(
+            PET_FIXED_STAGE_SIZE,
+            () => isDraggingRef.current || sliderDraggingRef.current,
+            "bottom",
+          );
     }
     const nextSize = petWindowStackContentSize(stackRef.current);
     return anchor === "resetPosition"
@@ -285,6 +313,7 @@ export function PetWindow() {
       : resizeCurrentPetWindowFromCenter(
           nextSize,
           () => isDraggingRef.current || sliderDraggingRef.current,
+          anchor,
         );
   };
 
@@ -334,11 +363,18 @@ export function PetWindow() {
       return;
     }
 
+    // On Windows runtime, expand the transparent stage ONCE to PET_FIXED_STAGE_SIZE
+    // (300x460 bottom-anchored) and NEVER call SetWindowPos again when opening/closing
+    // the file shelf or bubbles. This completely eliminates DWM/WebView2 resize ghosting!
+    if (isWindowsRuntime && winStageInitializedRef.current) {
+      return;
+    }
+
     // Preserve the bottom-right placement the Rust slide-in landed on.
     // A reset-position resize here would setSize() to the new stack content
     // size (now including agent messages) and shift window-left to keep the
     // right edge against the monitor, visually nudging the centered pet to
-    // the left. After this single skip, later resizes use the "center"
+    // the left. After this single skip, later resizes use the "bottom"
     // anchor and stay stable.
     if (
       startupHadOverrideRef.current &&
@@ -346,6 +382,10 @@ export function PetWindow() {
     ) {
       initialContentResizePendingRef.current = false;
       startupHadOverrideRef.current = false;
+      if (isWindowsRuntime) {
+        winStageInitializedRef.current = true;
+        void resizeToStack("bottom");
+      }
       return;
     }
 
@@ -353,17 +393,21 @@ export function PetWindow() {
       const anchor =
         initialContentResizePendingRef.current && stackRef.current
           ? "resetPosition"
-          : "center";
+          : "bottom";
       if (anchor === "resetPosition" && initialContentResizeReleaseTimerRef.current === null) {
         initialContentResizeReleaseTimerRef.current = window.setTimeout(() => {
           initialContentResizePendingRef.current = false;
           initialContentResizeReleaseTimerRef.current = null;
         }, initialContentResizeAnchorReleaseMs);
       }
+      if (isWindowsRuntime) {
+        winStageInitializedRef.current = true;
+      }
       void resizeToStack(anchor);
     });
     return () => window.cancelAnimationFrame(animationFrame);
   }, [
+    isWindowsRuntime,
     selectedPet?.id,
     petScale,
     displayedPlayfulBubble,
@@ -373,6 +417,96 @@ export function PetWindow() {
     composed.dragging,
     viewportSize.height,
     viewportSize.width,
+  ]);
+
+  // Report tight interactive hit-test rectangles to Rust on Windows so all
+  // transparent space outside the character body & open popovers is click-through.
+  useEffect(() => {
+    if (!isWindowsRuntime) return;
+    const SyncRects = () => {
+      const root = stackRef.current;
+      if (!root) return;
+      const rects: Array<{
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        expandOnExternalDrag?: boolean;
+      }> = [];
+
+      const spriteEl = root.querySelector<HTMLElement>(".pet-sprite-frame");
+      if (spriteEl) {
+        const r = spriteEl.getBoundingClientRect();
+        // Inset transparent sprite margins (~16% L/R, ~12% top, ~4% bottom)
+        // so grab cursor and clicks only trigger on the actual character body!
+        const insetX = r.width * 0.16;
+        const insetTop = r.height * 0.12;
+        const insetBottom = r.height * 0.04;
+        rects.push({
+          x: Math.round(r.left + insetX),
+          y: Math.round(r.top + insetTop),
+          width: Math.max(24, Math.round(r.width - insetX * 2)),
+          height: Math.max(24, Math.round(r.height - insetTop - insetBottom)),
+          expandOnExternalDrag: true,
+        });
+      }
+
+      const badgeEl = root.querySelector<HTMLElement>(".pet-shelf-badge");
+      if (badgeEl) {
+        const r = badgeEl.getBoundingClientRect();
+        rects.push({
+          x: Math.round(r.left - 3),
+          y: Math.round(r.top - 3),
+          width: Math.round(r.width + 6),
+          height: Math.round(r.height + 6),
+        });
+      }
+
+      const shelfEl = root.querySelector<HTMLElement>(".pet-shelf-popover");
+      if (shelfEl) {
+        const r = shelfEl.getBoundingClientRect();
+        rects.push({
+          x: Math.round(r.left - 6),
+          y: Math.round(r.top - 6),
+          width: Math.round(r.width + 12),
+          height: Math.round(r.height + 14),
+        });
+      }
+
+      const bubbleEl = root.querySelector<HTMLElement>(".pet-playful-bubble");
+      if (bubbleEl) {
+        const r = bubbleEl.getBoundingClientRect();
+        rects.push({
+          x: Math.round(r.left - 2),
+          y: Math.round(r.top - 2),
+          width: Math.round(r.width + 4),
+          height: Math.round(r.height + 4),
+        });
+      }
+
+      if (rects.length > 0) {
+        void invoke("set_pet_hit_rects", { rects }).catch(() => undefined);
+      }
+    };
+
+    const raf1 = window.requestAnimationFrame(() => {
+      SyncRects();
+    });
+    const timer = window.setTimeout(SyncRects, 80);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.clearTimeout(timer);
+    };
+  }, [
+    isWindowsRuntime,
+    selectedPet?.id,
+    petScale,
+    fileShelf.shelfOpen,
+    fileShelf.items.length,
+    displayedPlayfulBubble,
+    hideAllMessages,
+    viewportSize.width,
+    viewportSize.height,
   ]);
 
   useEffect(() => {
@@ -402,6 +536,19 @@ export function PetWindow() {
     let disposed = false;
 
     void listen<PetWindowSizeSliderDragPayload>(petWindowSizeSliderDragEvent, (event) => {
+      if (isWindowsRuntime) {
+        if (event.payload.phase === "end") {
+          sliderDraggingRef.current = false;
+          setSliderPreviewSize(null);
+        } else {
+          sliderDraggingRef.current = true;
+          if (typeof event.payload.size === "number") {
+            setSliderPreviewSize(event.payload.size);
+          }
+        }
+        return;
+      }
+
       if (event.payload.phase === "begin") {
         sliderDraggingRef.current = true;
         sliderExpandedRef.current = false;
@@ -464,7 +611,7 @@ export function PetWindow() {
       });
       resizeTimerRef.current = window.setTimeout(() => {
         resizeTimerRef.current = null;
-        void resizeToStack().finally(() => {
+        void resizeToStack("center").finally(() => {
           sliderScaleReleaseTimerRef.current = window.setTimeout(() => {
             sliderScaleReleaseTimerRef.current = null;
             sliderExpandedRef.current = false;
@@ -534,9 +681,17 @@ export function PetWindow() {
       living.handlePetPointerLeave();
     },
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      if (wasDraggingRecently()) {
+        return;
+      }
       baseInputHandlers.onClick(event);
       living.registerPetClick();
-      if (event.detail === 1 && fileShelf.items.length > 0) {
+      if (
+        event.detail === 1 &&
+        fileShelf.items.length > 0 &&
+        !relay.isRelaying &&
+        startup.composedOverride === null
+      ) {
         fileShelf.toggleShelf();
         return;
       }
@@ -611,17 +766,22 @@ export function PetWindow() {
               : undefined
           }
         >
-          {fileShelf.shelfOpen ? (
+          {fileShelf.shelfOpen && !hideAllMessages ? (
             <PetFileShelfPopover
+              batchCopiedCount={fileShelf.batchCopiedCount}
               copiedPath={fileShelf.copiedPath}
               isZh={isZhLocale}
               items={fileShelf.items}
               onClearAll={fileShelf.clearAll}
               onClose={fileShelf.closeShelf}
+              onCopyFiles={(paths) => void fileShelf.copyFiles(paths)}
               onCopyPath={(path) => void fileShelf.copyPath(path)}
               onRemove={fileShelf.removeItem}
               onRevealInFolder={(path) => void fileShelf.revealInFolder(path)}
-              onStartDragOut={(path) => void fileShelf.startDragOut(path)}
+              onSelectItem={fileShelf.selectItem}
+              onStartDragOut={(paths) => void fileShelf.startDragOut(paths)}
+              onToggleSelectAll={fileShelf.toggleSelectAll}
+              selectedPaths={fileShelf.selectedPaths}
             />
           ) : null}
           {!fileShelf.shelfOpen && !showHoverStatsBubble && displayedPlayfulBubble ? (

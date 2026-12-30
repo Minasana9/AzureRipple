@@ -122,6 +122,60 @@ pub fn copy_text_to_clipboard(text: String) -> Result<(), String> {
     }
 }
 
+/// Builds a Windows `CF_HDROP` (`DROPFILES` + double-null-terminated UTF-16LE paths)
+/// byte buffer suitable for `SetClipboardData(CF_HDROP, ...)`.
+pub fn build_hdrop_payload(paths: &[String]) -> Vec<u8> {
+    // DROPFILES struct (20 bytes):
+    //   pFiles: u32 (offset = 20)
+    //   pt.x:   i32 (0)
+    //   pt.y:   i32 (0)
+    //   fNC:    i32 (0)
+    //   fWide:  i32 (1 = UTF-16LE)
+    const HEADER_SIZE: u32 = 20;
+    let mut wide_units: Vec<u16> = Vec::new();
+    for path in paths {
+        wide_units.extend(path.encode_utf16());
+        wide_units.push(0);
+    }
+    wide_units.push(0); // final double-null terminator
+
+    let mut bytes = Vec::with_capacity(HEADER_SIZE as usize + wide_units.len() * 2);
+    bytes.extend_from_slice(&HEADER_SIZE.to_le_bytes());
+    bytes.extend_from_slice(&0i32.to_le_bytes());
+    bytes.extend_from_slice(&0i32.to_le_bytes());
+    bytes.extend_from_slice(&0i32.to_le_bytes());
+    bytes.extend_from_slice(&1i32.to_le_bytes());
+    for unit in wide_units {
+        bytes.extend_from_slice(&unit.to_le_bytes());
+    }
+    bytes
+}
+
+#[tauri::command]
+pub fn copy_files_to_clipboard(paths: Vec<String>) -> Result<usize, String> {
+    let existing: Vec<String> = paths
+        .into_iter()
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty() && Path::new(p).exists())
+        .collect();
+    if existing.is_empty() {
+        return Err("没有可复制的有效文件".to_string());
+    }
+
+    #[cfg(windows)]
+    {
+        let payload = build_hdrop_payload(&existing);
+        win_clipboard::copy_hdrop_bytes(&payload)?;
+        return Ok(existing.len());
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = existing;
+        Err("file clipboard copy is only implemented on Windows".to_string())
+    }
+}
+
 #[tauri::command]
 pub fn start_file_drag_out(app: tauri::AppHandle, paths: Vec<String>) -> Result<(), String> {
     let existing: Vec<String> = paths
@@ -155,7 +209,9 @@ mod win_clipboard {
     use std::ptr;
 
     const CF_UNICODETEXT: u32 = 13;
+    const CF_HDROP: u32 = 15;
     const GMEM_MOVEABLE: u32 = 0x0002;
+    const GMEM_ZEROINIT: u32 = 0x0040;
 
     #[link(name = "user32")]
     extern "system" {
@@ -203,6 +259,36 @@ mod win_clipboard {
                 GlobalFree(hmem);
                 CloseClipboard();
                 return Err("写入剪贴板失败".to_string());
+            }
+            CloseClipboard();
+        }
+        Ok(())
+    }
+
+    pub fn copy_hdrop_bytes(payload: &[u8]) -> Result<(), String> {
+        unsafe {
+            if OpenClipboard(0) == 0 {
+                return Err("无法打开系统剪贴板".to_string());
+            }
+            EmptyClipboard();
+            let hmem = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, payload.len());
+            if hmem == 0 {
+                CloseClipboard();
+                return Err("内存分配失败".to_string());
+            }
+            let ptr_mem = GlobalLock(hmem);
+            if ptr_mem.is_null() {
+                GlobalFree(hmem);
+                CloseClipboard();
+                return Err("剪贴板内存锁定失败".to_string());
+            }
+            ptr::copy_nonoverlapping(payload.as_ptr(), ptr_mem, payload.len());
+            GlobalUnlock(hmem);
+
+            if SetClipboardData(CF_HDROP, hmem) == 0 {
+                GlobalFree(hmem);
+                CloseClipboard();
+                return Err("写入文件到剪贴板失败".to_string());
             }
             CloseClipboard();
         }

@@ -17,17 +17,26 @@ export type UsePetFileShelfOptions = {
 
 export type UsePetFileShelfResult = {
   items: ShelfFileEntry[];
+  selectedPaths: string[];
   shelfOpen: boolean;
   phase: FileShelfPhase;
   catchBubble: string | null;
   copiedPath: string | null;
+  batchCopiedCount: number | null;
   toggleShelf: () => void;
   closeShelf: () => void;
+  selectItem: (
+    path: string,
+    modifiers?: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean },
+  ) => void;
+  toggleSelectAll: () => void;
+  clearSelection: () => void;
   removeItem: (path: string) => void;
   clearAll: () => void;
   copyPath: (path: string) => Promise<void>;
+  copyFiles: (paths: string[]) => Promise<void>;
   revealInFolder: (path: string) => Promise<void>;
-  startDragOut: (path: string) => Promise<void>;
+  startDragOut: (paths: string | string[]) => Promise<void>;
 };
 
 function loadPersistedItems(): ShelfFileEntry[] {
@@ -63,15 +72,19 @@ export function usePetFileShelf(
 ): UsePetFileShelfResult {
   const { isZh, onCatchSound } = options;
   const [items, setItems] = useState<ShelfFileEntry[]>(loadPersistedItems);
+  const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [shelfOpen, setShelfOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [catching, setCatching] = useState(false);
   const [catchBubble, setCatchBubble] = useState<string | null>(null);
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
+  const [batchCopiedCount, setBatchCopiedCount] = useState<number | null>(null);
 
   const catchTimerRef = useRef<number | null>(null);
   const bubbleTimerRef = useRef<number | null>(null);
   const copiedTimerRef = useRef<number | null>(null);
+  const batchCopiedTimerRef = useRef<number | null>(null);
+  const lastSelectedAnchorRef = useRef<string | null>(null);
   const onCatchSoundRef = useRef(onCatchSound);
   const isZhRef = useRef(isZh);
 
@@ -99,6 +112,10 @@ export function usePetFileShelf(
     if (copiedTimerRef.current !== null) {
       window.clearTimeout(copiedTimerRef.current);
       copiedTimerRef.current = null;
+    }
+    if (batchCopiedTimerRef.current !== null) {
+      window.clearTimeout(batchCopiedTimerRef.current);
+      batchCopiedTimerRef.current = null;
     }
   }, []);
 
@@ -193,9 +210,74 @@ export function usePetFileShelf(
 
   const closeShelf = useCallback(() => {
     setShelfOpen(false);
+    setSelectedPaths([]);
+    lastSelectedAnchorRef.current = null;
+  }, []);
+
+  const selectItem = useCallback(
+    (
+      path: string,
+      modifiers?: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean },
+    ) => {
+      const multi = Boolean(modifiers?.ctrlKey || modifiers?.metaKey);
+      const range = Boolean(modifiers?.shiftKey);
+
+      setSelectedPaths((prev) => {
+        if (range && lastSelectedAnchorRef.current) {
+          const anchorIdx = items.findIndex(
+            (item) => item.path === lastSelectedAnchorRef.current,
+          );
+          const targetIdx = items.findIndex((item) => item.path === path);
+          if (anchorIdx !== -1 && targetIdx !== -1) {
+            const start = Math.min(anchorIdx, targetIdx);
+            const end = Math.max(anchorIdx, targetIdx);
+            const rangePaths = items.slice(start, end + 1).map((item) => item.path);
+            if (multi) {
+              const merged = new Set([...prev, ...rangePaths]);
+              return items
+                .map((item) => item.path)
+                .filter((p) => merged.has(p));
+            }
+            return rangePaths;
+          }
+        }
+
+        lastSelectedAnchorRef.current = path;
+
+        if (multi) {
+          if (prev.includes(path)) {
+            return prev.filter((p) => p !== path);
+          }
+          return [...prev, path];
+        }
+
+        // Plain click toggles single selection if clicking the only selected item,
+        // otherwise selects just this item.
+        if (prev.length === 1 && prev[0] === path) {
+          return [];
+        }
+        return [path];
+      });
+    },
+    [items],
+  );
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectedPaths((prev) => {
+      if (prev.length === items.length) {
+        return [];
+      }
+      return items.map((item) => item.path);
+    });
+  }, [items]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedPaths([]);
+    lastSelectedAnchorRef.current = null;
   }, []);
 
   const removeItem = useCallback((path: string) => {
+    setSelectedPaths((prev) => prev.filter((p) => p !== path));
     setItems((prev) => {
       const next = prev.filter((item) => item.path !== path);
       if (next.length === 0) {
@@ -207,6 +289,8 @@ export function usePetFileShelf(
 
   const clearAll = useCallback(() => {
     setItems([]);
+    setSelectedPaths([]);
+    lastSelectedAnchorRef.current = null;
     setShelfOpen(false);
   }, []);
 
@@ -230,6 +314,36 @@ export function usePetFileShelf(
     }, 1_400);
   }, []);
 
+  const copyFiles = useCallback(async (paths: string[]) => {
+    const unique = Array.from(new Set(paths.filter(Boolean)));
+    if (unique.length === 0) return;
+    let copiedCount = unique.length;
+    try {
+      copiedCount = await invoke<number>("copy_files_to_clipboard", {
+        paths: unique,
+      });
+    } catch {
+      // Fallback to newline-separated paths when outside Windows/Tauri
+      try {
+        await invoke("copy_text_to_clipboard", { text: unique.join("\n") });
+      } catch {
+        try {
+          await navigator.clipboard.writeText(unique.join("\n"));
+        } catch {
+          return;
+        }
+      }
+    }
+    setBatchCopiedCount(copiedCount);
+    if (batchCopiedTimerRef.current !== null) {
+      window.clearTimeout(batchCopiedTimerRef.current);
+    }
+    batchCopiedTimerRef.current = window.setTimeout(() => {
+      batchCopiedTimerRef.current = null;
+      setBatchCopiedCount(null);
+    }, 1_600);
+  }, []);
+
   const revealInFolder = useCallback(async (path: string) => {
     try {
       await invoke("reveal_file_in_folder", { path });
@@ -238,9 +352,12 @@ export function usePetFileShelf(
     }
   }, []);
 
-  const startDragOut = useCallback(async (path: string) => {
+  const startDragOut = useCallback(async (paths: string | string[]) => {
+    const list = Array.isArray(paths) ? paths : [paths];
+    const unique = Array.from(new Set(list.filter(Boolean)));
+    if (unique.length === 0) return;
     try {
-      await invoke("start_file_drag_out", { paths: [path] });
+      await invoke("start_file_drag_out", { paths: unique });
     } catch {
       // Ignore if native drag-out unavailable.
     }
@@ -262,15 +379,21 @@ export function usePetFileShelf(
 
   return {
     items,
+    selectedPaths,
     shelfOpen,
     phase,
     catchBubble: effectiveBubble,
     copiedPath,
+    batchCopiedCount,
     toggleShelf,
     closeShelf,
+    selectItem,
+    toggleSelectAll,
+    clearSelection,
     removeItem,
     clearAll,
     copyPath,
+    copyFiles,
     revealInFolder,
     startDragOut,
   };

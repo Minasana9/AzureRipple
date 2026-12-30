@@ -984,6 +984,7 @@ pub fn run() {
             install_app_menu(app, startup_app_state.locale)?;
             input_sense::start_monitor(app.handle().clone());
             smtc::start_monitor(app.handle().clone());
+            commands::start_pet_hit_test_monitor(app.handle().clone());
             if let Some(window) = app.get_webview_window("pet") {
                 #[cfg(target_os = "macos")]
                 {
@@ -1081,8 +1082,11 @@ pub fn run() {
             file_shelf::inspect_dropped_files,
             file_shelf::reveal_file_in_folder,
             file_shelf::copy_text_to_clipboard,
+            file_shelf::copy_files_to_clipboard,
             file_shelf::start_file_drag_out,
             commands::resize_pet_window_centered,
+            commands::start_pet_window_drag,
+            commands::set_pet_hit_rects,
             commands::reset_pet_window_position,
             commands::run_pet_startup_window_animation,
             commands::run_pet_exit_window_animation,

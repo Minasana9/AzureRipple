@@ -9,10 +9,10 @@ export const minPetWindowSize = 1;
 export const maxPetWindowSize = 100;
 const minPetScale = 0.25;
 const maxPetScale = 1;
-const minPetWindowWidth = 180;
+const minPetWindowWidth = 104;
 const maxPetWindowWidth = 270;
 const maxPetWindowHeight = 310;
-export const petWindowPadding = 36;
+export const petWindowPadding = 16;
 const petWindowResetMarginLogicalPx = 200;
 export const petWindowSizeSliderDragEvent = "pet-window-size-slider-drag";
 export const petWindowSizeSliderResizeDelayMs = 180;
@@ -74,12 +74,14 @@ export function petWindowStackContentSize(stack: HTMLElement) {
 export async function resizeCurrentPetWindowFromCenter(
   nextSize: { width: number; height: number },
   shouldCancel?: () => boolean,
+  anchor: "center" | "bottom" = "center",
 ) {
   if (shouldCancel?.()) return;
   if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
     await invoke("resize_pet_window_centered", {
       width: nextSize.width,
       height: nextSize.height,
+      anchor,
     });
     return;
   }
@@ -109,9 +111,13 @@ export async function resizeCurrentPetWindowFromCenter(
     width: physicalInnerSize.width + Math.max(0, oldOuterSize.width - oldInnerSize.width),
   };
   const monitorPosition = monitor?.position ?? new PhysicalPosition(0, 0);
+  const nextY =
+    anchor === "bottom"
+      ? oldPosition.y + oldOuterSize.height - physicalOuterSize.height
+      : Math.round(centerY - physicalOuterSize.height / 2);
   const nextPosition = new PhysicalPosition(
     Math.round(centerX - physicalOuterSize.width / 2),
-    Math.round(centerY - physicalOuterSize.height / 2),
+    nextY,
   );
 
   if (shouldCancel?.()) return;

@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,8 +10,7 @@ import {
 } from "../lib/petWindowUi";
 
 const DRAG_LAND_THRESHOLD_PX = 200;
-const WIN_DRAG_START_THRESHOLD_PX = 4;
-const WIN_DRAG_SETTLE_MS = 320;
+const WIN_DRAG_START_THRESHOLD_PX = 3;
 const WIN_NATIVE_MOVE_THRESHOLD_PX = 2;
 const WIN_DIRECTION_FLIP_THRESHOLD_PX = 8;
 
@@ -23,6 +23,7 @@ export type UseMotionStateResult = {
   handlers: MotionHandlers;
   notifyActivity: () => void;
   lastActivityAtMs: number;
+  wasDraggingRecently: () => boolean;
 };
 
 const isWindows = /windows/i.test(navigator.userAgent);
@@ -36,14 +37,15 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
     lastX: null,
     flipAccumX: 0,
   });
-  // Windows: wait for a tiny 4px movement before handing off to native DWM startDragging()
-  // so normal clicks still fire onClick/onDoubleClick while dragging runs at native 120/144Hz.
+  // IMPORTANT: Never call setPointerCapture on <main> here — capturing on an
+  // ancestor redirects pointerup away from .pet-sprite-frame and breaks native
+  // click/double-click events (including the click counter).
   const winPendingDragRef = useRef<{
     startX: number;
     startY: number;
     active: boolean;
   } | null>(null);
-  const winSettleTimerRef = useRef<number | null>(null);
+  const lastDragEndedAtRef = useRef(0);
   const dragDistanceRef = useRef(0);
   const onDragLandRef = useRef(opts?.onDragLand);
 
@@ -68,25 +70,28 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
     setLastActivityAtMs(Date.now());
   }, []);
 
-  const clearWinSettleTimer = useCallback(() => {
-    if (winSettleTimerRef.current !== null) {
-      window.clearTimeout(winSettleTimerRef.current);
-      winSettleTimerRef.current = null;
-    }
-  }, []);
-
   const finishDrag = useCallback(() => {
-    clearWinSettleTimer();
+    const wasActive = Boolean(winPendingDragRef.current?.active);
     const total = dragDistanceRef.current;
     dragDistanceRef.current = 0;
     dragPointerRef.current = null;
     nativeDragRef.current = { lastX: null, flipAccumX: 0 };
     winPendingDragRef.current = null;
+    if (wasActive) {
+      lastDragEndedAtRef.current = Date.now();
+    }
     setMotionState({ kind: "anchored" });
     if (total >= DRAG_LAND_THRESHOLD_PX) {
       onDragLandRef.current?.();
     }
-  }, [clearWinSettleTimer, setMotionState]);
+  }, [setMotionState]);
+
+  const wasDraggingRecently = useCallback(() => {
+    if (winPendingDragRef.current?.active || dragPointerRef.current !== null) {
+      return true;
+    }
+    return Date.now() - lastDragEndedAtRef.current < 220;
+  }, []);
 
   // ── macOS: native startDragging + tauri://move listener ──
   const onPointerDownMac = useCallback(
@@ -101,11 +106,10 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
     [notifyActivity],
   );
 
-  // ── Windows: native OS drag after 4px threshold (zero IPC lag) ──
+  // ── Windows: native Rust Win32 cursor-tracking drag after 3px threshold ──
   const onPointerDownWin = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
-      clearWinSettleTimer();
       winPendingDragRef.current = {
         startX: event.screenX,
         startY: event.screenY,
@@ -115,7 +119,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
       dragDistanceRef.current = 0;
       notifyActivity();
     },
-    [clearWinSettleTimer, notifyActivity],
+    [notifyActivity],
   );
 
   const onPointerDown = isWindows ? onPointerDownWin : onPointerDownMac;
@@ -149,9 +153,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
       const pending = winPendingDragRef.current;
       if (!pending) return;
       if ((event.buttons & 1) === 0) {
-        if (pending.active) {
-          finishDrag();
-        } else {
+        if (!pending.active) {
           winPendingDragRef.current = null;
         }
         return;
@@ -161,24 +163,36 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
       const dy = event.screenY - pending.startY;
       if (Math.hypot(dx, dy) >= WIN_DRAG_START_THRESHOLD_PX) {
         pending.active = true;
+        lastDragEndedAtRef.current = Date.now();
         setMotionState({
           kind: "dragging",
           direction: dx >= 0 ? "right" : "left",
         });
-        void getCurrentWebviewWindow().startDragging().finally(() => {
-          clearWinSettleTimer();
-          winSettleTimerRef.current = window.setTimeout(() => {
-            if (winPendingDragRef.current?.active) {
-              finishDrag();
+
+        const runDrag = async () => {
+          try {
+            const movedPx = await invoke<number>("start_pet_window_drag");
+            if (typeof movedPx === "number" && movedPx > dragDistanceRef.current) {
+              dragDistanceRef.current = movedPx;
             }
-          }, WIN_DRAG_SETTLE_MS);
-        });
+          } catch {
+            // Fallback for browser/Playwright mock environments
+            try {
+              await getCurrentWebviewWindow().startDragging();
+            } catch {
+              // Ignore
+            }
+          } finally {
+            finishDrag();
+          }
+        };
+        void runDrag();
       }
     };
 
     const handleWinPointerUp = () => {
-      if (winPendingDragRef.current) {
-        finishDrag();
+      if (winPendingDragRef.current && !winPendingDragRef.current.active) {
+        winPendingDragRef.current = null;
       }
     };
 
@@ -190,7 +204,7 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
       window.removeEventListener("pointerup", handleWinPointerUp);
       window.removeEventListener("pointercancel", handleWinPointerUp);
     };
-  }, [clearWinSettleTimer, finishDrag, setMotionState]);
+  }, [finishDrag, setMotionState]);
 
   // ── Native OS move events (macOS & Windows) for smooth direction animation ──
   useEffect(() => {
@@ -208,14 +222,6 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
         const currentX = event.payload.x;
         const previousX = nativeDragRef.current.lastX;
         nativeDragRef.current.lastX = currentX;
-        if (isWindows) {
-          clearWinSettleTimer();
-          winSettleTimerRef.current = window.setTimeout(() => {
-            if (winPendingDragRef.current?.active) {
-              finishDrag();
-            }
-          }, WIN_DRAG_SETTLE_MS);
-        }
         if (previousX === null) return;
         const delta = currentX - previousX;
         const threshold = isWindows
@@ -246,14 +252,13 @@ export function useMotionState(opts?: { onDragLand?: () => void }): UseMotionSta
       cancelled = true;
       unlisten?.();
     };
-  }, [clearWinSettleTimer, finishDrag, setMotionState]);
-
-  useEffect(() => clearWinSettleTimer, [clearWinSettleTimer]);
+  }, [setMotionState]);
 
   return {
     state,
     handlers: { onPointerDown },
     notifyActivity,
     lastActivityAtMs,
+    wasDraggingRecently,
   };
 }

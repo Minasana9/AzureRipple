@@ -130,6 +130,7 @@ export function PetSprite({
           />
         ) : (
           <div
+            key={`${pet.id}:${animation.id}:${animation.row}:${animation.frames}`}
             className="pet-sprite"
             data-animated={animated}
             data-pet-state={animation.id as PetStateId}
