@@ -17,3 +17,7 @@ playwright-report/
 src-tauri/gen/
 src-tauri/target/
 _ref/
+/TwicePal.exe
+/*.zip
+promo-video/out/
+promo-video/node_modules/
