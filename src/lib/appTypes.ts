@@ -54,6 +54,9 @@ export type PetLivingFrames = {
   leftTapSrc?: string;
   rightTapSrc?: string;
   sleepSrc?: string;
+  copySrc?: string;
+  pasteSrc?: string;
+  muteSrc?: string;
 };
 
 export type ShelfFileEntry = {

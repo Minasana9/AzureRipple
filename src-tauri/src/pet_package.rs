@@ -191,6 +191,23 @@ pub struct PetAgentSounds {
     pub failed: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PetLivingFrames {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_tap_src: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_tap_src: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_src: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_src: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paste_src: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mute_src: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PetSummary {
@@ -208,6 +225,8 @@ pub struct PetSummary {
     pub sounds: Option<PetSounds>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_actions: Option<PetCustomActions>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub living_frames: Option<PetLivingFrames>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -215,6 +234,7 @@ pub struct PetPackage {
     pub manifest: PetManifest,
     pub sprite_path: PathBuf,
     pub sounds: Option<PetSounds>,
+    pub living_frames: Option<PetLivingFrames>,
 }
 
 impl PetPackage {
@@ -240,6 +260,7 @@ impl PetPackage {
             sprite_path: self.sprite_path.to_string_lossy().into_owned(),
             sounds: self.sounds,
             custom_actions,
+            living_frames: self.living_frames,
         }
     }
 
@@ -280,6 +301,38 @@ pub fn find_sprite_path(dir: &Path) -> Option<PathBuf> {
     }
 
     None
+}
+
+fn find_optional_frame_path(dir: &Path, stem: &str) -> Option<String> {
+    for ext in ["webp", "png"] {
+        let candidate = dir.join(format!("{stem}.{ext}"));
+        if candidate.is_file() {
+            return Some(candidate.to_string_lossy().into_owned());
+        }
+    }
+    None
+}
+
+pub fn collect_pet_living_frames(dir: &Path) -> Option<PetLivingFrames> {
+    let frames = PetLivingFrames {
+        left_tap_src: find_optional_frame_path(dir, "left_tap"),
+        right_tap_src: find_optional_frame_path(dir, "right_tap"),
+        sleep_src: find_optional_frame_path(dir, "sleep"),
+        copy_src: find_optional_frame_path(dir, "copy"),
+        paste_src: find_optional_frame_path(dir, "paste"),
+        mute_src: find_optional_frame_path(dir, "mute"),
+    };
+    if frames.left_tap_src.is_some()
+        || frames.right_tap_src.is_some()
+        || frames.sleep_src.is_some()
+        || frames.copy_src.is_some()
+        || frames.paste_src.is_some()
+        || frames.mute_src.is_some()
+    {
+        Some(frames)
+    } else {
+        None
+    }
 }
 
 pub fn collect_pet_sounds(manifest: &PetManifest, package_dir: &Path) -> Option<PetSounds> {

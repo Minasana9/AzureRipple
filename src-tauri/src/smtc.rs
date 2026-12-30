@@ -1,11 +1,15 @@
 use serde::Serialize;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 use tauri::{AppHandle, Manager, State};
 
 #[cfg(target_os = "windows")]
 use std::sync::mpsc;
 
 pub const SMTC_UPDATE_EVENT: &str = "smtc-update";
+pub const SYSTEM_MUTE_CHANGE_EVENT: &str = "system-mute-change";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum SmtcPlaybackStatus {
@@ -289,6 +293,7 @@ enum SmtcThreadMsg {
 
 pub struct SmtcState {
     current: Arc<Mutex<SmtcMediaState>>,
+    muted: Arc<AtomicBool>,
 }
 
 impl SmtcState {
@@ -298,6 +303,10 @@ impl SmtcState {
             .map(|guard| guard.clone())
             .unwrap_or_default()
     }
+
+    fn is_muted(&self) -> bool {
+        self.muted.load(Ordering::SeqCst)
+    }
 }
 
 #[tauri::command]
@@ -305,25 +314,33 @@ pub fn smtc_get_current(state: State<'_, SmtcState>) -> Result<SmtcMediaState, S
     Ok(state.snapshot())
 }
 
+#[tauri::command]
+pub fn get_system_mute(state: State<'_, SmtcState>) -> Result<bool, String> {
+    Ok(state.is_muted())
+}
+
 #[cfg(not(target_os = "windows"))]
 pub fn start_monitor(app: AppHandle) {
     app.manage(SmtcState {
         current: Arc::new(Mutex::new(SmtcMediaState::default())),
+        muted: Arc::new(AtomicBool::new(false)),
     });
 }
 
 #[cfg(target_os = "windows")]
 pub fn start_monitor(app: AppHandle) {
     let current = Arc::new(Mutex::new(SmtcMediaState::default()));
+    let muted = Arc::new(AtomicBool::new(false));
     let (cmd_tx, cmd_rx) = mpsc::channel::<SmtcThreadMsg>();
     let thread_current = Arc::clone(&current);
+    let thread_muted = Arc::clone(&muted);
 
-    app.manage(SmtcState { current });
+    app.manage(SmtcState { current, muted });
 
     let _ = std::thread::Builder::new()
         .name("azureripple-smtc".to_string())
         .spawn(move || {
-            win_smtc::run_loop(app, thread_current, cmd_tx, cmd_rx);
+            win_smtc::run_loop(app, thread_current, thread_muted, cmd_tx, cmd_rx);
         });
 }
 
@@ -332,8 +349,10 @@ mod win_smtc {
     use super::{
         detect_is_twice, parse_browser_window_title, reconcile_smtc_with_live_audio,
         should_emit_update, SmtcMediaState, SmtcPlaybackStatus, SmtcThreadMsg, SMTC_UPDATE_EVENT,
+        SYSTEM_MUTE_CHANGE_EVENT,
     };
     use std::collections::{HashMap, HashSet};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc::{self, RecvTimeoutError};
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
@@ -347,7 +366,9 @@ mod win_smtc {
         PlaybackInfoChangedEventArgs, SessionsChangedEventArgs,
     };
     use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
-    use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+    use windows::Win32::Media::Audio::Endpoints::{
+        IAudioEndpointVolume, IAudioMeterInformation,
+    };
     use windows::Win32::Media::Audio::{
         eConsole, eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2,
         IMMDeviceEnumerator, MMDeviceEnumerator,
@@ -436,6 +457,7 @@ mod win_smtc {
         any_external_audible: bool,
         browser_audible: bool,
         browser_tab: Option<(String, bool)>,
+        system_muted: Option<bool>,
     }
 
     impl LiveAudioProbe {
@@ -486,6 +508,7 @@ mod win_smtc {
             let mut external_peak_now = false;
             let mut browser_peak_now = false;
             let mut now_browsers = HashSet::new();
+            let mut system_muted: Option<bool> = None;
 
             // SAFETY: Thread initialized COM MTA; WASAPI interfaces are released before returning.
             let meter_result: windows::core::Result<()> = (|| unsafe {
@@ -494,6 +517,12 @@ mod win_smtc {
                 let device = enumerator
                     .GetDefaultAudioEndpoint(eRender, eMultimedia)
                     .or_else(|_| enumerator.GetDefaultAudioEndpoint(eRender, eConsole))?;
+                if let Ok(endpoint_vol) = device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+                {
+                    if let Ok(muted_bool) = endpoint_vol.GetMute() {
+                        system_muted = Some(muted_bool.as_bool());
+                    }
+                }
                 let session_mgr: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
                 let session_enum = session_mgr.GetSessionEnumerator()?;
                 let count = session_enum.GetCount()?;
@@ -567,6 +596,7 @@ mod win_smtc {
                 any_external_audible,
                 browser_audible,
                 browser_tab,
+                system_muted,
             }
         }
 
@@ -811,9 +841,26 @@ mod win_smtc {
         }
     }
 
+    fn emit_mute_if_changed(
+        app: &AppHandle,
+        muted_state: &Arc<AtomicBool>,
+        next_muted: Option<bool>,
+    ) {
+        let Some(next) = next_muted else {
+            return;
+        };
+        let prev = muted_state.swap(next, Ordering::SeqCst);
+        if prev != next {
+            #[cfg(debug_assertions)]
+            eprintln!("[smtc] system-mute-change muted={next}");
+            let _ = app.emit(SYSTEM_MUTE_CHANGE_EVENT, next);
+        }
+    }
+
     pub fn run_loop(
         app: AppHandle,
         current: Arc<Mutex<SmtcMediaState>>,
+        muted: Arc<AtomicBool>,
         tx: mpsc::Sender<SmtcThreadMsg>,
         rx: mpsc::Receiver<SmtcThreadMsg>,
     ) {
@@ -857,6 +904,7 @@ mod win_smtc {
         {
             let now = Instant::now();
             let audio = audio_probe.sample(now);
+            emit_mute_if_changed(&app, &muted, audio.system_muted);
             let reconciled = reconcile_smtc_with_live_audio(
                 &cached_smtc,
                 audio.meter_available,
@@ -895,6 +943,7 @@ mod win_smtc {
             }
 
             let audio = audio_probe.sample(now);
+            emit_mute_if_changed(&app, &muted, audio.system_muted);
             let reconciled = reconcile_smtc_with_live_audio(
                 &cached_smtc,
                 audio.meter_available,

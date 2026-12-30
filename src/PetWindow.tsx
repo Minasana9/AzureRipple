@@ -167,7 +167,9 @@ export function PetWindow() {
       relay.isRelaying ||
         fileShelf.phase === "drag_over" ||
         fileShelf.phase === "catch" ||
-        living.state === "typing",
+        living.state === "typing" ||
+        living.state === "copy" ||
+        living.state === "paste",
       playful.override,
     );
 
@@ -804,6 +806,10 @@ export function PetWindow() {
               <PetLivingEffects
                 state={livingPhysicsPaused ? "idle" : living.state}
                 particles={living.particles}
+                petSlug={selectedPet.slug}
+                isZh={isZhLocale}
+                copySeq={living.copySeq}
+                pasteSeq={living.pasteSeq}
               />
               <div
                 className="pet-living-body"
@@ -813,6 +819,8 @@ export function PetWindow() {
                 data-typing-tier={living.typingSpeedTier}
                 data-typing-beat={living.typingPulseSeq % 2}
                 data-petting-beat={living.pettingSeq % 2}
+                data-copy-beat={living.copySeq % 2}
+                data-paste-beat={living.pasteSeq % 2}
               >
                 <PetSprite
                   pet={selectedPet}

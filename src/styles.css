@@ -3889,6 +3889,309 @@ select {
   animation: pet-living-petting-b 780ms cubic-bezier(0.34, 1.4, 0.64, 1) 1;
 }
 
+/* 0a. Ctrl+C (Copy) — brief dip squash then Q-elastic spring rebound (1.2s) */
+.pet-living-body[data-living-state="copy"][data-copy-beat="0"] {
+  animation: pet-living-copy-a 1.18s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.pet-living-body[data-living-state="copy"][data-copy-beat="1"] {
+  animation: pet-living-copy-b 1.18s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes pet-living-copy-a {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  14% {
+    transform: translateY(6px) scale(1.11, 0.87);
+  }
+  34% {
+    transform: translateY(-9px) rotate(-2deg) scale(0.94, 1.08);
+  }
+  54% {
+    transform: translateY(2px) rotate(1deg) scale(1.03, 0.97);
+  }
+  74% {
+    transform: translateY(-2px) rotate(0deg) scale(0.99, 1.01);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes pet-living-copy-b {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  14% {
+    transform: translateY(6px) scale(1.11, 0.87);
+  }
+  34% {
+    transform: translateY(-9px) rotate(2deg) scale(0.94, 1.08);
+  }
+  54% {
+    transform: translateY(2px) rotate(-1deg) scale(1.03, 0.97);
+  }
+  74% {
+    transform: translateY(-2px) rotate(0deg) scale(0.99, 1.01);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+}
+
+/* 0b. Ctrl+V (Paste) — gentle forward lean + crisp micro-shake + smooth return (1.2s) */
+.pet-living-body[data-living-state="paste"][data-paste-beat="0"] {
+  animation: pet-living-paste-a 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.pet-living-body[data-living-state="paste"][data-paste-beat="1"] {
+  animation: pet-living-paste-b 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes pet-living-paste-a {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
+  }
+  18% {
+    transform: translate(4px, 2px) rotate(6deg) scale(1.04, 0.96);
+  }
+  30% {
+    transform: translate(5px, 1px) rotate(4deg) scale(1.02, 0.98);
+  }
+  42% {
+    transform: translate(6px, 2px) rotate(7.5deg) scale(1.04, 0.96);
+  }
+  56% {
+    transform: translate(3px, 0) rotate(4.5deg) scale(1.01, 0.99);
+  }
+  78% {
+    transform: translate(-1px, -1px) rotate(-1deg) scale(0.99, 1.01);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes pet-living-paste-b {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
+  }
+  18% {
+    transform: translate(4px, 2px) rotate(6.5deg) scale(1.04, 0.96);
+  }
+  30% {
+    transform: translate(5px, 1px) rotate(4deg) scale(1.02, 0.98);
+  }
+  42% {
+    transform: translate(6px, 2px) rotate(7deg) scale(1.04, 0.96);
+  }
+  56% {
+    transform: translate(3px, 0) rotate(4.5deg) scale(1.01, 0.99);
+  }
+  78% {
+    transform: translate(-1px, -1px) rotate(-1deg) scale(0.99, 1.01);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+/* 0c. System Mute — calm dimmed & slower breathing on existing idle spritesheet */
+.pet-living-body {
+  transition:
+    filter 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+
+.pet-living-body[data-living-state="mute"] {
+  filter: brightness(0.91) saturate(0.76);
+  animation: pet-living-mute-breathe 3.8s ease-in-out infinite;
+}
+
+@keyframes pet-living-mute-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.014, 0.988);
+  }
+}
+
+/* Smooth fade-in when switching to static override frames */
+.pet-sprite-override-frame {
+  animation: pet-override-frame-fade 200ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes pet-override-frame-fade {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Floating GET! / PASTE! member-colored paper/envelope bubbles */
+.pet-action-float {
+  position: absolute;
+  top: var(--action-offset-y, -14px);
+  left: calc(50% + var(--action-offset-x, 0px));
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  border: 1.25px solid var(--pet-accent, #60c6f0);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.94),
+    rgba(255, 255, 255, 0.86)
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--pet-accent-text, #1c76a8);
+  box-shadow:
+    0 5px 14px var(--pet-accent-soft, rgba(96, 198, 240, 0.2)),
+    0 2px 6px hsl(215 38% 18% / 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.85) inset;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+
+.pet-action-paper-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.pet-action-badge-text {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.pet-action-float-copy {
+  animation: pet-action-copy-float 1.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pet-action-copy-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.76);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+  34% {
+    opacity: 1;
+    transform: translate(-50%, -10px) scale(1);
+  }
+  76% {
+    opacity: 0.96;
+    transform: translate(-50%, -16px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(0.92);
+  }
+}
+
+/* Ctrl+V launches outward from the pet's chest/side */
+.pet-action-float-paste {
+  animation: pet-action-paste-fly 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pet-action-paste-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-24%, 12px) rotate(-10deg) scale(0.74);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(2%, -2px) rotate(4deg) scale(1.06);
+  }
+  65% {
+    opacity: 0.94;
+    transform: translate(24%, -18px) rotate(9deg) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(42%, -30px) rotate(14deg) scale(0.86);
+  }
+}
+
+/* System Mute refined member-colored sticker pill (smooth fade in/out) */
+.pet-mute-indicator {
+  position: absolute;
+  top: var(--action-offset-y, -12px);
+  right: calc(2px - var(--action-offset-x, 8px));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  border: 1.25px solid var(--pet-accent, #60c6f0);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--pet-accent-text, #1c76a8);
+  box-shadow:
+    0 4px 12px var(--pet-accent-soft, rgba(96, 198, 240, 0.2)),
+    0 2px 5px hsl(215 38% 18% / 0.1);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px) scale(0.9);
+  transition:
+    opacity 280ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pet-mute-indicator[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: pet-mute-badge-breathe 3.8s ease-in-out infinite;
+}
+
+.pet-mute-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--pet-accent, #60c6f0);
+  flex: 0 0 auto;
+}
+
+.pet-mute-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+@keyframes pet-mute-badge-breathe {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: translateY(0) scale(0.99);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2.5px) scale(1.03);
+  }
+}
+
 @keyframes pet-living-petting-a {
   0% {
     transform: translateY(0) scale(1, 1);
@@ -4227,7 +4530,10 @@ select {
   .pet-typing-desk-svg,
   .pet-twice-aurora-glow,
   .pet-zzz-char,
-  .pet-living-particle {
+  .pet-living-particle,
+  .pet-sprite-override-frame,
+  .pet-action-float,
+  .pet-mute-indicator {
     animation: none !important;
   }
 }

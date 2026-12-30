@@ -1093,7 +1093,8 @@ pub fn run() {
             commands::run_pet_enter_window_animation,
             input_sense::get_typing_stats,
             input_sense::reset_today_typing_count,
-            smtc::smtc_get_current
+            smtc::smtc_get_current,
+            smtc::get_system_mute
         ])
         .build(tauri::generate_context!())
         .expect("failed to build TwicePal")

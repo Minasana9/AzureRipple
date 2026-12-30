@@ -17,12 +17,17 @@ import {
 import type { LivingPetPrefs } from "../lib/livingPetPrefs";
 
 export type LivingPetState =
+  | "copy"
+  | "paste"
   | "petting"
   | "typing"
+  | "mute"
   | "music_twice"
   | "music_normal"
   | "sleepy"
   | "idle";
+
+export type ClipboardShortcutAction = "copy" | "paste";
 
 export type TypingHandSide = "left" | "right";
 export type TypingSpeedTier = "slow" | "medium" | "fast";
@@ -60,6 +65,7 @@ export type LivingParticle = {
 
 const TYPING_DECAY_MS = 450;
 const PETTING_DURATION_MS = 650;
+const CLIPBOARD_ACTION_DURATION_MS = 1200;
 const HOVER_STATS_DELAY_MS = 60;
 const PARTICLE_LIFETIME_MS = 960;
 const FAST_TYPING_PARTICLE_COOLDOWN_MS = 280;
@@ -87,14 +93,19 @@ export function speedTierFromCps(cps: number): TypingSpeedTier {
 }
 
 export function deriveLivingPetState(params: {
+  clipboardAction: ClipboardShortcutAction | null;
   isPetting: boolean;
   isTyping: boolean;
+  isMuted: boolean;
   smtc: SmtcMediaState;
   isSleepy: boolean;
   prefs: LivingPetPrefs;
 }): LivingPetState {
+  if (params.clipboardAction === "copy") return "copy";
+  if (params.clipboardAction === "paste") return "paste";
   if (params.isPetting) return "petting";
   if (params.prefs.typingEnabled && params.isTyping) return "typing";
+  if (params.isMuted) return "mute";
   if (params.prefs.musicSenseEnabled && params.smtc.status === "Playing") {
     return params.smtc.isTwice ? "music_twice" : "music_normal";
   }
@@ -112,6 +123,9 @@ export type UseLivingPetSenseResult = {
   typingSpeedTier: TypingSpeedTier;
   typingPulseSeq: number;
   pettingSeq: number;
+  copySeq: number;
+  pasteSeq: number;
+  isMuted: boolean;
   smtc: SmtcMediaState;
   isSleepy: boolean;
   particles: LivingParticle[];
@@ -143,11 +157,17 @@ export function useLivingPetSense(opts?: {
 
   const [isPetting, setIsPetting] = useState(false);
   const [pettingSeq, setPettingSeq] = useState(0);
+  const [clipboardAction, setClipboardAction] =
+    useState<ClipboardShortcutAction | null>(null);
+  const [copySeq, setCopySeq] = useState(0);
+  const [pasteSeq, setPasteSeq] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
   const [particles, setParticles] = useState<LivingParticle[]>([]);
   const [hoverStatsVisible, setHoverStatsVisible] = useState(false);
 
   const typingDecayTimerRef = useRef<number | null>(null);
   const pettingTimerRef = useRef<number | null>(null);
+  const clipboardTimerRef = useRef<number | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const particleTimersRef = useRef<number[]>([]);
   const particleIdRef = useRef(1);
@@ -329,6 +349,15 @@ export function useLivingPetSense(opts?: {
           // Non-fatal
         });
 
+      void invoke<boolean>("get_system_mute")
+        .then((muted) => {
+          if (disposed) return;
+          setIsMuted(Boolean(muted));
+        })
+        .catch(() => {
+          // Non-fatal
+        });
+
       const register = async () => {
         const cleanups = await Promise.all([
           listen<TypingPulsePayload>("typing-pulse", (event) => {
@@ -371,6 +400,29 @@ export function useLivingPetSense(opts?: {
           listen<SmtcMediaState>("smtc-update", (event) => {
             if (disposed) return;
             setSmtc(event.payload ?? EMPTY_SMTC);
+          }),
+          listen<boolean>("system-mute-change", (event) => {
+            if (disposed) return;
+            setIsMuted(Boolean(event.payload));
+          }),
+          listen<ClipboardShortcutAction>("clipboard-shortcut", (event) => {
+            if (disposed) return;
+            const action = event.payload;
+            if (action !== "copy" && action !== "paste") return;
+            setIsSleepy(false);
+            setClipboardAction(action);
+            if (action === "copy") {
+              setCopySeq((seq) => seq + 1);
+            } else {
+              setPasteSeq((seq) => seq + 1);
+            }
+            if (clipboardTimerRef.current !== null) {
+              window.clearTimeout(clipboardTimerRef.current);
+            }
+            clipboardTimerRef.current = window.setTimeout(() => {
+              clipboardTimerRef.current = null;
+              setClipboardAction(null);
+            }, CLIPBOARD_ACTION_DURATION_MS);
           }),
           listen<Partial<LivingPetPrefs>>(
             LIVING_PET_PREFS_CHANGED_EVENT,
@@ -416,6 +468,9 @@ export function useLivingPetSense(opts?: {
       if (pettingTimerRef.current !== null) {
         window.clearTimeout(pettingTimerRef.current);
       }
+      if (clipboardTimerRef.current !== null) {
+        window.clearTimeout(clipboardTimerRef.current);
+      }
       if (hoverTimerRef.current !== null) {
         window.clearTimeout(hoverTimerRef.current);
       }
@@ -432,13 +487,15 @@ export function useLivingPetSense(opts?: {
   const state = useMemo(
     () =>
       deriveLivingPetState({
+        clipboardAction,
         isPetting,
         isTyping,
+        isMuted,
         smtc,
         isSleepy,
         prefs,
       }),
-    [isPetting, isTyping, smtc, isSleepy, prefs],
+    [clipboardAction, isPetting, isTyping, isMuted, smtc, isSleepy, prefs],
   );
 
   return {
@@ -451,6 +508,9 @@ export function useLivingPetSense(opts?: {
     typingSpeedTier,
     typingPulseSeq,
     pettingSeq,
+    copySeq,
+    pasteSeq,
+    isMuted,
     smtc,
     isSleepy,
     particles,

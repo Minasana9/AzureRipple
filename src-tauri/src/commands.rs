@@ -207,6 +207,27 @@ pub fn run_pet_enter_window_animation(
     }
 }
 
+#[cfg(target_os = "windows")]
+fn set_hwnd_click_through(hwnd: windows::Win32::Foundation::HWND, ignore: bool) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+    };
+    // SAFETY: Toggles only the click-through extended style bit directly on the pet HWND
+    // without invoking tao's WindowFlags::apply_diff (which can clobber native HWND_TOPMOST
+    // or call ShowWindow(SW_HIDE) if tao's cached visibility flag is out of sync).
+    unsafe {
+        let current = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let next = if ignore {
+            current | (WS_EX_TRANSPARENT.0 as isize) | (WS_EX_LAYERED.0 as isize)
+        } else {
+            current & !(WS_EX_TRANSPARENT.0 as isize)
+        };
+        if next != current {
+            let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next);
+        }
+    }
+}
+
 /// Native Win32 cursor-tracking drag loop for the `WS_EX_NOACTIVATE` pet window.
 /// Unlike `WM_NCLBUTTONDOWN(HTCAPTION)`, this never fails due to WebView2 child
 /// HWND mouse capture or `WS_EX_NOACTIVATE`, never steals focus, and resolves
@@ -225,8 +246,8 @@ pub async fn start_pet_window_drag(app: tauri::AppHandle) -> Result<u32, String>
         let window = app
             .get_webview_window("pet")
             .ok_or_else(|| "pet window is not available".to_string())?;
-        let _ = window.set_ignore_cursor_events(false);
         let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        set_hwnd_click_through(hwnd, false);
         let hwnd_raw = hwnd.0 as isize;
 
         if PET_DRAG_ACTIVE.swap(true, Ordering::SeqCst) {
@@ -328,7 +349,9 @@ pub fn start_pet_hit_test_monitor(app: tauri::AppHandle) {
                     if PET_DRAG_ACTIVE.load(Ordering::SeqCst) {
                         if current_ignore {
                             if let Some(win) = app.get_webview_window("pet") {
-                                let _ = win.set_ignore_cursor_events(false);
+                                if let Ok(hwnd) = win.hwnd() {
+                                    set_hwnd_click_through(hwnd, false);
+                                }
                             }
                             current_ignore = false;
                         }
@@ -382,7 +405,7 @@ pub fn start_pet_hit_test_monitor(app: tauri::AppHandle) {
                     let want_ignore = !inside;
                     if want_ignore != current_ignore {
                         current_ignore = want_ignore;
-                        let _ = win.set_ignore_cursor_events(want_ignore);
+                        set_hwnd_click_through(hwnd, want_ignore);
                         if want_ignore {
                             let _ = app.emit_to(
                                 EventTarget::webview_window("pet"),

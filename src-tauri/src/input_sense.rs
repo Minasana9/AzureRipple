@@ -11,6 +11,10 @@ use tauri::{AppHandle, Manager, State};
 
 pub const TYPING_PULSE_EVENT: &str = "typing-pulse";
 pub const IDLE_SLEEP_CHANGE_EVENT: &str = "idle-sleep-change";
+pub const CLIPBOARD_SHORTCUT_EVENT: &str = "clipboard-shortcut";
+
+const VK_C: u16 = 0x43;
+const VK_V: u16 = 0x56;
 
 const SPEED_WINDOW: Duration = Duration::from_secs(2);
 const LATE_NIGHT_IDLE_THRESHOLD_SECS: u64 = 180;
@@ -87,6 +91,19 @@ pub fn raw_key_token(make_code: u16, flags: u16, vkey: u16) -> u32 {
         u32::from(make_code) | (u32::from(flags & 0x06) << 16)
     } else {
         0x8000_0000 | u32::from(vkey)
+    }
+}
+
+/// Detects passive global Ctrl+C ("copy") and Ctrl+V ("paste") shortcuts
+/// without inspecting or storing any other key content. Ignores Ctrl+Alt combos.
+pub fn detect_clipboard_shortcut(vkey: u16, ctrl_down: bool, alt_down: bool) -> Option<&'static str> {
+    if !ctrl_down || alt_down {
+        return None;
+    }
+    match vkey {
+        VK_C => Some("copy"),
+        VK_V => Some("paste"),
+        _ => None,
     }
 }
 
@@ -244,9 +261,10 @@ pub fn start_monitor(app: AppHandle) {
 #[cfg(target_os = "windows")]
 mod win_input {
     use super::{
-        compute_typing_speed_cps, is_late_night_sleepy, local_date_and_time, raw_key_token,
-        save_typing_stats_to_path, side_for_count, PersistedTypingStats, PressedKeyFilter,
-        TypingPulsePayload, IDLE_SLEEP_CHANGE_EVENT, TYPING_PULSE_EVENT,
+        compute_typing_speed_cps, detect_clipboard_shortcut, is_late_night_sleepy,
+        local_date_and_time, raw_key_token, save_typing_stats_to_path, side_for_count,
+        PersistedTypingStats, PressedKeyFilter, TypingPulsePayload, CLIPBOARD_SHORTCUT_EVENT,
+        IDLE_SLEEP_CHANGE_EVENT, TYPING_PULSE_EVENT,
     };
     use std::cell::RefCell;
     use std::collections::VecDeque;
@@ -261,7 +279,9 @@ mod win_input {
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::System::SystemInformation::GetTickCount;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO,
+    };
     use windows::Win32::UI::Input::{
         GetRawInputData, RegisterRawInputDevices, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE,
         RAWINPUTHEADER, RIDEV_INPUTSINK, RID_INPUT, RIM_TYPEKEYBOARD,
@@ -433,7 +453,23 @@ mod win_input {
                     CONTEXT.with(|cell| {
                         if let Some(ctx) = cell.borrow_mut().as_mut() {
                             if ctx.pressed_keys.on_key_event(token, is_key_down) {
-                                handle_key_down_pulse(ctx);
+                                let ctrl_down =
+                                    (GetAsyncKeyState(0x11) as u16 & 0x8000) != 0;
+                                let alt_down =
+                                    (GetAsyncKeyState(0x12) as u16 & 0x8000) != 0;
+                                if let Some(action) =
+                                    detect_clipboard_shortcut(kb.VKey, ctrl_down, alt_down)
+                                {
+                                    #[cfg(debug_assertions)]
+                                    eprintln!("[input-sense] clipboard-shortcut action={action}");
+                                    let _ = ctx.app.emit_to(
+                                        EventTarget::webview_window("pet"),
+                                        CLIPBOARD_SHORTCUT_EVENT,
+                                        action,
+                                    );
+                                } else {
+                                    handle_key_down_pulse(ctx);
+                                }
                             }
                         }
                     });

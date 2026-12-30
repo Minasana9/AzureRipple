@@ -1,18 +1,28 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useState } from "react";
 
 import type {
   CustomActionAnimation,
   PetStateId,
   PetSummary,
 } from "../lib/appTypes";
+import { resolvePetActionFrameSrc } from "../lib/petActionAssets";
+import { getPetActionConfig } from "../lib/petActionConfigs";
 import type { ComposedView } from "../lib/petAnimation";
 import { petStates } from "../lib/petStates";
 import type { InteractionHandlers } from "../hooks/useInteractionState";
 import type { MotionHandlers } from "../hooks/useMotionState";
 import type { FileShelfPhase } from "../hooks/usePetFileShelf";
 
-export type LivingFrameOverride = "leftTap" | "rightTap" | "sleep" | null;
+export type LivingFrameOverride =
+  | "leftTap"
+  | "rightTap"
+  | "sleep"
+  | "copy"
+  | "paste"
+  | "mute"
+  | null;
 
 export type PetSpriteProps = {
   pet: PetSummary;
@@ -64,15 +74,39 @@ export function PetSprite({
   const resolvedLeftTapSrc = leftTapSrc ?? pet.livingFrames?.leftTapSrc;
   const resolvedRightTapSrc = rightTapSrc ?? pet.livingFrames?.rightTapSrc;
   const resolvedSleepSrc = sleepSrc ?? pet.livingFrames?.sleepSrc;
+  const resolvedCopySrc = resolvePetActionFrameSrc(pet, "copy");
+  const resolvedPasteSrc = resolvePetActionFrameSrc(pet, "paste");
+  const resolvedMuteSrc = resolvePetActionFrameSrc(pet, "mute");
 
-  const activeOverrideSrc =
+  const candidateOverrideSrc =
     livingFrameOverride === "leftTap"
       ? resolvedLeftTapSrc
       : livingFrameOverride === "rightTap"
         ? resolvedRightTapSrc
         : livingFrameOverride === "sleep"
           ? resolvedSleepSrc
-          : undefined;
+          : livingFrameOverride === "copy"
+            ? resolvedCopySrc
+            : livingFrameOverride === "paste"
+              ? resolvedPasteSrc
+              : livingFrameOverride === "mute"
+                ? resolvedMuteSrc
+                : undefined;
+
+  const [failedOverrideSrc, setFailedOverrideSrc] = useState<string | null>(null);
+  useEffect(() => {
+    setFailedOverrideSrc(null);
+  }, [candidateOverrideSrc, pet.id]);
+
+  const activeOverrideSrc =
+    candidateOverrideSrc && candidateOverrideSrc !== failedOverrideSrc
+      ? candidateOverrideSrc
+      : undefined;
+
+  const jumpCompensationScale =
+    !activeOverrideSrc && animation.id === "jumping"
+      ? getPetActionConfig(pet.slug).jumpingScale
+      : 1;
 
   const handlePointerEnter = inputHandlers?.onPointerEnter;
   const handlePointerMove = inputHandlers?.onPointerMove;
@@ -114,6 +148,14 @@ export function PetSprite({
         aria-label={pet.displayName}
         data-dragging={composed.dragging ? "true" : "false"}
         data-emotion={composed.emotionOverlay ?? ""}
+        style={
+          jumpCompensationScale !== 1
+            ? ({
+                transform: `scale(${jumpCompensationScale})`,
+                transformOrigin: "center bottom",
+              } as CSSProperties)
+            : undefined
+        }
         onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
@@ -123,10 +165,13 @@ export function PetSprite({
       >
         {activeOverrideSrc ? (
           <img
+            key={`${pet.id}:${livingFrameOverride}:${activeOverrideSrc}`}
             className="pet-sprite-override-frame"
+            data-override-kind={livingFrameOverride ?? ""}
             src={resolveSpriteAssetUrl(activeOverrideSrc)}
             alt=""
             draggable={false}
+            onError={() => setFailedOverrideSrc(activeOverrideSrc)}
           />
         ) : (
           <div

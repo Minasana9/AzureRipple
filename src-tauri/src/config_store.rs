@@ -6,8 +6,8 @@ use crate::{
     },
     i18n::{default_locale, Locale, LocalePreference},
     pet_package::{
-        collect_pet_sounds, find_sprite_path, parse_runtime_pet_id, system_pet_id, user_pet_id,
-        PetManifest, PetNamespace, PetPackage, PetSummary,
+        collect_pet_living_frames, collect_pet_sounds, find_sprite_path, parse_runtime_pet_id,
+        system_pet_id, user_pet_id, PetManifest, PetNamespace, PetPackage, PetSummary,
     },
     pet_registry::{BUILTIN_PET_ID, BUILTIN_SOUND_PACK_ID, PRIORITY_BUILTIN_PET_IDS},
     sound_pack::{
@@ -1027,11 +1027,13 @@ fn read_pet_package(dir: &Path) -> Option<PetPackage> {
     }
     let sprite_path = find_sprite_path(dir)?;
     let sounds = collect_pet_sounds(&manifest, dir);
+    let living_frames = collect_pet_living_frames(dir);
 
     Some(PetPackage {
         manifest,
         sprite_path,
         sounds,
+        living_frames,
     })
 }
 
