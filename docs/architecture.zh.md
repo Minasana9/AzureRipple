@@ -60,8 +60,8 @@ AzureRipple 默认不预装内置宠物（仅保留 `assets/sounds` 下的内置
 
 `skills/` 目录描述了 AzureRipple 面向 agentic workflow 的资产创建入口：
 
-- `azureripple-gen` 通过 `$hatch-pet` 完成宠物生成与视觉 QA，然后把完成包安装到 `~/.azureripple/pets`。
-- `azureripple-sound` 在 `~/.azureripple/sounds` 下创建全局 11 段式 MP3 音效包。
+- `twicepal-gen` 通过 `$hatch-pet` 完成宠物生成与视觉 QA，然后把完成包安装到 `~/.azureripple/pets`。
+- `twicepal-sound` 在 `~/.azureripple/sounds` 下创建全局 11 段式 MP3 音效包。
 
 这让创意生成留在应用运行时之外。应用只需要理解包契约；Skills 负责生成质量、冲突安全 id、校验流程和安装。结果是 AzureRipple 可以支持新的生成角色和声音风格，而不需要把生成逻辑写进 app。
 

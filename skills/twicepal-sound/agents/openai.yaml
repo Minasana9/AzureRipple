@@ -1,4 +1,4 @@
 interface:
   display_name: "AzureRipple Sound"
   short_description: "Create AzureRipple sound packs"
-  default_prompt: "Use $azureripple-sound to create a AzureRipple global sound pack."
+  default_prompt: "Use $twicepal-sound to create a TwicePal global sound pack."

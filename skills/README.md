@@ -4,10 +4,10 @@ AzureRipple-specific Skill packages. Each Skill documents one global AzureRipple
 
 Today there are two AzureRipple Skills:
 
-- [`azureripple-sound`](./azureripple-sound/SKILL.md) creates global 11-clip MP3 sound packs.
-- [`azureripple-gen`](./azureripple-gen/SKILL.md) creates AzureRipple pet packages by delegating generation to `$hatch-pet`, allowing its subagents, and installing the result.
+- [`twicepal-sound`](./twicepal-sound/SKILL.md) creates global 11-clip MP3 sound packs.
+- [`twicepal-gen`](./twicepal-gen/SKILL.md) creates TwicePal pet packages by delegating generation to `$hatch-pet`, allowing its subagents, and installing the result.
 
-Only `azureripple-gen` installs pet spritesheets and `pet.json`; it does so by requiring the upstream `$hatch-pet` Skill to generate and validate the source package first.
+Only `twicepal-gen` installs pet spritesheets and `pet.json`; it does so by requiring the upstream `$hatch-pet` Skill to generate and validate the source package first.
 
 ## Global Package Layout
 
@@ -39,8 +39,8 @@ Pack ids are kebab-case slugs derived from `displayName`. If a slug collides in 
 
 | Folder | `name` | `displayName` | Owns |
 |---|---|---|---|
-| [`azureripple-sound/`](./azureripple-sound/SKILL.md) | `azureripple-sound` | AzureRipple Sound | `$HOME/.azureripple/sounds/<sound-pack-id>/`, `sound.json`, and the 11 required MP3 clips. |
-| [`azureripple-gen/`](./azureripple-gen/SKILL.md) | `azureripple-gen` | AzureRipple Gen | `$HOME/.azureripple/pets/<pet-id>/`, `pet.json`, and `spritesheet.webp` copied from a completed `$hatch-pet` package. |
+| [`twicepal-sound/`](./twicepal-sound/SKILL.md) | `twicepal-sound` | TwicePal Sound | `$HOME/.azureripple/sounds/<sound-pack-id>/`, `sound.json`, and the 11 required MP3 clips. |
+| [`twicepal-gen/`](./twicepal-gen/SKILL.md) | `twicepal-gen` | TwicePal Gen | `$HOME/.azureripple/pets/<pet-id>/`, `pet.json`, and `spritesheet.webp` copied from a completed `$hatch-pet` package. |
 
 ## Single-Responsibility Policy
 

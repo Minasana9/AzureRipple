@@ -1,4 +1,0 @@
-interface:
-  display_name: "AzureRipple Gen"
-  short_description: "Create AzureRipple pet packages"
-  default_prompt: "Use $azureripple-gen to create a AzureRipple pet package and install it into the AzureRipple app, using hatch-pet subagents as needed."

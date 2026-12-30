@@ -60,8 +60,8 @@ AzureRipple ships with no pre-bundled pets by default (while keeping the built-i
 
 The `skills/` directory documents AzureRipple's asset-creation surface for agentic workflows:
 
-- `azureripple-gen` creates a AzureRipple pet package by delegating generation and visual QA to `$hatch-pet`, then installing the finished package into `~/.azureripple/pets`.
-- `azureripple-sound` creates a global 11-clip MP3 sound pack under `~/.azureripple/sounds`.
+- `twicepal-gen` creates a TwicePal pet package by delegating generation and visual QA to `$hatch-pet`, then installing the finished package into `~/.azureripple/pets`.
+- `twicepal-sound` creates a global 11-clip MP3 sound pack under `~/.azureripple/sounds`.
 
 This keeps creative generation outside the application runtime. The app only needs to understand package contracts; Skills own generation quality, collision-safe ids, validation workflow, and installation. As a result, AzureRipple can support new generated characters and sound styles without adding app-specific generation code.
 

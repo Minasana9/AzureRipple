@@ -1,5 +1,5 @@
 ---
-name: azureripple-sound
+name: twicepal-sound
 description: Use when generating AzureRipple global 11-clip MP3 sound packs from a user image or text description for $HOME/.azureripple/sounds.
 ---
 

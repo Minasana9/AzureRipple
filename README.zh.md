@@ -29,7 +29,7 @@
 - **内置 9 只桌面宠物**：开箱即用，同时支持从本地文件夹或 `~/.codex/pets` 导入符合 Codex 规范的宠物包（`pet.json` + `spritesheet.webp`）。
 - **全局与自定义音效**：内置 `TwicePal` 音效包，支持自定义音效包及互动音效开关。
 - **应用内自动更新**：在「关于」页面一键检查 GitHub Releases 新版本、查看更新日志并实时进度下载重启安装。
-- **配套创作 Skills**：提供 [`skills/azureripple-gen`](./skills/azureripple-gen/SKILL.md) 与 [`skills/azureripple-sound`](./skills/azureripple-sound/SKILL.md)，可配合生成自定义宠物精灵图与 11 段 MP3 音效包。
+- **配套创作 Skills**：提供 [`skills/twicepal-gen`](./skills/twicepal-gen/SKILL.md) 与 [`skills/twicepal-sound`](./skills/twicepal-sound/SKILL.md)，可配合生成自定义宠物精灵图与 11 段 MP3 音效包。
 
 ---
 
