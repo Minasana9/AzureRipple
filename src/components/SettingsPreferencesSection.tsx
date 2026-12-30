@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type {
   SoundPackSummary,
   CooldownStyle,
+  FullscreenAvoidMode,
   LocalePreference,
   PetInteractionPrefs,
   PetWindowSize,
@@ -253,6 +254,11 @@ export function SettingsPreferencesSection({
   const autoHideFullscreen = petInteractions.autoHideFullscreen ?? true;
   const setAutoHideFullscreen = (next: boolean) =>
     setPetInteractions({ ...petInteractions, autoHideFullscreen: next });
+
+  const fullscreenAvoidMode: FullscreenAvoidMode =
+    petInteractions.fullscreenAvoidMode ?? "hide";
+  const setFullscreenAvoidMode = (next: FullscreenAvoidMode) =>
+    setPetInteractions({ ...petInteractions, fullscreenAvoidMode: next });
 
   const autoRotatePets = petInteractions.autoRotatePets ?? false;
   const setAutoRotatePets = (next: boolean) =>
@@ -598,6 +604,36 @@ export function SettingsPreferencesSection({
               </div>
             </div>
           </div>
+
+          {autoHideFullscreen ? (
+            <div className="settings-preferences-row">
+              <span
+                className="settings-preferences-row-title"
+                id="fullscreen-avoid-mode-label"
+              >
+                {isZh ? "全屏避让方式" : "Fullscreen Avoidance Mode"}
+              </span>
+              <div className="settings-preferences-row-control">
+                <RadioGroup
+                  aria-labelledby="fullscreen-avoid-mode-label"
+                  onValueChange={(value) =>
+                    setFullscreenAvoidMode(value as FullscreenAvoidMode)
+                  }
+                  options={[
+                    {
+                      label: isZh ? "直接隐藏（退出快速恢复）" : "Hide (fast restore)",
+                      value: "hide",
+                    },
+                    {
+                      label: isZh ? "趴在屏幕边缘露脸" : "Peek at screen edge",
+                      value: "peek",
+                    },
+                  ]}
+                  value={fullscreenAvoidMode}
+                />
+              </div>
+            </div>
+          ) : null}
 
           <div className="settings-preferences-row">
             <div className="settings-preferences-row-text">

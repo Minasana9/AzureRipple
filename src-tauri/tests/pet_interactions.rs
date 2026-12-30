@@ -26,6 +26,7 @@ fn pet_interaction_prefs_round_trips_via_json() {
         enable_click_sounds: false,
         cooldown_style: CooldownStyle::Lazy,
         enable_startup_animation: false,
+        ..Default::default()
     };
 
     let json = serde_json::to_string(&prefs).unwrap();
@@ -80,6 +81,7 @@ fn legacy_nested_pet_interactions_migrate_to_flat_keys_on_load() {
             enable_click_sounds: true,
             cooldown_style: CooldownStyle::Lazy,
             enable_startup_animation: true,
+            ..Default::default()
         }
     );
 
@@ -110,6 +112,7 @@ fn set_pet_interactions_writes_flat_keys() {
             enable_click_sounds: true,
             cooldown_style: CooldownStyle::Short,
             enable_startup_animation: true,
+            ..Default::default()
         })
         .unwrap();
 
@@ -137,6 +140,7 @@ fn set_pet_interactions_persists_and_round_trips() {
         enable_click_sounds: false,
         cooldown_style: CooldownStyle::Short,
         enable_startup_animation: false,
+        ..Default::default()
     };
     let updated = store.set_pet_interactions(prefs.clone()).unwrap();
     assert_eq!(updated.pet_interactions, prefs);

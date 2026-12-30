@@ -45,12 +45,23 @@ export async function reloadAppStore(): Promise<CommandResult> {
 }
 
 export async function selectPet(pet: PetSummary): Promise<CommandResult> {
-  appStore.patch({ isSelecting: true });
+  const prevAppState = appStore.get().appState;
+  if (prevAppState && prevAppState.currentPetId !== pet.id) {
+    appStore.patch({
+      appState: { ...prevAppState, currentPetId: pet.id },
+      isSelecting: true,
+    });
+  } else {
+    appStore.patch({ isSelecting: true });
+  }
   try {
     const next = await invoke<AppState>("select_pet", { petId: pet.id });
     patchAppState(next);
     return { errorMessage: null };
   } catch (error) {
+    if (prevAppState) {
+      appStore.patch({ appState: prevAppState });
+    }
     return { errorMessage: toMessage(error) };
   } finally {
     appStore.patch({ isSelecting: false });

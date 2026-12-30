@@ -98,11 +98,14 @@ export type AgentMessageDisplay = "all" | "latest";
 
 export type CooldownStyle = "short" | "normal" | "lazy";
 
+export type FullscreenAvoidMode = "hide" | "peek";
+
 export type PetInteractionPrefs = {
   enableClickSounds: boolean;
   cooldownStyle: CooldownStyle;
   enableStartupAnimation: boolean;
   autoHideFullscreen?: boolean;
+  fullscreenAvoidMode?: FullscreenAvoidMode;
   autoRotatePets?: boolean;
 };
 
@@ -111,6 +114,7 @@ export const defaultPetInteractionPrefs: PetInteractionPrefs = {
   cooldownStyle: "normal",
   enableStartupAnimation: true,
   autoHideFullscreen: true,
+  fullscreenAvoidMode: "hide",
   autoRotatePets: false,
 };
 

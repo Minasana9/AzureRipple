@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Info, PawPrint, Settings2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
 import azurerippleLogoUrl from "./assets/logo.png";
@@ -27,6 +27,7 @@ import {
 } from "./hooks/useAppStore";
 import * as commands from "./lib/appCommands";
 import { createTranslator } from "./lib/i18n";
+import { getPetActionConfig } from "./lib/petActionConfigs";
 import type { PetSummary } from "./lib/appTypes";
 import { defaultPetInteractionPrefs } from "./lib/appTypes";
 import { defaultPetWindowSize } from "./lib/petWindowUi";
@@ -259,12 +260,36 @@ export function SettingsWindow() {
     }
   };
 
+  const selectedPet = useMemo(() => {
+    if (!appState) return null;
+    return (
+      appState.pets.find((p) => p.id === appState.currentPetId) ??
+      appState.pets[0] ??
+      null
+    );
+  }, [appState]);
+
+  const memberTheme = useMemo(
+    () => getPetActionConfig(selectedPet?.slug),
+    [selectedPet?.slug],
+  );
+
+  const shellStyle = useMemo(
+    () =>
+      ({
+        "--member-accent": memberTheme.accentColor,
+        "--member-accent-soft": memberTheme.accentSoft,
+        "--member-accent-text": memberTheme.accentText,
+      }) as CSSProperties,
+    [memberTheme],
+  );
+
   return (
     <main
       aria-busy={loadState.status === "loading"}
       className="settings-window"
     >
-      <div className="settings-shell">
+      <div className="settings-shell" style={shellStyle}>
         <aside
           className="settings-sidebar"
           {...(isWindows

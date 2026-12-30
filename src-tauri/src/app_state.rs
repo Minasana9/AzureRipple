@@ -35,6 +35,14 @@ pub enum CooldownStyle {
     Lazy,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FullscreenAvoidMode {
+    #[default]
+    Hide,
+    Peek,
+}
+
 fn default_enable_click_sounds() -> bool {
     true
 }
@@ -65,6 +73,8 @@ pub struct PetInteractionPrefs {
     #[serde(default = "default_auto_hide_fullscreen")]
     pub auto_hide_fullscreen: bool,
     #[serde(default)]
+    pub fullscreen_avoid_mode: FullscreenAvoidMode,
+    #[serde(default)]
     pub auto_rotate_pets: bool,
 }
 
@@ -75,6 +85,7 @@ impl Default for PetInteractionPrefs {
             cooldown_style: CooldownStyle::Normal,
             enable_startup_animation: true,
             auto_hide_fullscreen: true,
+            fullscreen_avoid_mode: FullscreenAvoidMode::Hide,
             auto_rotate_pets: false,
         }
     }

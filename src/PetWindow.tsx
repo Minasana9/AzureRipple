@@ -108,13 +108,24 @@ export function PetWindow() {
     onAgentSound: playAgentSound,
   });
   const [fullscreenHidden, setFullscreenHidden] = useState(false);
+  const [fullscreenPeeking, setFullscreenPeeking] = useState(false);
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let disposed = false;
-    void listen<boolean>("azureripple-fullscreen-peek", (event) => {
-      setFullscreenHidden(Boolean(event.payload));
-    }).then((cleanup) => {
+    void listen<boolean | { hidden?: boolean; peeking?: boolean }>(
+      "azureripple-fullscreen-peek",
+      (event) => {
+        const payload = event.payload;
+        if (typeof payload === "boolean") {
+          setFullscreenHidden(payload);
+          setFullscreenPeeking(false);
+        } else if (payload && typeof payload === "object") {
+          setFullscreenHidden(Boolean(payload.hidden));
+          setFullscreenPeeking(Boolean(payload.peeking));
+        }
+      },
+    ).then((cleanup) => {
       if (disposed) cleanup();
       else unlisten = cleanup;
     });
@@ -137,6 +148,7 @@ export function PetWindow() {
     canAutoRotate:
       !composed.dragging &&
       !fullscreenHidden &&
+      !fullscreenPeeking &&
       !fileShelf.shelfOpen &&
       startup.composedOverride === null &&
       fileShelf.phase !== "drag_over" &&
@@ -756,6 +768,7 @@ export function PetWindow() {
           className="pet-window-stack"
           data-fit-pet={!hasOverlayAbovePet}
           data-fullscreen-hidden={fullscreenHidden ? "true" : undefined}
+          data-fullscreen-peeking={fullscreenPeeking ? "true" : undefined}
           data-slider-resizing={sliderResizing ? "true" : undefined}
           ref={stackRef}
           style={

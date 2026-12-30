@@ -391,9 +391,11 @@ fn set_pet_interactions(
     prefs: PetInteractionPrefs,
 ) -> Result<AppState, String> {
     let auto_hide_fullscreen = prefs.auto_hide_fullscreen;
+    let fullscreen_avoid_mode = prefs.fullscreen_avoid_mode;
     let state = ConfigStore::from_home()
         .and_then(|store| store.set_pet_interactions(prefs))
         .map_err(localize_store_error)?;
+    fullscreen_guard::set_mode(&app, fullscreen_avoid_mode);
     fullscreen_guard::set_enabled(&app, auto_hide_fullscreen);
     emit_app_state_changed(&app, &state)?;
     Ok(state)
@@ -1003,6 +1005,10 @@ pub fn run() {
                 }
             }
             install_pet_window_z_order_guard(app.handle());
+            fullscreen_guard::set_mode(
+                app.handle(),
+                startup_app_state.pet_interactions.fullscreen_avoid_mode,
+            );
             fullscreen_guard::set_enabled(
                 app.handle(),
                 startup_app_state.pet_interactions.auto_hide_fullscreen,
