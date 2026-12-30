@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'src-tauri/tauri.conf.json'
   workflow_dispatch:
 
 concurrency:
@@ -24,28 +22,72 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Read version from tauri.conf.json
+      - name: Detect release version
         id: version
         shell: pwsh
         run: |
-          $conf = Get-Content -Path "src-tauri/tauri.conf.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-          $ver = "$($conf.version)".Trim()
+          $eventName = "${{ github.event_name }}"
+          $commitMsg = (git log -1 --pretty=%s).Trim()
+          $ver = ""
+
+          if ($commitMsg -match '^v?(\d+\.\d+\.\d+)$') {
+            $ver = $Matches[1]
+            Write-Host "Detected version from commit message '$commitMsg': $ver"
+          } elseif ($eventName -eq "workflow_dispatch") {
+            $conf = Get-Content -Path "src-tauri/tauri.conf.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            $ver = "$($conf.version)".Trim()
+            Write-Host "Manual dispatch; using version from tauri.conf.json: $ver"
+          } else {
+            Write-Host "Commit message '$commitMsg' is not a version tag (e.g. v2.1.4); skipping release."
+            "should_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+            exit 0
+          }
+
           if (-not $ver) {
-            Write-Error "Failed to read version from src-tauri/tauri.conf.json"
+            Write-Error "Failed to determine release version."
             exit 1
           }
+
           $tag = "v$ver"
-          Write-Host "Detected version: $ver (tag: $tag)"
+          Write-Host "Target version: $ver (tag: $tag)"
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
 
           $existing = git ls-remote --tags origin "refs/tags/$tag"
-          if ($existing -and "${{ github.event_name }}" -ne "workflow_dispatch") {
+          if ($existing -and $eventName -ne "workflow_dispatch") {
             Write-Host "Tag $tag already exists on origin; skipping duplicate release."
             "should_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
           } else {
             "should_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
           }
+
+      - name: Sync version into project files for build
+        if: steps.version.outputs.should_release == 'true'
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+
+          # src-tauri/tauri.conf.json
+          $tauriPath = "src-tauri/tauri.conf.json"
+          $tauriRaw = Get-Content -Path $tauriPath -Raw -Encoding UTF8
+          $jsonRegex = [regex]'("version"\s*:\s*")[^"]+(")'
+          $tauriUpdated = $jsonRegex.Replace($tauriRaw, "`${1}$ver`${2}", 1)
+          Set-Content -Path $tauriPath -Value $tauriUpdated -Encoding UTF8 -NoNewline
+
+          # package.json
+          $pkgPath = "package.json"
+          $pkgRaw = Get-Content -Path $pkgPath -Raw -Encoding UTF8
+          $pkgUpdated = $jsonRegex.Replace($pkgRaw, "`${1}$ver`${2}", 1)
+          Set-Content -Path $pkgPath -Value $pkgUpdated -Encoding UTF8 -NoNewline
+
+          # src-tauri/Cargo.toml (first version line under [package])
+          $cargoPath = "src-tauri/Cargo.toml"
+          $cargoRaw = Get-Content -Path $cargoPath -Raw -Encoding UTF8
+          $cargoRegex = [regex]'(?m)^(version\s*=\s*")[^"]+(")'
+          $cargoUpdated = $cargoRegex.Replace($cargoRaw, "`${1}$ver`${2}", 1)
+          Set-Content -Path $cargoPath -Value $cargoUpdated -Encoding UTF8 -NoNewline
+
+          Write-Host "Synced build version to $ver in tauri.conf.json, package.json, and Cargo.toml"
 
       - name: Setup pnpm
         if: steps.version.outputs.should_release == 'true'
