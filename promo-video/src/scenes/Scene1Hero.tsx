@@ -11,6 +11,7 @@ import {
 import { Backdrop } from "../components/Backdrop";
 import { SpritePet } from "../components/SpritePet";
 import {
+  BUILT_IN_PETS,
   COLORS,
   FONT_MONO,
   FONT_SANS,
@@ -19,95 +20,73 @@ import {
 } from "../theme";
 
 /**
- * Scene 1 (0:00 - 0:07.0 | 420 frames @ 60fps)
- * 0..165 (2.75s): Ample-paced pain point hook with surging red memory bar (48 -> 171 -> 318 MB)
- * 165..420 (4.25s): Flash reveal -> New TWICE Apricot-to-Magenta Icon + TwicePal V2.1.3 Hero
+ * Scene 1 (00:00 - 00:05.0 | 300 frames @ 60fps)
+ * 0..168 (2.8s): Pain-point hook with surging red memory bar (48 -> 171 -> 318 MB)
+ * 168..300 (2.2s): Silky flash reveal -> TwicePal V2.1.5 Logo + all 9 Lovelys collective entrance
  */
 export const Scene1Hero: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const REVEAL_FRAME = 165;
+  const REVEAL_FRAME = 168;
   const isReveal = frame >= REVEAL_FRAME;
 
-  // --- Phase 1: Pain-point Hook (0..165, full 2.75s reading time) ---
+  // --- Phase 1: Pain-point Hook (2.8s generous reading time) ---
   const hookTitleSpring = spring({
     frame: frame - 4,
     fps,
     config: SPRING_SMOOTH,
   });
 
-  // Two-stage dramatic memory surge: 48 MB -> 171 MB -> 318 MB!
+  // Dramatic surging memory bar: 48 MB -> 171 MB -> 318 MB
   const memProgress = interpolate(
     frame,
-    [12, 72, 102, 138],
-    [48, 171, 205, 318],
+    [12, 74, 106, 144],
+    [48, 171, 212, 318],
     {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     },
   );
-  const isCritical = frame >= 102;
-  const alertPulse = isCritical ? 0.55 + 0.45 * Math.sin(frame * 0.45) : 0;
+  const isCritical = frame >= 106;
+  const alertPulse = isCritical ? 0.55 + 0.45 * Math.sin(frame * 0.42) : 0;
   const shakeX =
-    frame > 106 && frame < 152 ? Math.sin(frame * 2.1) * 5.5 : 0;
-  const hookExitOpacity = interpolate(frame, [148, 163], [1, 0], {
+    frame > 110 && frame < 152 ? Math.sin(frame * 1.9) * 4.5 : 0;
+  const hookExitOpacity = interpolate(frame, [150, 166], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // --- Flash transition at frame 165 ---
+  // --- Silky flash transition at frame 168 ---
   const flashOpacity = interpolate(
     frame,
-    [159, 166, 182],
-    [0, 0.92, 0],
+    [162, 168, 184],
+    [0, 0.9, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
 
-  // --- Phase 2: Brand Reveal (165..420) ---
+  // --- Phase 2: Brand Reveal + All 9 Lovelys Parade (168..300) ---
   const rf = frame - REVEAL_FRAME;
   const iconSpring = spring({
-    frame: rf - 4,
+    frame: rf - 3,
     fps,
     config: SPRING_BOUNCY,
   });
   const titleSpring = spring({
-    frame: rf - 18,
+    frame: rf - 14,
     fps,
     config: SPRING_SMOOTH,
   });
   const subSpring = spring({
-    frame: rf - 32,
+    frame: rf - 26,
     fps,
     config: SPRING_SMOOTH,
-  });
-  const pillsSpring = spring({
-    frame: rf - 48,
-    fps,
-    config: SPRING_SMOOTH,
-  });
-  const sidePetLeft = spring({
-    frame: rf - 36,
-    fps,
-    config: SPRING_BOUNCY,
-  });
-  const sidePetRight = spring({
-    frame: rf - 44,
-    fps,
-    config: SPRING_BOUNCY,
   });
 
-  const sheenX = interpolate(rf, [28, 95], [-160, 360], {
+  const sheenX = interpolate(rf, [20, 82], [-160, 340], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
-  const heroPills = [
-    "Tauri 2 + Rust 极轻原生",
-    "内置 9 只 TWICE Lovely",
-    "打字 & 听歌零延迟联动",
-    "MIT 开源 · 纯本地零广告",
-  ];
 
   return (
     <AbsoluteFill style={{ fontFamily: FONT_SANS }}>
@@ -117,7 +96,7 @@ export const Scene1Hero: React.FC = () => {
         <Backdrop variant="aurora" />
       )}
 
-      {/* PHASE 1: PAIN POINT HOOK (2.75s) */}
+      {/* PHASE 1: PAIN POINT HOOK (2.8s) */}
       {!isReveal && (
         <AbsoluteFill
           style={{
@@ -132,8 +111,12 @@ export const Scene1Hero: React.FC = () => {
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: 36,
-              transform: `translateY(${Math.round((1 - hookTitleSpring) * 34)}px)`,
+              gap: 38,
+              transform: `translateY(${Math.round((1 - hookTitleSpring) * 32)}px) scale(${interpolate(
+                hookTitleSpring,
+                [0, 1],
+                [0.96, 1],
+              )})`,
               opacity: hookTitleSpring,
             }}
           >
@@ -151,14 +134,12 @@ export const Scene1Hero: React.FC = () => {
                 letterSpacing: "0.06em",
               }}
             >
-              {isCritical
-                ? "⚠ MEMORY SPIKE · 内存正在飙升"
-                : "WARNING · 传统桌面宠物通病"}
+              {isCritical ? "⚠ 内存占用正在飙升" : "传统桌宠的日常痛点"}
             </div>
 
             <div
               style={{
-                fontSize: 76,
+                fontSize: 78,
                 fontWeight: 900,
                 color: "#F8FAFC",
                 textAlign: "center",
@@ -173,19 +154,19 @@ export const Scene1Hero: React.FC = () => {
               的桌宠？
             </div>
 
-            {/* Surging Memory Bar */}
+            {/* Surging Red Memory Bar */}
             <div
               style={{
-                width: 800,
-                padding: "26px 34px",
-                borderRadius: 26,
-                background: "rgba(30, 41, 59, 0.88)",
+                width: 820,
+                padding: "28px 36px",
+                borderRadius: 28,
+                background: "rgba(30, 41, 59, 0.86)",
                 border: isCritical
-                  ? `1.5px solid rgba(248, 113, 113, ${0.4 + alertPulse * 0.45})`
+                  ? `1.5px solid rgba(248, 113, 113, ${0.42 + alertPulse * 0.45})`
                   : "1.5px solid rgba(148, 163, 184, 0.25)",
                 boxShadow: isCritical
-                  ? `0 24px 64px rgba(239, 68, 68, ${0.18 + alertPulse * 0.18})`
-                  : "0 24px 60px rgba(0,0,0,0.45)",
+                  ? `0 24px 64px rgba(239, 68, 68, ${0.2 + alertPulse * 0.18})`
+                  : "0 24px 60px rgba(0,0,0,0.42)",
               }}
             >
               <div
@@ -193,17 +174,18 @@ export const Scene1Hero: React.FC = () => {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "baseline",
-                  marginBottom: 16,
+                  marginBottom: 18,
                 }}
               >
                 <span
                   style={{
-                    color: "#94A3B8",
-                    fontSize: 23,
+                    color: "#CBD5E1",
+                    fontSize: 24,
                     fontFamily: FONT_MONO,
+                    fontWeight: 600,
                   }}
                 >
-                  legacy-desktop-pet.exe (Electron)
+                  legacy-desktop-pet.exe
                 </span>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
                   {isCritical && (
@@ -220,7 +202,7 @@ export const Scene1Hero: React.FC = () => {
                   <span
                     style={{
                       color: isCritical ? "#FB7185" : "#FBBF24",
-                      fontSize: 38,
+                      fontSize: 40,
                       fontWeight: 900,
                       fontFamily: FONT_MONO,
                     }}
@@ -231,7 +213,7 @@ export const Scene1Hero: React.FC = () => {
               </div>
               <div
                 style={{
-                  height: 18,
+                  height: 20,
                   borderRadius: 999,
                   background: "rgba(15, 23, 42, 0.92)",
                   overflow: "hidden",
@@ -243,93 +225,62 @@ export const Scene1Hero: React.FC = () => {
                     height: "100%",
                     borderRadius: 999,
                     background:
-                      "linear-gradient(90deg, #F59E0B 0%, #EF4444 65%, #E11D48 100%)",
+                      "linear-gradient(90deg, #F59E0B 0%, #EF4444 62%, #E11D48 100%)",
                   }}
                 />
               </div>
               <div
                 style={{
-                  marginTop: 16,
+                  marginTop: 18,
                   display: "flex",
                   justifyContent: "space-between",
                   color: "#94A3B8",
-                  fontSize: 20,
+                  fontSize: 21,
                   fontWeight: 600,
                 }}
               >
                 <span>× 挡住全屏游戏和视频</span>
-                <span>× 打字听歌零互动</span>
-                <span>× 丑陋原生右键菜单</span>
+                <span>× 打字听歌毫无反应</span>
+                <span>× 占满内存还卡顿</span>
               </div>
             </div>
           </div>
         </AbsoluteFill>
       )}
 
-      {/* PHASE 2: HERO REVEAL */}
+      {/* PHASE 2: LOGO + ALL 9 LOVELYS COLLECTIVE DEBUT */}
       {isReveal && (
         <AbsoluteFill
           style={{
-            justifyContent: "center",
+            justifyContent: "flex-start",
             alignItems: "center",
+            paddingTop: 108,
           }}
         >
-          {/* Floating Left Lovely (NAVELY) */}
-          <div
-            style={{
-              position: "absolute",
-              left: 64,
-              bottom: 52,
-              transform: `scale(${sidePetLeft}) translateY(${Math.round(
-                Math.sin(rf * 0.08) * 10,
-              )}px)`,
-              opacity: sidePetLeft,
-              filter: "drop-shadow(0 24px 36px rgba(108, 196, 238, 0.35))",
-            }}
-          >
-            <SpritePet petId="navely" action="waving" scale={1.32} />
-          </div>
-
-          {/* Floating Right Lovely (TZUVELY) */}
-          <div
-            style={{
-              position: "absolute",
-              right: 64,
-              bottom: 52,
-              transform: `scale(${sidePetRight}) translateY(${Math.round(
-                Math.cos(rf * 0.08) * 10,
-              )}px)`,
-              opacity: sidePetRight,
-              filter: "drop-shadow(0 24px 36px rgba(236, 82, 139, 0.32))",
-            }}
-          >
-            <SpritePet petId="tzuvely" action="waving" scale={1.32} frameOffset={18} />
-          </div>
-
           {/* Center Hero Stack */}
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: 24,
+              gap: 20,
               zIndex: 2,
             }}
           >
-            {/* New TWICE Brand App Icon with glossy sheen */}
+            {/* TWICE Brand App Icon with glossy sheen */}
             <div
               style={{
                 position: "relative",
-                width: 224,
-                height: 224,
-                borderRadius: 52,
+                width: 210,
+                height: 210,
+                borderRadius: 50,
                 transform: `scale(${iconSpring}) rotate(${interpolate(
                   iconSpring,
                   [0, 1],
-                  [-10, 0],
+                  [-8, 0],
                 )}deg)`,
                 boxShadow:
-                  "0 30px 70px rgba(236, 82, 139, 0.34), 0 10px 24px rgba(255, 175, 123, 0.28)",
+                  "0 30px 70px rgba(236, 82, 139, 0.32), 0 10px 24px rgba(255, 175, 123, 0.28)",
                 overflow: "hidden",
               }}
             >
@@ -342,8 +293,8 @@ export const Scene1Hero: React.FC = () => {
                   position: "absolute",
                   top: -40,
                   left: sheenX,
-                  width: 90,
-                  height: 320,
+                  width: 88,
+                  height: 300,
                   background:
                     "linear-gradient(90deg, transparent, rgba(255,255,255,0.52), transparent)",
                   transform: "rotate(22deg)",
@@ -351,19 +302,23 @@ export const Scene1Hero: React.FC = () => {
               />
             </div>
 
-            {/* Product Name + Version Badge */}
+            {/* Product Name + Version Pill */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 20,
-                transform: `translateY(${Math.round((1 - titleSpring) * 32)}px)`,
+                transform: `translateY(${Math.round((1 - titleSpring) * 28)}px) scale(${interpolate(
+                  titleSpring,
+                  [0, 1],
+                  [0.95, 1],
+                )})`,
                 opacity: titleSpring,
               }}
             >
               <span
                 style={{
-                  fontSize: 108,
+                  fontSize: 106,
                   fontWeight: 900,
                   letterSpacing: "-0.03em",
                   background: `linear-gradient(120deg, ${COLORS.apricot} 0%, ${COLORS.neonMagenta} 55%, ${COLORS.skyBlue} 100%)`,
@@ -376,9 +331,9 @@ export const Scene1Hero: React.FC = () => {
               </span>
               <span
                 style={{
-                  padding: "8px 20px",
+                  padding: "8px 22px",
                   borderRadius: 999,
-                  background: "rgba(255, 255, 255, 0.85)",
+                  background: "rgba(255, 255, 255, 0.88)",
                   border: `2px solid ${COLORS.sakuraPink}`,
                   color: COLORS.neonMagenta,
                   fontSize: 28,
@@ -387,59 +342,87 @@ export const Scene1Hero: React.FC = () => {
                   boxShadow: "0 10px 24px rgba(249, 168, 201, 0.25)",
                 }}
               >
-                V2.1.3
+                V2.1.5
               </span>
             </div>
 
-            {/* Tagline */}
+            {/* Clean 1-line human tagline */}
             <div
               style={{
-                fontSize: 40,
+                fontSize: 38,
                 fontWeight: 700,
                 color: COLORS.ink,
-                transform: `translateY(${Math.round((1 - subSpring) * 24)}px)`,
+                transform: `translateY(${Math.round((1 - subSpring) * 22)}px)`,
                 opacity: subSpring,
                 letterSpacing: "0.02em",
               }}
             >
-              有生命感的 TWICE 桌面伙伴 · 杏粉应援与马卡龙美学
+              轻盈灵动的 TWICE 桌面伙伴 · 9 只 Lovely 全员集结
             </div>
+          </div>
 
-            {/* Feature Pills */}
-            <div
-              style={{
-                display: "flex",
-                gap: 16,
-                marginTop: 12,
-                transform: `translateY(${Math.round((1 - pillsSpring) * 24)}px)`,
-                opacity: pillsSpring,
-              }}
-            >
-              {heroPills.map((text, idx) => (
+          {/* All 9 Lovelys Collective Parade across bottom */}
+          <div
+            style={{
+              position: "absolute",
+              bottom: 88,
+              left: 0,
+              right: 0,
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "flex-end",
+              gap: 14,
+              zIndex: 3,
+            }}
+          >
+            {BUILT_IN_PETS.map((pet, idx) => {
+              const centerDist = Math.abs(idx - 4);
+              const pop = spring({
+                frame: rf - 18 - centerDist * 5,
+                fps,
+                config: SPRING_BOUNCY,
+              });
+              const bobY = Math.sin(rf * 0.11 + idx * 0.7) * 7;
+              const archY = centerDist * centerDist * 2.2;
+
+              return (
                 <div
-                  key={text}
+                  key={pet.id}
                   style={{
-                    padding: "12px 24px",
-                    borderRadius: 999,
-                    background: COLORS.glassBg,
-                    border: `1.5px solid ${
-                      idx % 2 === 0 ? COLORS.skyBlue : COLORS.sakuraPink
-                    }`,
-                    color: COLORS.ink,
-                    fontSize: 22,
-                    fontWeight: 600,
-                    boxShadow: "0 12px 28px rgba(108, 196, 238, 0.14)",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    transform: `translateY(${Math.round(
+                      (1 - pop) * 70 + bobY + archY,
+                    )}px) scale(${pop})`,
+                    opacity: pop,
+                    filter: `drop-shadow(0 16px 24px ${pet.accent}55)`,
                   }}
                 >
-                  {text}
+                  <SpritePet
+                    petId={pet.id}
+                    action={idx % 2 === 0 ? "waving" : "running"}
+                    scale={0.92}
+                    frameOffset={idx * 13}
+                  />
+                  <div
+                    style={{
+                      marginTop: -6,
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      background: pet.accent,
+                      boxShadow: `0 0 10px ${pet.accent}`,
+                    }}
+                  />
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </AbsoluteFill>
       )}
 
-      {/* Flash Overlay */}
+      {/* Silky White Flash Overlay */}
       {flashOpacity > 0 && (
         <AbsoluteFill
           style={{

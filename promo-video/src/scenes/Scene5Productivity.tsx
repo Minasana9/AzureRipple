@@ -31,25 +31,25 @@ export const Scene5Productivity: React.FC = () => {
   const leftCardSpring = spring({ frame: frame - 12, fps, config: SPRING_SMOOTH });
   const rightCardSpring = spring({ frame: frame - 22, fps, config: SPRING_SMOOTH });
 
-  // Left: File drop animation (frames 38..125) -> Shelf open (frames 132..420)
-  const dropProgress = interpolate(frame, [38, 125], [0, 1], {
+  // Left: File drop animation (frames 42..145) -> Shelf open (frames 152..624)
+  const dropProgress = interpolate(frame, [42, 145], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
   const shelfSpring = spring({
-    frame: frame - 132,
+    frame: frame - 152,
     fps,
     config: SPRING_BOUNCY,
   });
 
-  // Right: Fullscreen window expansion (frames 85..295) -> pet ducks behind right edge, then hops back (295..420)
+  // Right: Fullscreen window expansion (frames 110..440) -> pet ducks behind right edge, then hops back (440..624)
   const fsEnter = spring({
-    frame: frame - 85,
+    frame: frame - 110,
     fps,
     config: SPRING_SMOOTH,
   });
   const fsExit = spring({
-    frame: frame - 295,
+    frame: frame - 440,
     fps,
     config: SPRING_SMOOTH,
   });
@@ -64,7 +64,7 @@ export const Scene5Productivity: React.FC = () => {
   const petHideRotate = interpolate(isFullscreen, [0, 0.5, 1], [0, -14, -22]);
 
   // Dynamic video timeline progress bar inside simulated screen
-  const videoBarPct = interpolate(frame, [0, 420], [28, 76]);
+  const videoBarPct = interpolate(frame, [0, 624], [24, 82]);
 
   const danmakuItems = [
     { text: "画质太顶了！！", top: 44, speed: 3.1, offset: 0, color: "#FFFFFF" },
@@ -175,7 +175,7 @@ export const Scene5Productivity: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              不占额外硬盘空间，随手暂存，直接拖进微信或剪映。
+              不占额外硬盘，支持多选一键批量复制，随时拖进微信或剪映。
             </div>
           </div>
 
@@ -227,7 +227,7 @@ export const Scene5Productivity: React.FC = () => {
             >
               <SpritePet
                 petId="chaevely"
-                action={frame > 125 ? "review" : "jumping"}
+                action={frame > 145 ? "review" : "jumping"}
                 scale={1.18}
               />
             </div>
@@ -259,7 +259,7 @@ export const Scene5Productivity: React.FC = () => {
                 }}
               >
                 <span>📂 文件暂存区 (3)</span>
-                <span style={{ color: COLORS.skyBlue }}>支持直接拖出</span>
+                <span style={{ color: COLORS.skyBlue }}>支持多选批量复制</span>
               </div>
               {files.map((f) => (
                 <div

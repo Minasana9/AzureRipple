@@ -40,10 +40,10 @@ export const Scene6Outro: React.FC = () => {
   ];
 
   const techBadges = [
-    "Tauri 2 + Rust 原生轻量",
-    "单实例秒开 · 无闪烁启动",
+    "极轻常驻 · 告别卡顿",
+    "开箱即用 · 内置 9 只",
     "应用内一键自动更新",
-    "MIT 开源 · 纯本地零广告",
+    "开源免费 · 纯本地零广告",
   ];
 
   return (
@@ -81,7 +81,7 @@ export const Scene6Outro: React.FC = () => {
           }}
         >
           <div style={{ fontSize: 28, fontWeight: 900, color: COLORS.ink }}>
-            原生轻量架构 · 彻底告别 Electron 臃肿
+            极致轻量体验 · 告别臃肿卡顿
           </div>
 
           <div>
@@ -95,9 +95,9 @@ export const Scene6Outro: React.FC = () => {
                 marginBottom: 8,
               }}
             >
-              <span>传统 Electron 桌宠</span>
+              <span>传统桌面宠物</span>
               <span style={{ color: "#EF4444", fontFamily: FONT_MONO }}>
-                ~300 MB RAM
+                ~300 MB 内存
               </span>
             </div>
             <div
@@ -130,7 +130,7 @@ export const Scene6Outro: React.FC = () => {
                 marginBottom: 8,
               }}
             >
-              <span>TwicePal (Tauri 2 + Rust 原生)</span>
+              <span>TwicePal 轻量桌宠</span>
               <span style={{ color: "#10B981", fontFamily: FONT_MONO }}>
                 极轻常驻 · 丝滑低占用
               </span>
@@ -277,7 +277,7 @@ export const Scene6Outro: React.FC = () => {
                 lineHeight: 1.1,
               }}
             >
-              TwicePal V2.1.3
+              TwicePal V2.1.5
             </div>
             <div
               style={{
@@ -307,7 +307,7 @@ export const Scene6Outro: React.FC = () => {
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div
             style={{
-              marginBottom: -8,
+              marginBottom: 8,
               padding: "8px 20px",
               borderRadius: 999,
               background: "linear-gradient(135deg, #FFF5F8, #FFFFFF)",
@@ -323,8 +323,8 @@ export const Scene6Outro: React.FC = () => {
             评论区置顶，接我回家哦~ ♥
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <SpritePet petId="navely" action="waving" scale={0.92} />
-            <SpritePet petId="savely" action="jumping" scale={0.92} frameOffset={15} />
+            <SpritePet petId="navely" action="waving" scale={0.86} />
+            <SpritePet petId="savely" action="waving" scale={0.86} frameOffset={15} />
           </div>
         </div>
       </div>

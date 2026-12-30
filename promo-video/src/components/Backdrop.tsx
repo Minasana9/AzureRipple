@@ -4,9 +4,13 @@ import { COLORS } from "../theme";
 
 export interface BackdropProps {
   variant?: "macaron" | "aurora" | "dark";
+  accentTint?: string;
 }
 
-export const Backdrop: React.FC<BackdropProps> = ({ variant = "macaron" }) => {
+export const Backdrop: React.FC<BackdropProps> = ({
+  variant = "macaron",
+  accentTint,
+}) => {
   const frame = useCurrentFrame();
   const driftX = Math.sin(frame * 0.015) * 42;
   const driftY = Math.cos(frame * 0.012) * 32;
@@ -46,7 +50,7 @@ export const Backdrop: React.FC<BackdropProps> = ({ variant = "macaron" }) => {
         overflow: "hidden",
       }}
     >
-      {/* Top-left Sky Blue / Apricot Orb */}
+      {/* Top-left Sky Blue / Apricot / Member Accent Orb */}
       <div
         style={{
           position: "absolute",
@@ -55,10 +59,12 @@ export const Backdrop: React.FC<BackdropProps> = ({ variant = "macaron" }) => {
           borderRadius: "50%",
           left: -180 + driftX,
           top: -220 + driftY,
-          background: isAurora
-            ? `radial-gradient(circle, ${COLORS.apricot}55 0%, transparent 70%)`
-            : `radial-gradient(circle, ${COLORS.skyBlue}44 0%, transparent 70%)`,
-          filter: "blur(40px)",
+          background: accentTint
+            ? `radial-gradient(circle, ${accentTint}42 0%, transparent 70%)`
+            : isAurora
+              ? `radial-gradient(circle, ${COLORS.apricot}55 0%, transparent 70%)`
+              : `radial-gradient(circle, ${COLORS.skyBlue}44 0%, transparent 70%)`,
+          filter: "blur(44px)",
         }}
       />
       {/* Bottom-right Sakura Pink / Neon Magenta Orb */}

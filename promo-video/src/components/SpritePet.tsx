@@ -46,13 +46,14 @@ export const SpritePet: React.FC<SpritePetProps> = ({
   const displayH = Math.round(FRAME_H * scale);
   const sheetW = FRAME_W * GRID_COLS;
   const sheetH = FRAME_H * petMeta.gridRows;
+  const jumpScale = action === "jumping" ? petMeta.jumpingScale : 1;
 
   return (
     <div
       style={{
         width: displayW,
         height: displayH,
-        overflow: "hidden",
+        overflow: "visible",
         position: "relative",
         flexShrink: 0,
         ...style,
@@ -60,26 +61,36 @@ export const SpritePet: React.FC<SpritePetProps> = ({
     >
       <div
         style={{
-          width: FRAME_W,
-          height: FRAME_H,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
+          width: displayW,
+          height: displayH,
           overflow: "hidden",
-          position: "relative",
+          transform: jumpScale !== 1 ? `scale(${jumpScale})` : undefined,
+          transformOrigin: "center bottom",
         }}
       >
-        <Img
-          src={staticFile(`pets/${petMeta.id}.webp`)}
+        <div
           style={{
-            position: "absolute",
-            left: -colIndex * FRAME_W,
-            top: -anim.row * FRAME_H,
-            width: sheetW,
-            height: sheetH,
-            maxWidth: "none",
-            imageRendering: "auto",
+            width: FRAME_W,
+            height: FRAME_H,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+            overflow: "hidden",
+            position: "relative",
           }}
-        />
+        >
+          <Img
+            src={staticFile(`pets/${petMeta.id}.webp`)}
+            style={{
+              position: "absolute",
+              left: -colIndex * FRAME_W,
+              top: -anim.row * FRAME_H,
+              width: sheetW,
+              height: sheetH,
+              maxWidth: "none",
+              imageRendering: "auto",
+            }}
+          />
+        </div>
       </div>
     </div>
   );

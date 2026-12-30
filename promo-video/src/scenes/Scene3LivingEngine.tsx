@@ -17,15 +17,18 @@ import {
 } from "../theme";
 
 /**
- * Scene 3 (660 frames @ 60fps)
- * Living Pet Engine 3-Beat Live Demo — Clean, breathable human copy (zero tech jargon!)
+ * Scene 3 (00:14.2 - 00:25.8 | 720 frames @ 60fps)
+ * Living Daily Interactions:
+ *   Beat 1 (0..240): Typing rhythm & frosted desk
+ *   Beat 2 (240..510): Music vibe + TWICE Aurora Glow Easter Egg
+ *   Beat 3 (510..720): Idle sleepy mode with floating Zzz
  */
 export const Scene3LivingEngine: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const beat: 1 | 2 | 3 = frame < 220 ? 1 : frame < 480 ? 2 : 3;
-  const isTwiceSong = frame >= 285 && frame < 480;
+  const beat: 1 | 2 | 3 = frame < 240 ? 1 : frame < 510 ? 2 : 3;
+  const isTwiceSong = frame >= 310 && frame < 510;
 
   const headerSpring = spring({ frame: frame - 4, fps, config: SPRING_SMOOTH });
   const stageSpring = spring({ frame: frame - 12, fps, config: SPRING_SMOOTH });
@@ -40,7 +43,7 @@ export const Scene3LivingEngine: React.FC = () => {
   const visibleChars = Math.min(
     typedText.length,
     Math.floor(
-      interpolate(frame, [20, 185], [0, typedText.length], {
+      interpolate(frame, [20, 200], [0, typedText.length], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       }),
@@ -49,7 +52,7 @@ export const Scene3LivingEngine: React.FC = () => {
 
   // Beat 2: Music & TWICE Aurora physics
   const auroraSpring = spring({
-    frame: frame - 285,
+    frame: frame - 310,
     fps,
     config: SPRING_BOUNCY,
   });
@@ -57,7 +60,7 @@ export const Scene3LivingEngine: React.FC = () => {
   const musicBounceY =
     beat === 2 ? -Math.abs(Math.sin(frame * 0.16)) * (isTwiceSong ? 22 : 12) : 0;
   const clickCounter = Math.round(
-    interpolate(frame, [230, 440], [124, 256], {
+    interpolate(frame, [250, 480], [124, 256], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }),
@@ -65,7 +68,7 @@ export const Scene3LivingEngine: React.FC = () => {
 
   // Beat 3: Sleepy physics
   const sleepSpring = spring({
-    frame: frame - 485,
+    frame: frame - 515,
     fps,
     config: SPRING_SMOOTH,
   });

@@ -44,9 +44,9 @@ function rand() {
   return (seed - 1) / 2147483646;
 }
 
-// 1. Warm Lo-fi City Pop BGM (108 BPM, 48 seconds)
+// 1. Warm Lo-fi City Pop BGM (108 BPM, 60 seconds)
 function generateBgm(outPath) {
-  const durationSec = 48;
+  const durationSec = 60;
   const totalSamples = Math.floor(SAMPLE_RATE * durationSec);
   const left = new Float32Array(totalSamples);
   const right = new Float32Array(totalSamples);
@@ -89,8 +89,8 @@ function generateBgm(outPath) {
     const chord = chords[barIdx % chords.length];
 
     // Intro energy ramp: first 2.75s (pain-point hook) stays gentle & atmospheric,
-    // then full groove kicks in cleanly at 2.75s when TwicePal logo reveals!
-    const grooveMix = t < 2.65 ? 0.15 : Math.min(1, (t - 2.65) / 0.35);
+    // then full groove kicks in cleanly at 2.8s when TwicePal logo reveals!
+    const grooveMix = t < 2.72 ? 0.14 : Math.min(1, (t - 2.72) / 0.35);
 
     // --- Warm Rhodes Electric Piano Chord ---
     const chordEnv =
@@ -177,7 +177,7 @@ function generateBgm(outPath) {
     lpR += alpha * (mixR - lpR);
 
     const fadeIn = Math.min(1, t / 0.6);
-    const fadeOut = Math.min(1, Math.max(0, (durationSec - t) / 2.2));
+    const fadeOut = Math.min(1, Math.max(0, (58.6 - t) / 2.6));
     const master = fadeIn * fadeOut * 0.92;
 
     left[i] = Math.tanh(lpL * master * 1.15);
