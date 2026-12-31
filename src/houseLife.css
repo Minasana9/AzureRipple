@@ -1,0 +1,180 @@
+.house-tools { display: flex; gap: 8px; margin: 0 16px 0 auto; }
+.house-tools button, .house-tools select {
+  color: #465977; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  border-radius: 18px; background: #ffffffbf; box-shadow: 0 1px 4px #658aa829;
+  padding: 7px 13px; border: 0; height: 32px;
+}
+.house-tools button[aria-pressed=true] { background: #ffdaea; color: #944366; }
+.house-tools label { position: relative; }
+.house-tools select { appearance: none; padding-right: 28px; }
+.house-tools label svg { pointer-events: none; position: absolute; top: 9px; right: 9px; }
+@container (max-width: 470px) {
+  .house header { flex-wrap: wrap; gap: 4px; }
+  .house-tools { order: 3; width: 100%; margin: 0; justify-content: center; }
+}
+
+[data-light=night] .house-resident > span { filter: brightness(.72) saturate(.84) drop-shadow(0 1px 2px #38235677); }
+[data-light=dusk] .house-resident > span { filter: sepia(.14) saturate(1.08); }
+[data-light=rain] .house-resident > span { filter: brightness(.91); }
+.loft-life, .loft-glow, .loft-skylight {
+  position: absolute; inset: 0; pointer-events: none; background-size: 100% 100%;
+}
+.house-room {
+  --day: url("./assets/panorama-day.png");
+  --dusk: url("./assets/panorama-dusk.png");
+  --night: url("./assets/panorama-night.png");
+  --rain: url("./assets/panorama-rain.png");
+  --painting: var(--day);
+}
+.house-room[data-light=dusk] { --painting: var(--dusk); }
+.house-room[data-light=rain] { --painting: var(--rain); }
+.house-room[data-light=night] { --painting: var(--night); }
+.loft-life { background: var(--painting) center / 100% 100%; }
+.loft-window {
+  position: absolute; left: 51.6%; top: 4%; width: 15.4%; height: 41%; overflow: hidden;
+  clip-path: polygon(18% 0,82% 0,100% 42%,100% 100%,0 100%,0 42%);
+}
+.loft-glow {
+  background: linear-gradient(126deg, transparent 44%,#fff4ad55 49%,transparent 51%,#ffebac38 55%,transparent 61%);
+  clip-path: polygon(60% 0,78% 0,55% 100%,15% 100%);
+  animation: loft-light 9s ease-in-out infinite alternate;
+}
+@keyframes loft-light { from { opacity: .25; } to { translate: 2% 0; } }
+:is([data-light=night],[data-light=rain],[data-light=dusk]) .loft-glow {
+  clip-path: none; animation: loft-flicker 4s ease-in-out alternate infinite;
+  background: radial-gradient(circle at 79% 52%,#ffac398c,transparent 9%),
+    radial-gradient(circle at 8% 31%,#ffb95070,transparent 12%),
+    radial-gradient(circle at 38% 10%,#ffc95073,transparent 10%);
+}
+[data-light=night] .loft-glow { background: radial-gradient(circle at 79% 52%,#ffb53d77,transparent 10%),
+  radial-gradient(circle at 25% 31%,#ffb95060,transparent 10%); }
+@keyframes loft-flicker { from { opacity: .35; } }
+.loft-birds { position: absolute; width: 22%; color: #795c68; animation: loft-flight 28s linear infinite; }
+@keyframes loft-flight { 0% { translate: -110% 180%; } 23%,100% { translate: 490% 550%; } }
+.loft-star, .loft-dust {
+  position: absolute; width: .35cqw; aspect-ratio: 1; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 4px #fff5bc; animation: loft-flicker 2.4s ease-in-out infinite alternate;
+}
+.loft-dust { animation: loft-float 8s ease-in-out infinite; }
+@keyframes loft-float { 0%,100% { opacity: 0; } 55% { opacity: .9; } 100% { transform: translate(3cqw,-6cqw); } }
+.loft-skylight {
+  clip-path: polygon(81% 4%,99% 4%,99% 40%,81% 40%);
+  background: repeating-linear-gradient(121deg, transparent 0 15px, #c8edff40 16px, transparent 17px 27px);
+  animation: loft-shower 1.5s linear infinite;
+}
+@keyframes loft-shower { to { background-position: -63px 0; } }
+.loft-drop {
+  position: absolute; width: 1.5px; height: 8%; border-radius: 100%;
+  background: linear-gradient(transparent,#c3eaffaa,white);
+  animation: loft-trickle linear infinite;
+}
+@keyframes loft-trickle {
+  0%,100% { opacity: 0; }
+  15%,75% { opacity: .85; }
+  40% { transform: translateY(50%); }
+  100% { transform: translate(-.4cqw,8cqw); }
+}
+.loft-steam { position: absolute; left: 40.5%; bottom: 36%; width: 2%; height: 6%; }
+
+.loft-steam i { position: absolute; width: 30%; height: 48%; bottom: 0; border-radius: 50%; border-left: 2px solid white; filter: blur(.6px); animation: loft-steam 2.7s infinite; }
+.loft-steam i:nth-child(2) { left: 40%; animation-delay: -.9s; }
+.loft-steam i:last-child { left: 80%; animation-delay: -1.8s; }
+@keyframes loft-steam { 0%,100% { opacity: 0; } 40% { opacity: .95; } 100% { transform: translate(60%,-140%) rotate(24deg); } }
+.loft-clock {
+  position: absolute; left: 43.3%; top: 9%; width: 2.5%; aspect-ratio: 1; border-radius: 50%;
+  background: #fff1cf; border: .32cqw solid #a16140; box-shadow: 0 2px 3px #6f392d77, inset 0 0 0 1px #e7b681;
+}
+.loft-clock i { position: absolute; left: 47%; bottom: 50%; width: 6%; height: 28%; background: #734338; border-radius: 3px; transform-origin: bottom; }
+.loft-clock i+i { height: 42%; width: 5%; }
+.loft-date {
+  position: absolute; left: 34%; top: 34%; width: 1.1%; text-align: center;
+  font: bold 0.8cqw/1.3 system-ui; background: #fff5d7; color: #82432b;
+  border-top: .3cqw solid #db7071; rotate: -6deg; box-shadow: 0 1px 2px #64342066;
+}
+[data-light=night] :is(.loft-date,.loft-clock) { filter: brightness(.45); }
+.house-keepsakes { position: absolute; inset: 0; pointer-events: none; z-index: 110; }
+.house-keepsakes button {
+  position: absolute; translate: -50% -50%; pointer-events: auto;
+  width: clamp(22px,4cqw,34px); aspect-ratio: 1; border-radius: 50%; padding: 0;
+  color: #bd671f; background: #fff9da; border: 2px solid white; box-shadow: 0 0 10px #ffba45;
+}
+.house-keepsakes button:is(:hover,[aria-pressed=true]) { color: #fff; background: #e66c87; }
+.house-note {
+  position: absolute; bottom: var(--bottom); left: var(--center); translate: -50% 0; text-align: center;
+  width: max-content; max-width: calc(var(--visible) * .9); padding: 7px 15px; background: #fffaf2f5; color: #594053;
+  font-size: clamp(11px,1.7cqw,15px); border-radius: 18px; box-shadow: 0 2px 8px #623a4733;
+}
+.house-note strong { color: #b33463; margin-right: 4px; }
+
+.house-resident { animation: loft-enter .5s ease-out; }
+@keyframes loft-enter { from { opacity: 0; } }
+.loft-photo {
+  position: absolute; left: var(--center); bottom: calc(var(--bottom) + 52px); width: calc(var(--visible) * .42); translate: -50% 0; z-index: 1; display: flex;
+  padding: calc(var(--visible) * .03) 1% 1%; rotate: -4deg; background: linear-gradient(#c1e7ff,#ffe6ed);
+  border: .8cqw solid white; border-bottom-width: 2cqw; box-shadow: 0 4px 18px #52243d59;
+}
+.loft-photo .house-sprite { animation: none; width: 11.11%; }
+.loft-shoes {
+  position: absolute; top: 66%; left: 26.8%; width: 2.7%; height: 12%;
+  display: grid; grid-template-columns: repeat(3,1fr); align-items: center;
+  transform: skewY(-6deg); background: #995530; border: .22cqw solid #93512c;
+  box-shadow: 0 2px 3px #50271788; border-radius: .45cqw;
+}
+.loft-shoes i {
+  display: flex; justify-content: space-evenly; align-items: end;
+  background: linear-gradient(#572c20, #b67347); border-bottom: .38cqw solid #e8aa69;
+  height: 100%; padding-bottom: .2cqw;
+}
+.loft-shoes i::before, .loft-shoes i::after {
+  content: ""; background: currentColor; width: 38%; height: 61%;
+  border-radius: 50% 50% 30% 30%; box-shadow: inset 0 -.45cqw #56231d44;
+}
+[data-light=night] .loft-shoes { filter: brightness(.48); }
+.loft-clock::before {
+  content: ""; position: absolute; inset: 4%; border-radius: 50%;
+  background: repeating-conic-gradient(#9a673a 0deg 4deg, transparent 4deg 30deg);
+  mask-image: radial-gradient(transparent 56%, black 58%);
+}
+
+/* The fabric pivots at the tieback, only over the glass. */
+.loft-curtain {
+  position: absolute; inset: 0; background: var(--day) center / 100% 100%;
+  clip-path: polygon(50% 29%,51% 29%,52% 45%,50% 45%);
+  transform-origin: 50% 29%;
+  animation: loft-breeze 5s ease-in-out alternate infinite;
+}
+[data-light=dusk] .loft-curtain { background-image: var(--dusk); }
+@keyframes loft-breeze { to { rotate: -3deg; } }
+.loft-city {
+  position: absolute; width: .32cqw; height: .42cqw;
+  background: #ffdf89; box-shadow: 0 0 4px #ffbd55;
+  animation: loft-city 24s infinite;
+}
+@keyframes loft-city { 0%,24%,100% { opacity: 0; } 26%,97% { opacity: .86; } }
+
+.panorama { min-width: 0; }
+.panorama-frame {
+  position: relative; isolation: isolate; overflow: clip; cursor: grab;
+  background: #443556; border-radius: 18px; user-select: none; touch-action: none;
+  box-shadow: 0 5px 20px #94606516;
+}
+.panorama-frame:active { cursor: grabbing; }
+.panorama-world { position: absolute; aspect-ratio: 3; container-type: inline-size; }
+.panorama-bar {
+  display: flex; align-items: center; gap: 3px; padding: 4px 0 0;
+  font-size: 13px; color: #53647f; font-variant-numeric: tabular-nums;
+}
+.panorama-bar button {
+  padding: 4px 9px; gap: 4px; border-radius: 16px; background: #ffffff8c;
+}
+.panorama-bar button:nth-child(5) { margin-left: auto; }
+.panorama-bar button:hover { background: white; }
+.panorama-bar button:disabled { opacity: .45; }
+.panorama-bar output { min-width: 3.6em; text-align: center; }
+.panorama-frame .house-status { pointer-events: none; }
+@container (max-width: 440px) {
+  .panorama-bar { flex-wrap: wrap; font-size: 11px; }
+  .panorama-bar button { padding: 4px; }
+}
+.panorama-frame:focus-visible { outline: 2px solid #479bd4; }
+.panorama-bar button[aria-pressed=true] { background: #fff; color: #146999; box-shadow: 0 1px 4px #98779530; }

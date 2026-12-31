@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { Heart, Moon, Sun, Sunrise, UsersRound } from "lucide-react";
+import { CloudRain, Heart, Moon, Sun, Sunrise, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { PetSummary } from "../lib/appTypes";
@@ -8,7 +8,12 @@ import { activities, availableStories, beds, houseLight, members, routines, stor
 import type { Member, Pose } from "../lib/lovelyHouse";
 import { useHouseParade } from "../hooks/useHouseParade";
 import { usePetVisible } from "../hooks/useAppStore";
+import { HouseLife, HouseTools } from "./SettingsHouseLife";
+import type { Scene } from "./SettingsHouseLife";
+import { HousePanorama } from "./SettingsHousePanorama";
+import { HouseBed, wakeSteps, wakeDuration } from "./SettingsHouseBed";
 import "../house.css";
+import "../houseLife.css";
 
 type Action = keyof typeof activities;
 const choices = [
@@ -46,25 +51,7 @@ export function HouseCompanion({ pet, zh }: { pet?: PetSummary; zh: boolean }) {
   </div>;
 }
 
-const wakeDuration = 2200;
-
-function RestFrame({ member, waking }: { member: Member; waking: boolean }) {
-  const index = members.indexOf(member);
-  const row = Math.floor(index / 3);
-  return <i aria-hidden="true" className="rest-frame" data-waking={waking} style={{
-    "--col": [6, 49, 91][index % 3] + "%",
-    "--row": [10, 49, 90][Math.floor(index / 3)] + "%",
-    "--offset": -index * 1.7 + "s",
-    "--x": [5, 48, 91][index % 3] + "%",
-    "--push": [0, 43.8, 89.3][row] + "%",
-    "--sit": [2.5, 48, 93][row] + "%",
-  } as CSSProperties}>
-    {waking && <><i className="wake-push" /><i className="wake-sit" /></>}
-  </i>;
-}
-
-function Resident({ pet, pose, picked, away, disabled, choose, zh }: {
-  zh: boolean;
+function Resident({ pet, pose, picked, away, disabled, choose }: {
   pet: PetSummary;
   pose: Pose;
   picked: boolean;
@@ -88,8 +75,6 @@ function Resident({ pet, pose, picked, away, disabled, choose, zh }: {
   }, [pose.x, pose.y]);
 
   const moving = away ? 1 : walk;
-  const asleep = pose.motion === "sleep";
-  const waking = pose.motion === "wake";
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (moving || pose.motion !== "stepTurn") {
@@ -103,14 +88,10 @@ function Resident({ pet, pose, picked, away, disabled, choose, zh }: {
   return (
     <button type="button" className="house-resident"
       style={{ left: pose.x + "%", top: pose.y + "%", zIndex: pose.y }}
-      aria-description={waking ? (zh ? "正在睡醒" : "Waking up") : asleep ? (zh ? "打瞌睡中，点击叫醒" : "Sleeping, click to wake") : undefined}
       data-member={pet.slug} aria-label={pet.displayName} aria-pressed={picked}
       disabled={disabled} onClick={choose}>
-      <span key={moving || (waking ? "sway" : pose.motion)} style={waking ? { "--duration": wakeDuration + "ms" } as CSSProperties : undefined} data-motion={moving ? "walk" : pose.motion}>
-        {(moving || !asleep) ? <Sprite pet={pet} row={moving || stepRow} /> : null}
-        {!moving && waking && <i className="wake-rise"><Sprite pet={pet} row={3} /></i>}
-        {!moving && (asleep || waking) &&
-          <RestFrame member={pet.slug as Member} waking={waking} />}
+      <span key={moving || pose.motion} data-motion={moving ? "walk" : pose.motion}>
+        <Sprite pet={pet} row={moving || stepRow} />
         {!moving && pose.item !== undefined && <Item index={pose.item} />}
 
         {!moving && ["hug","shy","tuck"].includes(pose.motion) && <Heart fill="#ff84ad" stroke="white" />}
@@ -140,14 +121,16 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
   const selected = picked && home.includes(picked) ? picked : undefined;
   const target = selected ?? home[0];
   const hour = now.getHours();
-  const light = houseLight(hour);
+  const [mode, setMode] = useState<Scene>("auto");
+  const [explore, setExplore] = useState(false);
+  const light = mode === "auto" ? houseLight(hour) : mode;
   const night = light === "night";
   const [wakeTimes, setWakeTimes] = useState<Partial<Record<Member, number>>>({});
   const [tick, setTick] = useState(Date.now);
   useEffect(() => {
-    if (!night || !Object.keys(wakeTimes).length) return;
+    if (!Object.keys(wakeTimes).length) return;
     const next = Math.min(...Object.values(wakeTimes)
-      .flatMap(start => [start + wakeDuration, start + 30000])
+      .flatMap(start => [...wakeSteps, 30000].map(offset => start + offset))
       .filter(time => time > tick));
     if (!Number.isFinite(next)) return;
     const timer = window.setTimeout(() => setTick(Date.now()), Math.max(0, next - Date.now()));
@@ -160,11 +143,12 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
     setWakeTimes(previous => ({ ...previous, [member]: time }));
   }
 
-  const seq = scene ?? (!night && beat % 3 === 2 ? Math.floor(beat / 3) : undefined);
-  const story = seq !== undefined && cast.length && !action && !calling && !away
+  const waking = Object.values(wakeTimes).some(start => tick - start < wakeDuration);
+  const seq = scene ?? (!night && !waking && beat % 3 === 2 ? Math.floor(beat / 3) : undefined);
+  const story = !explore && seq !== undefined && cast.length && !action && !calling && !away
     ? cast[seq % cast.length] : undefined;
 
-  const ClockIcon = light === "night" ? Moon : light === "day" ? Sun : Sunrise;
+  const ClockIcon = light === "rain" ? CloudRain : light === "night" ? Moon : light === "day" ? Sun : Sunrise;
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -193,68 +177,81 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
   function place(slug: Member): Pose {
     if (calling && slug === "jively") return { ...routines.jively[2], x: 47, y: 79 };
     if (action && slug === target) {
+      if (action === "sleep") return beds[slug];
       const activity = activities[action];
-      return night ? { ...activity, x: beds[slug].x, y: beds[slug].y } : activity;
+      return night ? { ...activity, x: beds[slug].x, y: beds[slug].y + 14 } : activity;
     }
-    const part = story && storyPose(story, slug, night);
+    const part = story && storyPose(story, slug);
     if (part) return part;
-    if (night) {
-      const age = tick - (wakeTimes[slug] ?? 0);
-      if (age >= 30000) return beds[slug];
-      return { ...beds[slug], motion: age < wakeDuration ? "wake" : "sway", row: 0 };
-    }
-    if (story && slug === "chaevely") return routines.chaevely[1];
-    if (story?.name === "2WICE" && slug === "movely") return routines.movely[2];
+    const start = wakeTimes[slug];
+    if (night || (start && tick - start < wakeDuration)) return beds[slug];
     const routine = routines[slug];
     // Stagger activity changes so only one group moves at a time.
     const slot = members.indexOf(slug);
     const normal = routine[(Math.floor((beat + slot % 3) / 3) + slot * 2) % routine.length];
     if (calling) return routine[0];
-    if (story?.name === "MiSaMo" && slug === "navely") return routine[0];
-    if (story?.name === "豆彩" && slug === "mively") return routine[0];
-    if (action === "sleep" && slug === "jeongvely") return { ...normal, x: 11, y: 79 };
+    if (story?.name === "豆彩" && slug === "jively") return { ...routine[0], x: 65, y: 84 };
+    if (story?.name === "豆彩" && slug === "tzuvely") return { ...routine[0], x: 93, y: 76 };
     if (action && Math.abs(normal.x - activities[action].x) < 10 &&
         Math.abs(normal.y - activities[action].y) < 14) {
-      return { ...normal, x: 42, y: 87 };
+      return { ...normal, x: 34, y: 86 };
     }
     return normal;
   }
 
+  const focus = explore || away || calling ? 0
+    : story && scene !== undefined ? (story.name === "2WICE" ? 1 : 2)
+    : night || waking || action === "sleep" ? 1 : 2;
+  const occupants = members.map(slug => ({slug, pet: pets.find(p => p.builtIn && p.slug === slug && p.id !== currentId), pose: place(slug)}));
   const companion = pets.find(p => p.builtIn && p.slug === selected);
   return <div className="house">
     <header>
       <h2 id="settings-section-panel-heading">{zh ? "Lovely 小屋" : "Lovely House"}</h2>
+      <HouseTools {...{zh, mode, setMode, explore, setExplore}} />
       <time><ClockIcon size={19} />{now.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"})}</time>
     </header>
-    <div className="house-room" data-story={story?.name} data-light={light} data-away={away}>
-      <div className="house-sky" aria-hidden="true" />
-      <div className="house-illumination" aria-hidden="true" />
-      <div className="house-status" role="status">
-        {away ? (zh ? "大家出门集合啦！" : "Out on parade!")
+    <HousePanorama zh={zh} focus={focus} status={away ? (zh ? "大家出门集合啦！" : "Out on parade!")
           : calling ? (zh ? "集合啦！" : "Gather round!")
-          : story ? story.name + " · " + (zh ? story.zh : story.en) : null}
-      </div>
-      {home.map(slug => {
-        const pet = pets.find(p => p.builtIn && p.slug === slug)!;
-        const pose = place(slug);
-        return <Resident key={slug} pet={pet} zh={zh} pose={pose} picked={selected === slug}
+          : story ? story.name + " · " + (zh ? story.zh : story.en) : null}>
+    <div className="house-room" data-story={story?.name} data-light={light} data-away={away}>
+      <HouseLife {...{light, now, zh, explore}} photo={members.map(slug => {
+        const member = pets.find(p => p.builtIn && p.slug === slug);
+        return member && <Sprite key={slug} pet={member} row={0} />;
+      })} />
+
+      {occupants.map(({slug, pet, pose}) => {
+        const inBed = pet && !away && pose.motion === "sleep";
+        const start = wakeTimes[slug];
+        const age = start && tick - start < 30000 ? tick - start : -1;
+        return <HouseBed key={slug} slug={slug} zh={zh} selected={selected === slug}
+          age={inBed ? age : undefined} disabled={calling || away}
+          onClick={() => {
+            if (age < 0) wake(slug);
+            setPicked(slug);
+            setScene(undefined);
+            setAction(undefined);
+          }}>
+          {inBed && age >= 0 && <Sprite pet={pet} row={age < wakeDuration ? 4 : 0} />}
+        </HouseBed>;
+      })}
+      {occupants.map(({slug, pet, pose}) => {
+        if (!pet || (pose.motion === "sleep" && !away)) return null;
+        return <Resident key={slug + (pose.x < 30 ? "-bedroom" : "-main")} pet={pet} pose={pose} picked={selected === slug}
           away={away} disabled={away || calling} choose={() => {
-            if (night) {
-              setScene(undefined);
-              if (pose.motion === "sleep") wake(slug);
-            }
-            setPicked(pose.motion === "sleep" || selected !== slug ? slug : undefined);
+            if (night) setScene(undefined);
+            setPicked(selected !== slug ? slug : undefined);
             setAction(undefined);
           }} />;
       })}
     </div>
+    </HousePanorama>
     <div className="house-actions">
       {choices.map(([id, cn, en, item]) =>
         <button key={id} disabled={!target || away || calling} aria-pressed={id === action}
           onClick={() => {
             setScene(undefined);
             if (night && id !== "sleep") wake(target);
-            if (night && id === "sleep") setWakeTimes(previous => ({ ...previous, [target]: 0 }));
+            if (id === "sleep") setWakeTimes(previous => ({ ...previous, [target]: 0 }));
             setPicked(target);
             setAction(action === id ? undefined : id);
           }}>
@@ -268,11 +265,13 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
       </button> : night ? <span>{zh ? "轻点熟睡的小伙伴，叫醒它" : "Tap a sleeping friend to wake them"}</span> : <span>{zh ? "点击小伙伴，和它互动或带它去桌面" : "Pick a friend to play or join you on the desktop"}</span>}
       {cast.length > 0 && <button disabled={away || calling} onClick={() => {
         setAction(undefined);
+        setExplore(false);
         setScene(seq === undefined ? 0 : seq + 1);
       }}>{zh ? "互动彩蛋" : "Group moment"}</button>}
       <button disabled={!visible || away || calling || home.length < 8} onClick={() => {
         setAction(undefined);
         setScene(undefined);
+        setExplore(false);
         gather();
       }}><UsersRound size={16} />{zh ? "九人集合" : "Parade"}</button>
     </footer>
