@@ -27,3 +27,11 @@ Function TwicePalInteractiveSetup
   done:
 FunctionEnd
 !delfile "${TWICE_SHELL}"
+
+; Keep the local portable copy in sync with the actual NSIS payload.
+; MAINBINARYSRCPATH becomes available after Tauri includes this file.
+!macro NSIS_HOOK_POSTINSTALL
+  !if /FileExists "${TAURIDIR}\..\TwicePal.exe"
+    !finalize 'node "${TAURIDIR}\..\scripts\sync-portable.mjs" "${MAINBINARYSRCPATH}"' = 0
+  !endif
+!macroend
