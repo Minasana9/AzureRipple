@@ -25,6 +25,7 @@ import { RadioGroup } from "./ui/radio-group";
 import { Slider } from "./ui/slider";
 import { Switch } from "./ui/switch";
 import { SettingsSoundPackSelect } from "./SettingsSoundPackSelect";
+import { requestParade } from "../hooks/usePetParade";
 import { useLivingPetSettings } from "../hooks/useLivingPetSettings";
 
 import type { Translator } from "../lib/settingsTypes";
@@ -260,6 +261,7 @@ export function SettingsPreferencesSection({
   const setFullscreenAvoidMode = (next: FullscreenAvoidMode) =>
     setPetInteractions({ ...petInteractions, fullscreenAvoidMode: next });
 
+  const paradeEnabled = petInteractions.petParade ?? true;
   const autoRotatePets = petInteractions.autoRotatePets ?? false;
   const setAutoRotatePets = (next: boolean) =>
     setPetInteractions({ ...petInteractions, autoRotatePets: next });
@@ -662,6 +664,21 @@ export function SettingsPreferencesSection({
                   {t(autoRotatePets ? "switchStateOn" : "switchStateOff")}
                 </span>
               </div>
+            </div>
+          </div>
+
+          <div className="settings-preferences-row">
+            <div className="settings-preferences-row-text">
+              <span className="settings-preferences-row-title">{t("parade")}</span>
+              <p className="settings-preferences-row-description">{t("paradeDescription")}</p>
+            </div>
+            <div className="settings-preferences-row-control">
+              <Button type="button" size="sm" variant="outline" disabled={!petVisible}
+                onClick={() => void requestParade()}>
+                {t("paradeNow")}
+              </Button>
+              <Switch aria-label={t("parade")} checked={paradeEnabled}
+                onCheckedChange={petParade => setPetInteractions({ ...petInteractions, petParade })} />
             </div>
           </div>
 

@@ -116,6 +116,7 @@ export type PetInteractionPrefs = {
   autoHideFullscreen?: boolean;
   fullscreenAvoidMode?: FullscreenAvoidMode;
   autoRotatePets?: boolean;
+  petParade?: boolean;
 };
 
 export const defaultPetInteractionPrefs: PetInteractionPrefs = {
@@ -125,6 +126,7 @@ export const defaultPetInteractionPrefs: PetInteractionPrefs = {
   autoHideFullscreen: true,
   fullscreenAvoidMode: "hide",
   autoRotatePets: false,
+  petParade: true,
 };
 
 export type AppState = {

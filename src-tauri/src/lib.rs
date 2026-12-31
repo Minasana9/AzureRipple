@@ -11,6 +11,7 @@ pub mod pet_context_menu;
 pub mod pet_custom_sounds;
 pub mod pet_import;
 pub mod pet_package;
+pub mod pet_parade;
 pub mod pet_registry;
 pub mod smtc;
 pub mod sound_pack;
@@ -1241,6 +1242,8 @@ pub fn run() {
             commands::set_pet_hit_rects,
             commands::reset_pet_window_position,
             commands::run_pet_startup_window_animation,
+            pet_parade::prepare_pet_parade,
+            pet_parade::close_pet_parade,
             commands::run_pet_exit_window_animation,
             commands::run_pet_enter_window_animation,
             input_sense::get_typing_stats,

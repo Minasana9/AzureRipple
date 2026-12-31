@@ -76,6 +76,12 @@ pub struct PetInteractionPrefs {
     pub fullscreen_avoid_mode: FullscreenAvoidMode,
     #[serde(default)]
     pub auto_rotate_pets: bool,
+    #[serde(default = "default_pet_parade")]
+    pub pet_parade: bool,
+}
+
+fn default_pet_parade() -> bool {
+    true
 }
 
 impl Default for PetInteractionPrefs {
@@ -87,6 +93,7 @@ impl Default for PetInteractionPrefs {
             auto_hide_fullscreen: true,
             fullscreen_avoid_mode: FullscreenAvoidMode::Hide,
             auto_rotate_pets: false,
+            pet_parade: default_pet_parade(),
         }
     }
 }

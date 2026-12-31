@@ -61,6 +61,9 @@ const messages = {
     autoHideFullscreen: "Fullscreen hide-and-seek",
     autoHideFullscreenDescription:
       "Auto-hide during fullscreen games (including borderless), videos, or presentations.",
+    parade: "Nine-pet parade",
+    paradeDescription: "Every five minutes your pet waves and leads the team along the taskbar.",
+    paradeNow: "Run now",
     autoRotatePets: "Auto-rotate pets",
     autoRotatePetsDescription:
       "Every 10 minutes, send the current pet running out and bring in another random pet.",
@@ -150,6 +153,9 @@ const messages = {
     autoHideFullscreen: "全屏自动躲猫猫",
     autoHideFullscreenDescription:
       "全屏游戏（含无边框全屏）、看剧或演示时自动躲起，切回桌面再冒头",
+    parade: "九人集合模式",
+    paradeDescription: "每 5 分钟，当前桌宠会在任务栏右端招手，带队向左跑。",
+    paradeNow: "立即集合",
     autoRotatePets: "定时随机切换宠物",
     autoRotatePetsDescription:
       "每隔 10 分钟让当前桌宠跑出屏幕，再随机换另一只桌宠跑进来",

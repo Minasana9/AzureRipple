@@ -23,6 +23,7 @@ import { useLivingPetSense } from "./hooks/useLivingPetSense";
 import { usePetStartupAnimation } from "./hooks/usePetStartupAnimation";
 import {
   useAppState,
+  usePetVisible,
   useLoadState,
   useLocale,
   usePetInteractions,
@@ -43,6 +44,7 @@ import {
   applyPlayfulOverride,
   usePetPlayfulBehavior,
 } from "./hooks/usePetPlayfulBehavior";
+import { usePetParade } from "./hooks/usePetParade";
 import { usePetRelaySwitch } from "./hooks/usePetRelaySwitch";
 import { usePetSounds } from "./hooks/usePetSounds";
 import { createTranslator } from "./lib/i18n";
@@ -392,6 +394,15 @@ export function PetWindow() {
       ? sliderScaleLock.startScale
       : fitPetScale;
 
+  const visible = usePetVisible();
+  const parading = usePetParade(
+    selectedPet?.id,
+    petInteractions.petParade ?? true,
+    visible && !sliderResizing && !composed.dragging && !fullscreenHidden &&
+      !fullscreenPeeking && !fileShelf.shelfOpen && !relay.isRelaying &&
+      !startup.composedOverride && fileShelf.phase !== "drag_over" && fileShelf.phase !== "catch",
+  );
+
   const resizeToStack = (
     anchor: "center" | "bottom" | "resetPosition" = "bottom",
   ) => {
@@ -523,6 +534,10 @@ export function PetWindow() {
   // transparent space outside the character body & open popovers is click-through.
   useEffect(() => {
     if (!isWindowsRuntime) return;
+    if (parading) {
+      void invoke("set_pet_hit_rects", { rects: [] }).catch(() => undefined);
+      return;
+    }
     const SyncRects = () => {
       const root = stackRef.current;
       if (!root) return;
@@ -599,6 +614,7 @@ export function PetWindow() {
     };
   }, [
     isWindowsRuntime,
+    parading,
     selectedPet?.id,
     petScale,
     fileShelf.shelfOpen,
@@ -872,6 +888,7 @@ export function PetWindow() {
     <>
       <main
         className="pet-window"
+        style={parading ? { visibility: "hidden" } : undefined}
         onPointerDown={handlePointerDown}
         onContextMenu={handleContextMenu}
       >
