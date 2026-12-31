@@ -1,0 +1,68 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TwicePal 安装" Width="866" Height="632" WindowStartupLocation="CenterScreen"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="CanMinimize" FontFamily="Microsoft YaHei UI" Foreground="#394657">
+  <Window.Resources>
+    <Style x:Key="Plain" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#435A70"/>
+      <Setter Property="Padding" Value="10,5"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.8"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="Foreground" Value="White"/><Setter Property="FontSize" Value="21"/>
+      <Setter Property="FontWeight" Value="Bold"/><Setter Property="Padding" Value="42,9"/>
+      <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FA739C" Offset="0"/><GradientStop Color="#FFA36D" Offset="1"/>
+      </LinearGradientBrush></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+  <Border CornerRadius="18" BorderBrush="#BCCAD6" BorderThickness="1">
+    <Border.Background><LinearGradientBrush StartPoint="0,0.15" EndPoint="1,0.8">
+      <GradientStop Color="#D7EDFA" Offset="0"/><GradientStop Color="#F2F4F9" Offset=".5"/><GradientStop Color="#FDE8EB" Offset="1"/>
+    </LinearGradientBrush></Border.Background>
+    <Grid>
+      <Viewbox StretchDirection="DownOnly"><Grid Width="850" Height="612">
+        <StackPanel Margin="12,58,12,10" HorizontalAlignment="Center">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <Image x:Name="Logo" Width="76" Height="76" Margin="0,0,16,0"/>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="TwicePal" FontSize="43" FontWeight="Bold" Foreground="#F47795" LineHeight="49" LineStackingStrategy="BlockLineHeight"/><TextBlock Text="桌面宠物" FontSize="22" FontWeight="SemiBold"/></StackPanel>
+          </StackPanel>
+          <TextBlock x:Name="Subtitle" HorizontalAlignment="Center" FontSize="17" Foreground="#68798D" Margin="0,16,0,20"/>
+          <Image x:Name="Lineup" Width="780" Height="185" Stretch="Fill">
+            <Image.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="Transparent"/><GradientStop Color="Black" Offset=".12"/><GradientStop Color="Black" Offset=".86"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Image.OpacityMask>
+          </Image>
+          <StackPanel x:Name="Welcome" HorizontalAlignment="Center">
+            <TextBlock x:Name="Notice" TextAlignment="Center" Margin="0,4" Foreground="#84415E"/>
+            <Button x:Name="Install" Content="一键安装" Style="{StaticResource Primary}" HorizontalAlignment="Center" IsDefault="True"/>
+            <TextBlock x:Name="Destination" TextAlignment="Center" Margin="0,12,0,4" MaxWidth="735" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><CheckBox x:Name="Agree" IsChecked="True" VerticalAlignment="Center" Content="我已阅读并同意"/><Button x:Name="License" Style="{StaticResource Plain}" Content="《软件许可》"/></StackPanel>
+            <Button x:Name="Browse" Content="自定义安装路径 ﹀" Style="{StaticResource Plain}" HorizontalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel x:Name="Running" Visibility="Collapsed" Margin="0,15" HorizontalAlignment="Center">
+            <TextBlock Text="正在安装" FontSize="24" FontWeight="Bold" TextAlignment="Center"/>
+            <ProgressBar Width="350" Height="8" Margin="0,16" IsIndeterminate="True" Foreground="#F783A1"/>
+            <TextBlock x:Name="Status" TextAlignment="Center"/>
+          </StackPanel>
+          <StackPanel x:Name="Done" Visibility="Collapsed" Margin="0,12" HorizontalAlignment="Center">
+            <TextBlock Text="安装完成" FontSize="24" FontWeight="Bold" TextAlignment="Center"/>
+            <TextBlock Text="九位小伙伴准备好啦" TextAlignment="Center" Margin="0,5,0,12"/>
+            <Button x:Name="Open" Content="打开" Style="{StaticResource Primary}" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </Grid></Viewbox>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,9,0">
+        <Button x:Name="Minimize" Style="{StaticResource Plain}" Content="─" AutomationProperties.Name="最小化"/>
+        <Button x:Name="Close" Style="{StaticResource Plain}" Content="✕" AutomationProperties.Name="关闭"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>
