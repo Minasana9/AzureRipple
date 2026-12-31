@@ -25,6 +25,8 @@ jobs:
       - name: Detect release version
         id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $eventName = "${{ github.event_name }}"
           $commitMsg = (git log -1 --pretty=%s).Trim()
@@ -53,13 +55,19 @@ jobs:
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
 
-          $existing = git ls-remote --tags origin "refs/tags/$tag"
-          if ($existing -and $eventName -ne "workflow_dispatch") {
-            Write-Host "Tag $tag already exists on origin; skipping duplicate release."
-            "should_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
-          } else {
-            "should_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+          # The authenticated release list includes drafts. A tag alone can
+          # remain after a failed build or a deleted release.
+          $releases = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name, .draft] | @tsv'
+          if ($LASTEXITCODE -ne 0) { throw "Could not check GitHub Releases for $tag." }
+          if ($releases -contains "$tag`ttrue") {
+            throw "A draft release already exists for $tag. Review it in GitHub Releases."
           }
+          if ($releases -contains "$tag`tfalse" -and $eventName -ne "workflow_dispatch") {
+            Write-Host "::notice::Release $tag is already published. Skipping duplicate build."
+            "should_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
+            exit 0
+          }
+          "should_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding UTF8 -Append
 
       - name: Sync version into project files for build
         if: steps.version.outputs.should_release == 'true'
