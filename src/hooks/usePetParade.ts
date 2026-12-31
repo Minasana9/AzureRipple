@@ -22,13 +22,16 @@ export function usePetParade(leader: string | undefined, enabled: boolean, avail
     if (!hasLeader) return;
     let disposed = false;
     let busy = false;
+    let inRoom = true;
     let timeout: number;
     let pending: Promise<void> | undefined;
     function stop() {
       if (!busy) return;
       busy = false;
       window.clearTimeout(timeout);
+      inRoom = true;
       setPlaying(false);
+      void emitTo("settings", "house-parade", false).catch(() => {});
       void pending?.then(() => invoke("close_pet_parade")).catch(console.error);
     }
     cancel.current = stop;
@@ -42,7 +45,15 @@ export function usePetParade(leader: string | undefined, enabled: boolean, avail
     const pet = getCurrentWebviewWindow();
     const subscriptions = [
       pet.listen("parade-request", start),
-      pet.listen("parade-ready", () => { if (busy && !disposed) setPlaying(true); }),
+      pet.listen("house-status-request", () => {
+        void emitTo("settings", "house-parade", !inRoom).catch(() => {});
+      }),
+      pet.listen("parade-ready", () => {
+        if (!busy || disposed) return;
+        inRoom = false;
+        setPlaying(true);
+        void emitTo("settings", "house-parade", true).catch(() => {});
+      }),
       pet.listen("parade-ended", stop),
     ];
     const timer = enabled ? window.setInterval(() => {

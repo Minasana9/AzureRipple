@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Info, PawPrint, Settings2 } from "lucide-react";
+import { House, Info, PawPrint, Settings2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import azurerippleLogoUrl from "./assets/logo.png";
 import { ErrorView, LoadingView } from "./components/AppShell";
 import { SettingsAboutSection } from "./components/SettingsAboutSection";
+import { SettingsHouse, HouseCompanion } from "./components/SettingsHouse";
 import { SettingsNav } from "./components/SettingsNav";
 import { SettingsPetSoundDrawer } from "./components/SettingsPetSoundDrawer";
 import { SettingsPetsSection } from "./components/SettingsPetsSection";
@@ -42,6 +43,7 @@ const SETTINGS_PANEL_ID = "settings-section-panel";
 
 const NAV_ITEMS: SettingsNavItem[] = [
   { id: "pets", icon: PawPrint, labelKey: "navPets" },
+  { id: "house", icon: House, labelKey: "navHouse" },
   { id: "preferences", icon: Settings2, labelKey: "navPreferences" },
   { id: "about", icon: Info, labelKey: "navAbout" },
 ];
@@ -242,6 +244,11 @@ export function SettingsWindow() {
             t={t}
           />
         );
+      case "house":
+        return (
+          <SettingsHouse pets={installedPets} currentId={currentPetId}
+            zh={appState.locale === "zh-CN"} onSelect={selectPet} busy={isSelecting} />
+        );
       case "preferences":
         return (
           <SettingsPreferencesSection
@@ -333,6 +340,10 @@ export function SettingsWindow() {
             panelId={SETTINGS_PANEL_ID}
             t={t}
           />
+          {activeSection === "house" && appState && (
+            <HouseCompanion pet={selectedPet ?? undefined}
+              zh={appState.locale === "zh-CN"} />
+          )}
         </aside>
 
         {!isWindows && (
