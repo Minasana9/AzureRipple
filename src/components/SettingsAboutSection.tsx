@@ -44,7 +44,7 @@ export function SettingsAboutSection({ t }: SettingsAboutSectionProps) {
             src={azurerippleLogoUrl}
           />
         </div>
-        <h2 id="settings-section-panel-heading">{t("aboutTitle")}</h2>
+        <h2 id="settings-section-panel-heading">TwicePal</h2>
         <span className="settings-about-version">
           {t("aboutVersion")} V{__APP_VERSION__}
         </span>
