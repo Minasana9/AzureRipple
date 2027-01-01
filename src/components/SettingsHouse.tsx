@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { PetSummary } from "../lib/appTypes";
 import { petStates } from "../lib/petStates";
-import { activities, availableStories, beds, houseLight, members, routines } from "../lib/lovelyHouse";
+import { availableStories, beds, houseLight, members, routines } from "../lib/lovelyHouse";
 import type { Member, Pose } from "../lib/lovelyHouse";
 import { useHouseParade } from "../hooks/useHouseParade";
 import { usePetVisible } from "../hooks/useAppStore";
 import { HouseLife, HouseTools } from "./SettingsHouseLife";
 import type { Scene } from "./SettingsHouseLife";
+import { HouseHeadphones, HousePianist } from "./SettingsHouseMusic";
 import { HousePanorama } from "./SettingsHousePanorama";
 import { HouseBed, wakeSteps, wakeDuration } from "./SettingsHouseBed";
 import { advanceDay, describe, startDay, tickMs } from "../lib/houseRoutines";
@@ -18,14 +19,22 @@ import "../house.css";
 import "../houseRoutines.css";
 import "../houseGestures.css";
 import "../houseLife.css";
+import "../houseDepth.css";
+import "../houseMotion.css";
 
-type Action = keyof typeof activities;
-const choices = [
-  ["feed", "投喂", "Feed", 2],
-  ["cuddle", "互动", "Cuddle", 11],
-  ["play", "玩耍", "Play", 5],
-  ["sleep", "睡觉", "Sleep", -1],
-] as const;
+// Outlines on the 1600 × 534 panorama. The same painting supplies every
+// foreground crop, so zooming and changing the weather keep it aligned.
+const furniture = [
+  { depth: 59, points: "1010,294 1012,289 1019,287 1023,281 1030,278 1042,279 1042,290 1039,299 1031,303 1017,302 1011,300" },
+  { depth: 72, points: "852,363 857,355 872,349 874,343 880,344 877,332 885,337 892,332 894,328 897,333 909,340 914,337 912,345 923,344 923,337 915,338 915,331 904,327 906,317 915,309 923,301 934,299 946,304 950,309 956,309 964,320 960,330 972,332 972,343 988,342 1000,348 1014,355 1018,361 1017,371 1004,378 984,384 953,388 921,388 885,385 859,378 852,371" },
+  { depth: 75, points: "515,352 531,338 568,334 564,325 558,318 565,305 583,296 601,300 608,311 598,327 596,334 647,335 649,324 663,322 667,336 692,347 696,357 691,373 672,381 672,396 634,407 633,387 570,387 529,377" },
+].map(({ depth, points }) => ({
+  zIndex: depth,
+  clipPath: "polygon(" + points.split(" ").map(pair => {
+    const [x, y] = pair.split(",").map(Number);
+    return x / 16 + "% " + y / 5.34 + "%";
+  }).join(",") + ")",
+}));
 
 function Item({ index }: { index: number }) {
   return <i aria-hidden="true" className="house-item" style={{
@@ -33,11 +42,52 @@ function Item({ index }: { index: number }) {
   }} />;
 }
 
-function Sprite({ pet, row }: { pet: PetSummary; row: number }) {
+
+function Handheld() {
+  return <svg aria-hidden="true" className="house-handheld" viewBox="0 0 120 54">
+    <g fill="#88cebf" stroke="#467e7d" strokeWidth="3">
+      <ellipse cx="7" cy="26" rx="14" ry="12" />
+      <ellipse cx="113" cy="26" rx="14" ry="12" />
+    </g>
+    <g stroke="#385c62" strokeWidth="2.7" strokeLinejoin="round">
+      <rect x="2" y="6" width="116" height="46" rx="14" fill="#598785" />
+      <rect x="2" y="3" width="116" height="45" rx="14" fill="#bceadb" />
+      <path d="M21 4V47 M99 4V47" stroke="#76b1a4" />
+      <path d="M47 10h26" strokeLinecap="round" strokeDasharray="2 4" />
+      <path d="M60 36C37 23 56 17 60 25C65 17 82 23 60 36" fill="#fff4ea" stroke="none" />
+      <path d="M7 13Q11 8 16 9 M104 9Q110 8 113 13" stroke="#fff" fill="none" />
+    </g>
+  </svg>;
+}
+
+function Sprite({ pet, row, resident }: { pet: PetSummary; row: number; resident?: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  const idle = resident && row === 0;
+  useEffect(() => {
+    const node = ref.current;
+    if (!idle || !node) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const frames = ["mively", "jively", "tzuvely"].includes(pet.slug) ? [0, 2, 3, 3, 4, 0] : [0, 3, 3, 0];
+    let timer: number;
+    let blink: Animation | undefined;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        if (!document.hidden && !reduced.matches) {
+          blink = node.animate(frames.map(frame => ({
+            backgroundPositionX: frame * 100 / (pet.gridColumns - 1) + "%",
+            easing: "steps(1, end)",
+          })), { duration: 205, iterations: Math.random() < .13 ? 2 : 1 });
+        }
+        schedule();
+      }, 3000 + Math.random() * 4000);
+    }
+    schedule();
+    return () => { window.clearTimeout(timer); blink?.cancel(); };
+  }, [idle, pet.slug, pet.gridColumns]);
   const animation = petStates[row];
   const src = /^(https?:|asset:|blob:|data:|\/)/i.test(pet.spritePath)
     ? pet.spritePath : convertFileSrc(pet.spritePath);
-  return <i key={row} className="house-sprite" aria-hidden="true" style={{
+  return <i ref={ref} key={row} data-idle={idle} className="house-sprite" aria-hidden="true" style={{
     backgroundImage: `url("${src}")`,
     backgroundSize: `${pet.gridColumns * 100}% ${pet.gridRows * 100}%`,
     backgroundPositionY: `${row * 100 / (pet.gridRows - 1)}%`,
@@ -95,27 +145,50 @@ function Resident({ pet, zh, pose, picked, away, disabled, choose }: {
     return () => clearInterval(id);
   }, [moving, pose.motion]);
   const index = members.indexOf(pet.slug as Member);
-  const back = ["keys", "mirror", "draw", "tuck", "record", "fridge", "water", "pet"].includes(pose.motion);
+  const [reaction, setReaction] = useState(0);
+  const back = ["mirror", "draw", "tuck", "record", "fridge", "water", "pet"].includes(pose.motion);
   const frame = moving ? undefined : back ? "back" : pose.motion === "slump" ? "down"
-    : ["hug", "full"].includes(pose.motion) ? "snuggle" : undefined;
+    : ["hug", "full", "sofa"].includes(pose.motion) ? "snuggle" : undefined;
+  const motion = moving && !["leap", "mount", "dismount"].includes(pose.motion) ? "walk" : pose.motion;
+  const body = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const node = body.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const settle = node.animate([{ scale: "1.018 .968" }, { scale: ".99 1.015" }, { scale: "1" }],
+      { duration: 260, easing: "ease-out" });
+    return () => settle.cancel();
+  }, [motion]);
   const stepRow = pose.motion === "stepTurn" ? [2, 0, 1, 3][step] : pose.row;
   return (
     <button type="button" className="house-resident"
       aria-description={label} title={label}
-      style={{ left: pose.x + "%", top: pose.y + "%", zIndex: pose.y,
+      style={{ "--breath": (3 + index * .13) + "s", "--phase": -index * .73 + "s",
+        "--love": ["#64bded","#96c23c","#ff6198","#bb8cd9","#ffab42","#44bba5","#ffbb81","#ff6265","#849fff"][index],
+        left: pose.x + "%", top: pose.y + "%", zIndex: Math.round(pose.y),
+        width: (4.05 + pose.y * .017) + "%",
         transitionDuration: travelling ? pose.duration * tickMs + "ms" : undefined,
-        transitionTimingFunction: travelling ? "linear" : undefined }}
+        transitionTimingFunction: travelling ? "linear" : undefined } as CSSProperties}
       data-member={pet.slug} aria-label={pet.displayName} aria-pressed={picked}
-      disabled={disabled} onClick={choose}>
-      <span data-bite={auto ? pose.bite : undefined} key={moving || pose.motion} data-motion={moving ? "walk" : pose.motion}>
-        {frame ? <i aria-hidden="true" className="gesture-frame" data-frame={frame} style={{
+      disabled={disabled} onClick={event => {
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          body.current?.animate([
+            { scale: "1" }, { scale: "1.06 .94", offset: .24 },
+            { scale: ".97 1.05", offset: .56 }, { scale: "1" },
+          ], { duration: 430, easing: "ease-in-out" });
+          setReaction(n => n + 1);
+        }
+        choose();
+      }}>
+      {reaction > 0 && <i className="house-love" key={reaction} aria-hidden="true">♥</i>}
+      <span ref={body} data-bite={auto ? pose.bite : undefined} key={motion} data-motion={motion}>
+        {motion === "keys" ? <HousePianist /> : frame ? <i aria-hidden="true" className="gesture-frame" data-frame={frame} style={{
           backgroundPosition: [5, 48, 91][index % 3] + "% " + [3, 48, 93][Math.floor(index / 3)] + "%",
-        }} /> : <Sprite pet={pet} row={moving || stepRow} />}
-        {!moving && pose.motion === "keys" && <i className="gesture-keys" aria-hidden="true"><i /><i /></i>}
-        {!moving && ["game", "snack", "hug", "keys"].includes(pose.motion) &&
+        }} /> : <Sprite resident pet={pet} row={moving || stepRow} />}
+        {!moving && ["snack", "hug"].includes(pose.motion) &&
           <i className="gesture-paws" aria-hidden="true"><i /><i /></i>}
         {!moving && pose.motion === "draw" && <i className="gesture-brush" aria-hidden="true" />}
-        {(!moving || travelling) && pose.item !== undefined && !["draw", "keys", "record"].includes(pose.motion) && <Item index={pose.item} />}
+        {(!moving || travelling) && pose.item !== undefined && !["draw", "keys"].includes(pose.motion) &&
+          (pose.item === 5 ? <Handheld /> : pose.item === 12 ? <HouseHeadphones member={members[index]} rear={back} /> : <Item index={pose.item} />)}
 
         {!moving && ["hug","shy","tuck","full","admire","bloom"].includes(pose.motion) && <Heart fill="#ff84ad" stroke="white" />}
       </span>
@@ -134,13 +207,12 @@ interface HouseProps {
 export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProps) {
   const home = members.filter(slug => pets.some(p => p.builtIn && p.slug === slug && p.id !== currentId));
   const [picked, setPicked] = useState<Member>();
-  const [action, setAction] = useState<Action>();
+  const chooser = useRef<HTMLDialogElement>(null);
   const [day, setDay] = useState(() => startDay(home));
   const [now, setNow] = useState(() => new Date());
   const { away, calling, gather } = useHouseParade();
   const visible = usePetVisible(true);
   const selected = picked && home.includes(picked) ? picked : undefined;
-  const target = selected ?? home[0];
   const hour = now.getHours();
   const [mode, setMode] = useState<Scene>("auto");
   const [explore, setExplore] = useState(false);
@@ -176,21 +248,13 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
   }, []);
 
   useEffect(() => {
-    setAction(undefined);
     setPicked(undefined);
     setWakeTimes({});
   }, [currentId, away, night]);
 
-  useEffect(() => {
-    if (!action) return;
-    const id = window.setTimeout(() => {
-      setAction(undefined);
-    }, action === "sleep" ? 12000 : 6500);
-    return () => clearTimeout(id);
-  }, [action]);
 
   const roster = home.join(",");
-  const paused = night || calling || away || !!action;
+  const paused = night || calling || away;
   const lively = light === "day";
   const story = !paused && lively && !explore
     ? availableStories(home).find(group => Object.keys(group.cast).every(id => day[id as Member]?.steps[0].story === group))
@@ -216,29 +280,19 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
   }, [paused, lively]);
 
   function place(slug: Member): Pose | Step {
-    if (calling && slug === "jively") return { ...routines.jively[2], x: 47, y: 79 };
-    if (action && slug === target) {
-      if (action === "sleep") return beds[slug];
-      const activity = activities[action];
-      return night ? { ...activity, x: beds[slug].x, y: beds[slug].y + 14 } : activity;
-    }
     const start = wakeTimes[slug];
     if (night || (start && tick - start < wakeDuration)) return beds[slug];
     const routine = routines[slug];
     const normal = day[slug]?.steps[0] ?? routine[0];
-    if (calling) return routine[0];
-    if (action && action !== "sleep" && Math.abs(normal.x - activities[action].x) < 10 &&
-        Math.abs(normal.y - activities[action].y) < 14) {
-      return { x: normal.x, y: normal.y < 70 ? 85 : 59, motion: "idle", row: 0 };
-    }
-    if (paused || (!lively && ("story" in normal || normal.motion === "dance"))) {
+    if (calling || away) return normal;
+    if (!lively && ("story" in normal || normal.motion === "dance")) {
       return { x: normal.x, y: normal.y, row: 0, motion: "idle" };
     }
     return normal;
   }
 
   const focus = explore || away || calling ? 0
-    : night || waking || action === "sleep" ? 1 : 2;
+    : night || waking ? 1 : 2;
   const occupants = members.map(slug => ({slug, pet: pets.find(p => p.builtIn && p.slug === slug && p.id !== currentId), pose: place(slug)}));
   const active = (motion: string) => occupants.some(({pet, pose}) => pet && pose.motion === motion);
   const task = day.jeongvely?.steps[0];
@@ -259,6 +313,7 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
         const member = pets.find(p => p.builtIn && p.slug === slug);
         return member && <Sprite key={slug} pet={member} row={0} />;
       })} />
+      {furniture.map((style, i) => <div aria-hidden="true" className="house-furniture" key={i} style={style} />)}
 
       {active("mirror") && <div aria-hidden="true" className="gesture-reflection">
         {mirrorPet && <Sprite pet={mirrorPet} row={3} />}
@@ -284,7 +339,6 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
           onClick={() => {
             if (age < 0) wake(slug);
             setPicked(slug);
-            setAction(undefined);
           }}>
           {inBed && age >= 0 && <Sprite pet={pet} row={age < wakeDuration ? 4 : 0} />}
         </HouseBed>;
@@ -294,33 +348,30 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
         return <Resident key={slug} zh={zh} pet={pet} pose={pose} picked={selected === slug}
           away={away} disabled={away || calling} choose={() => {
             setPicked(selected !== slug ? slug : undefined);
-            setAction(undefined);
           }} />;
       })}
     </div>
     </HousePanorama>
     <div className="house-actions">
-      {choices.map(([id, cn, en, item]) =>
-        <button key={id} disabled={!target || away || calling} aria-pressed={id === action}
-          onClick={() => {
-            if (night && id !== "sleep") wake(target);
-            if (id === "sleep") setWakeTimes(previous => ({ ...previous, [target]: 0 }));
-            setPicked(target);
-            setAction(action === id ? undefined : id);
-          }}>
-          {item === -1 ? <Moon fill="#ffda86" stroke="#a78154" /> : <Item index={item} />}
-          {zh ? cn : en}
-        </button>)}
-    </div>
-    <footer>
-      {companion ? <button disabled={busy || away || calling} onClick={() => void onSelect(companion)}>
-        {zh ? "让 " + companion.displayName + " 陪我" : "Choose " + companion.displayName}
-      </button> : night ? <span>{zh ? "轻点熟睡的小伙伴，叫醒它" : "Tap a sleeping friend to wake them"}</span> : <span>{zh ? "点击小伙伴，和它互动或带它去桌面" : "Pick a friend to play or join you on the desktop"}</span>}
       <button disabled={!visible || away || calling || home.length < 8} onClick={() => {
-        setAction(undefined);
         setExplore(false);
         gather();
-      }}><UsersRound size={16} />{zh ? "九人集合" : "Parade"}</button>
-    </footer>
+      }}><UsersRound size={21} />{zh ? "九人集合" : "Parade"}</button>
+      <button disabled={busy || away || calling || !home.length}
+        onClick={() => companion ? void onSelect(companion) : chooser.current?.showModal()}>
+        <Heart size={20} fill="#ff98b9" stroke="#bc507a" />
+        {companion ? (zh ? "让 " + companion.displayName + " 陪我" : "Choose " + companion.displayName)
+          : (zh ? "让谁来陪我" : "Choose a companion")}
+      </button>
+    </div>
+    <dialog className="house-chooser" ref={chooser} aria-labelledby="house-choose-title">
+      <h3 id="house-choose-title">{zh ? "让谁来陪我" : "Choose a companion"}</h3>
+      <div>{occupants.map(({ slug, pet }) => pet &&
+        <button key={slug} disabled={busy || calling || away} onClick={() => {
+          chooser.current?.close();
+          void onSelect(pet);
+        }}><Sprite pet={pet} row={0} />{pet.displayName}</button>)}</div>
+      <button onClick={() => chooser.current?.close()}>{zh ? "取消" : "Cancel"}</button>
+    </dialog>
   </div>;
 }

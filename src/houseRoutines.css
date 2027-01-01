@@ -33,11 +33,11 @@
   animation: house-rub .75s linear infinite;
 }
 @keyframes house-rub { to { transform: rotate(360deg) translateX(34%); } from { transform: rotate(0deg) translateX(34%); } }
-.house [data-motion="slump"]::after, .house :is([data-motion="keys"],[data-motion="sing"])::before {
+.house [data-motion="slump"]::after, .house [data-motion="sing"]::before {
   position: absolute; right: 0; top: -12%; color: #925fad; font: bold 1.5cqw Georgia;
   text-shadow: 0 0 .2cqw white, 0 1px white; content: "…";
 }
-.house :is([data-motion="keys"],[data-motion="sing"])::before {
+.house [data-motion="sing"]::before {
   content: "♫"; animation: float-heart 1.8s ease-out infinite;
 }
 .house [data-motion="water"]::after {

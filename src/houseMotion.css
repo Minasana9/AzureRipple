@@ -1,0 +1,39 @@
+.house-sprite[data-idle=true] { animation: none; }
+.house-resident > span:is([data-motion=idle],[data-motion=rest],[data-motion=listen],[data-motion=game]) {
+  animation: house-inhale var(--breath) var(--phase) ease-in-out infinite,
+    house-rock 5.2s var(--phase) ease-in-out infinite;
+}
+.house-resident > span[data-motion=listen] { animation-duration: var(--breath), 2s; }
+.house-resident > span[data-motion=game] { animation-duration: var(--breath), 2.7s; }
+@keyframes house-inhale { 50% { scale: .987 1.022; } }
+@keyframes house-rock { 25% { rotate: -1.8deg; } 75% { rotate: 1.8deg; } }
+.house-resident > span[data-motion=walk] { animation: house-stride .31s ease-in-out infinite; }
+@keyframes house-stride { 50% { translate: 0 -3%; } }
+.house-love {
+  pointer-events: none; position: absolute; z-index: 5; top: 0; left: 40%; color: var(--love);
+  font: bold 1.5cqw Arial; text-shadow: 0 0 .16cqw white; opacity: 0;
+  animation: house-love 1s ease-out;
+}
+@keyframes house-love {
+  0% { opacity: 0; transform: scale(.4); }
+  25%, 55% { opacity: 1; }
+  100% { transform: translate(25%,-150%) scale(1.15); opacity: 0; }
+}
+
+/* The screen faces the player. The paws sit behind the grips. */
+.house-handheld {
+  position: absolute; z-index: 1; width: 52%; left: 22%; top: 61%; overflow: visible; pointer-events: none;
+  transform-origin: center; filter: drop-shadow(0 .07cqw .05cqw #42304650);
+}
+[data-motion=game] .house-handheld { animation: handheld-tilt 1.7s ease-in-out infinite; }
+[data-motion=game] .house-sprite {
+  clip-path: polygon(0 0,100% 0,100% 60%,66% 60%,66% 82%,35% 82%,35% 60%,0 60%);
+}
+@keyframes handheld-tilt { 25% { rotate: -2deg; } 75% { rotate: 2deg; } }
+.house-resident [data-motion=game]::before,
+.house-resident [data-motion=game]::after {
+  content: ""; position: absolute; bottom: 8%; left: 31%; width: 15%; height: 15%;
+  border: .095cqw solid #467e7d; border-radius: 50%; background: #90d7ca;
+  box-shadow: inset 0 -.14cqw #67b5ae; rotate: -12deg;
+}
+.house-resident [data-motion=game]::after { left: 53%; rotate: 12deg; }

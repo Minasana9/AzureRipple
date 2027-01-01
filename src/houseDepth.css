@@ -1,0 +1,43 @@
+.house-furniture {
+  position: absolute; inset: 0; pointer-events: none;
+  background: var(--painting) center / 100% 100%;
+}
+
+/* Let the window and lamp light fall on the foreground and residents too. */
+.house-room .loft-glow { z-index: 98; }
+.house-room { --room-light: sepia(.09) saturate(.93); }
+.house-room[data-light=dusk] { --room-light: sepia(.22) saturate(1.1) brightness(.97); }
+.house-room[data-light=rain] { --room-light: brightness(.91) saturate(.89); }
+.house-room[data-light=night] { --room-light: brightness(.72) saturate(.84); }
+
+.house-resident > span {
+  filter: var(--room-light) blur(.032cqw) drop-shadow(.08cqw .12cqw .13cqw #51233538);
+}
+.house-resident:is(:hover,[aria-pressed=true]) > span {
+  filter: var(--room-light) drop-shadow(0 0 .16cqw #ffe4ac) drop-shadow(0 0 .19cqw #fb76a7);
+}
+
+/* Keep the shadow on the support surface while the sprite moves. */
+.house-resident::before {
+  content: ""; position: absolute; inset: 82% 0 -3%; pointer-events: none;
+  background:
+    radial-gradient(ellipse 24% 23% at 50% 48%, #42213999, transparent),
+    radial-gradient(ellipse 46% 45% at 57% 58%, #4820495c, transparent);
+}
+.house-resident:has([data-motion=sofa])::before {
+  inset: 73% 0 -7%;
+  background: radial-gradient(ellipse closest-side, #632535b8, transparent);
+}
+.house-resident [data-motion=sofa] {
+  filter: var(--room-light) blur(.032cqw) drop-shadow(.13cqw .12cqw .2cqw #6e243b69);
+  animation: house-settle .34s ease-out, house-breathe 3s ease-in-out .34s infinite;
+}
+.house-resident :is([data-motion=leap],[data-motion=mount],[data-motion=dismount]) { animation: house-leap 1s both; }
+.house-resident:has(:is([data-motion=leap],[data-motion=mount],[data-motion=dismount]))::before { animation: house-air 1s; }
+@keyframes house-leap {
+  0%, 100% { translate: 0 0; }
+  45% { translate: 0 -46%; }
+}
+@keyframes house-air { 45% { opacity: .06; } }
+@keyframes house-settle { 38% { scale: 1.045 .93; } }
+@keyframes house-breathe { 50% { scale: 1.012 .982; } }

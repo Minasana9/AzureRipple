@@ -23,7 +23,7 @@ const suits: Record<string, [string, string]> = {
   tzuvely: ["#8eaded", "#4466ad"],
 };
 
-export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, height: number) {
+export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, height: number, resolution = 1) {
   const sheet = new Image();
   sheet.src = /^(https?:|data:|blob:|asset:|\/)/i.test(pet.spritePath)
     ? pet.spritePath : convertFileSrc(pet.spritePath);
@@ -32,7 +32,7 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
   const h = sheet.naturalHeight / pet.gridRows;
   const [fur, ink] = suits[pet.slug] ?? suits.navely;
   const slug = pet.slug;
-  canvas.width = canvas.height = 320;
+  canvas.width = canvas.height = 320 * resolution;
   const unit = height / 208;
   canvas.style.width = canvas.style.height = 320 * unit + "px";
   const ctx = canvas.getContext("2d")!;
@@ -57,6 +57,10 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
     ctx.fillText(text, x, y);
   }
   function head(nod: number, blink: number, wink = 0) {
+    if (slug === "movely") {
+      movelyHead(nod, blink, wink);
+      return;
+    }
     if (slug === "navely") {
       navelyHead(nod, blink, wink);
       return;
@@ -72,7 +76,7 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(192, 0);
-    const cut = slug === "movely" ? 130 : slug === "jively" ? 100 : chin - 45;
+    const cut = slug === "jively" ? 100 : chin - 45;
     ctx.lineTo(192, cut);
     ctx.lineTo(cx+radius, cut);
     if (slug === "jively") ctx.lineTo(cx+45, cut);
@@ -83,7 +87,7 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
     ctx.lineTo(0, cut);
     ctx.clip();
     ctx.drawImage(sheet, 0, 3*h, w, h, 0,0,192,208);
-    if (["jeongvely","movely"].includes(slug)) {
+    if (slug === "jeongvely") {
       const base = eyes + 17;
       ctx.beginPath();
       ctx.moveTo(cx-36,base);
@@ -144,6 +148,65 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
     ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
+  }
+
+  // Keep the chin and mouth continuous when the original raised paws move away.
+  function movelyHead(tilt: number, blink: number, wink: number) {
+    ctx.save();
+    ctx.translate(0,-60);
+    ctx.rotate(tilt);
+    ctx.translate(-93,-152);
+    const pink = "#e65589";
+    const blush = ctx.createLinearGradient(0,20,0,150);
+    blush.addColorStop(0,"#ffc1cb");
+    blush.addColorStop(1,"#f99abb");
+    function plush(path: string) {
+      const p = new Path2D(path);
+      ctx.fillStyle = blush;
+      ctx.fill(p);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = pink;
+      ctx.stroke(p);
+    }
+    plush("M34 100 C34 38 150 38 150 100 C150 172 34 172 34 100Z");
+    plush("M49 73 C29 55 16 28 37 22 Q44 19 51 24 C60 3 94 14 74 59Z");
+    plush("M123 65 C103 24 144 7 153 34 C177 25 180 65 151 77Z");
+    shape("M63 18 Q73 21 75 31 M130 27 Q123 30 122 44 L131 36 Q132 51 147 52",null,"white",2.8);
+    dot(59,18,1.6,1.6,"white");
+    shape("M52 84 Q67 91 79 80 Q94 96 109 82 Q118 94 132 88 C154 152 31 158 52 84Z","white",pink,1.65);
+    plush("M62 78 C48 57 10 102 27 110 Q43 118 62 78Z");
+    plush("M134 83 C152 68 181 125 155 126 Q140 125 134 83Z");
+    shape("M32 92 Q34 86 41 82",null,"white",2.7);
+    dot(31,96,1.65,1.65,"white");
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.translate(side < 0 ? 55 : 136,side < 0 ? 68 : 76);
+      ctx.rotate(side < 0 ? .06 : .29);
+      shape("M0 0 L-6 16 L-11 12 L-5 0 M0 0 L7 15 L11 12 L5 0","#ffe6ef",pink,1.45);
+      shape("M0 0 C-25 -24 -30 20 0 2 C23 25 30 -22 0 0Z","#ffdaed",pink,1.6);
+      shape("M-13 0 Q-8 -2 -3 1 M4 1 Q8 -2 12 1",null,pink,1.6);
+      oval(0,1,3.4,4.2,0,"#fff0fa");
+      ctx.restore();
+    }
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.translate(93+side*22,112);
+      const closed = Math.max(blink,side > 0 ? wink : 0);
+      if (closed > .78) {
+        shape("M-8 3 Q0 -5 9 3 l3 -2 M8 1 l2 -3",null,pink,2);
+      } else {
+        ctx.scale(side,Math.max(.09,1-closed*1.25));
+        shape("M7 -6 l4 -3 M8 -4 l5 -2",null,pink,1.6);
+        oval(0,0,9.6,11,0,"#c9faff");
+        dot(0,0,8,10,"#0ac3ec");
+        dot(-.6,-1,6.3,8,"#0083ad");
+        dot(-3,-5,2.7,2.7,"white");
+        dot(-5,0,1.2,1.2,"white");
+      }
+      ctx.restore();
+    }
+    shape("M85 122 Q93 124 101 122 C101 135 85 135 85 122Z","#ffadca",pink,1.5);
+    ctx.restore();
   }
 
   function navelyHead(tilt: number, blink: number, wink: number) {
@@ -281,7 +344,7 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
     if (motion === "hug" && previous !== "hug") hugBegan = ms;
     previous = motion;
     canvas.style.transform = "translate3d(" + (at[0]/scale - 160*unit) + "px," + (at[1]/scale - 254*unit) + "px,0)";
-    ctx.setTransform(1,0,0,1,160,254);
+    ctx.setTransform(resolution,0,0,resolution,160*resolution,254*resolution);
     ctx.clearRect(-160,-254,320,320);
     ctx.lineCap = ctx.lineJoin = "round";
     if (motion === "peek") {
@@ -298,7 +361,7 @@ export async function createPainter(canvas: HTMLCanvasElement, pet: PetSummary, 
       sprite(3,0);
       ctx.restore();
     } else if (motion === "run") {
-      sprite(direction < 0 ? 2 : 1, Math.floor(ms / (t < .82 ? 175 : 80)) % 8);
+      sprite(direction < 0 ? 2 : 1, Math.floor(ms / 105) % 8);
     } else if (motion === "jump" || motion === "fall") {
       ctx.rotate(direction * .13 * Math.sin(t * Math.PI * 2));
       sprite(3, t > .2 && t < .8 ? 2 : 0);

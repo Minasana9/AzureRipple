@@ -2,6 +2,10 @@ import { beds, members, stories, type Story, type Member, type Pose } from "./lo
 
 export const tickMs = 500;
 const actions = {
+  mount: ["跳上琴凳", "Hopping onto the piano bench"],
+  dismount: ["跳下琴凳", "Hopping off the piano bench"],
+  sofa: ["窝在沙发上休息", "Relaxing on the sofa"],
+  leap: ["跳上沙发", "Jumping onto the sofa"],
   shy: ["害羞地靠在一起", "Snuggling up"], rap: ["跟着钢琴打节拍", "Keeping the beat"],
   rest: ["在休息", "Resting"], walk: ["在散步", "Walking"],
   bounce: ["在床上蹦跳", "Bouncing on the bed"], mirror: ["在照镜子", "Checking the mirror"], sweep: ["在扫地", "Sweeping"],
@@ -32,8 +36,8 @@ export function describe(pose: Step, zh: boolean) {
 }
 
 const seats: Record<Member, [number, number]> = {
-  navely: [18, 46], jeongvely: [13, 69], movely: [48, 59], savely: [54, 57],
-  jively: [77, 68], mively: [61, 57], davely: [70.7, 57], chaevely: [87, 67], tzuvely: [94, 71],
+  navely: [18, 46], jeongvely: [13, 69], movely: [46, 59], savely: [54, 57],
+  jively: [77, 68], mively: [58, 57], davely: [70.7, 57], chaevely: [87, 67], tzuvely: [94, 71],
 };
 
 export function startDay(home: Member[], random = Math.random): Day {
@@ -54,13 +58,36 @@ function plan(day: Day, id: Member, random: () => number, origin?: Pose) {
   const act = (motion: Activity, duration: number, item?: number, row = 0, bite?: number, bed?: Member) => {
     steps.push({ x, y, motion, duration, item, row, bite, bed });
   };
-  function go(toX: number, toY: number, item?: number, motion: Activity = "walk") {
+  function segment(toX: number, toY: number, item?: number, motion: Activity = "walk") {
     const distance = Math.hypot(toX - x, (toY - y) / 3);
     if (!distance) return;
     const row = toX < x ? 2 : 1;
     x = toX;
     y = toY;
     act(motion, Math.max(2, Math.ceil(distance / (motion === "chase" || motion === "sneak" ? 6 : 3.6))), item, row);
+  }
+  function go(toX: number, toY: number, item?: number, motion: Activity = "walk") {
+    if (x === toX && y === toY) return;
+    if (id === "davely") {
+      const [benchX, benchY] = seats.davely;
+      if (x === benchX && y === benchY) {
+        segment(67, 70, undefined, "dismount");
+      }
+      if (toX === benchX && toY === benchY) {
+        segment(67, 70);
+        segment(benchX, benchY, undefined, "mount");
+        return;
+      }
+    }
+    // Keep crossings in the aisles on either side of the coffee table.
+    const crosses = (y <= 70 && toY >= 78) || (toY <= 70 && y >= 78);
+    if (crosses && Math.max(x, toX) > 52 && Math.min(x, toX) < 65) {
+      const aisle = x + toX < 117 ? 51 : 66;
+      const outward = y < toY;
+      if (Math.abs(x - aisle) > 1) segment(aisle, outward ? 67 : 81, item, motion);
+      if (Math.abs(toX - aisle) > 1) segment(aisle, outward ? 81 : 67, item, motion);
+    }
+    segment(toX, toY, item, motion);
   }
   function finish(invited = false) {
     go(...seats[id]);
@@ -80,24 +107,41 @@ function begin(day: Day, id: Member, random: () => number, lively: boolean) {
   const round = day[id]!.round;
   switch (id) {
     case "movely": {
+      // Leave the first post-cake rest open for group invitations.
+      if (round % 4 === 1) {
+        // Pass behind the coffee table, then round each end outside its footprint.
+        go(51, 69);
+        go(53.8, 69);
+        act("rest", 2);
+        go(51, 70);
+        go(51, 80);
+        go(59, 83);
+        go(66, 79);
+        go(66, 68);
+        go(62.45, 57, undefined, "leap");
+        act("sofa", 7);
+        go(60, 66);
+        go(51, 67);
+        break;
+      }
       const pianist = lively && round % 2 ? invite("davely") : undefined;
       if (pianist) {
         pianist.act("keys", 18, 13);
         pianist.finish(true);
         act("listen", 3, undefined, 3);
-        go(47, 83);
+        go(49, 83);
         go(55, 86);
         act("dance", 8, 13, 4);
-        go(47, 83);
+        go(49, 83);
       } else {
         go(37.8, 58);
         act("fridge", 4, undefined, 3);
         act("take", 2, 2);
-        go(42, 65, 2, "carry");
+        go(39.1, 64, 2, "carry");
         const guest = random() < .72 ? invite("savely") : undefined;
         if (guest) {
-          guest.act("rest", elapsed() - 2);
-          guest.go(47, 69);
+          guest.act("rest", elapsed() - 1);
+          guest.go(48.5, 68);
           guest.act("share", 3, undefined, 3);
           guest.act("snack", 4, 2, 0, 1);
           guest.act("full", 3);
@@ -113,15 +157,15 @@ function begin(day: Day, id: Member, random: () => number, lively: boolean) {
       const friend = invite("savely");
       if (friend) {
         go(28, 60);
-        go(29, 90);
+        go(27, 90);
         go(48, 90);
         go(51, 69);
         act("sneak", 2, 11);
         friend.act("hug", elapsed() - 2, 11);
         friend.act("chase", 3, undefined, 3);
-        for (const [x, y] of [[48, 90], [29, 90], [27, 75]]) {
+        for (const [x, y] of [[48, 90], [27, 90], [24, 75]]) {
           go(x, y, 11, "sneak");
-          friend.go(x + 4, y, undefined, "chase");
+          friend.go(y < 90 ? 27 : x + 4, y, undefined, "chase");
         }
         act("rest", 3);
         friend.act("hug", 4, 11, 3);
@@ -157,7 +201,7 @@ function begin(day: Day, id: Member, random: () => number, lively: boolean) {
       act("hug", 4, 11, 3);
       break;
     case "mively":
-      go(63, 67, 5);
+      go(65.7, 71);
       act("game", 8 + Math.floor(random() * 6), 5);
       if (random() < .6) act("slump", 6, undefined, 5);
       else act("hop", 4, 5, 4);

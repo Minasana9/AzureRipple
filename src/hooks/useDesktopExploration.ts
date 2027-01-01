@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emitTo } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useState } from "react";
-import { cursorFits, distance, trip } from "../lib/exploration";
+import { approachMs, cursorFits, distance, trip } from "../lib/exploration";
 import type { ExplorationPrefs, Point, Sample, Start } from "../lib/exploration";
 import type { PetSummary } from "../lib/appTypes";
 import { createPainter } from "../lib/explorationArt";
@@ -52,7 +52,7 @@ export function useDesktopExploration(id: string | undefined, height: number, pr
       const idle = now - lastMove;
       if (s && !document.hidden && !s.pressed) {
         const eligible = cursorHug && cursorFits(s, height);
-        const approach = eligible && idle >= delay * .75;
+        const approach = eligible && idle >= delay - approachMs;
         if (approach || (windowRest && now >= nextSeat && s.edge)) {
           setLook(0);
           resting = !approach;

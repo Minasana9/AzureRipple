@@ -1,6 +1,6 @@
 .settings-section[data-section="house"] { padding: 12px 22px; min-width: 0; }
 .house { max-width: 100%; margin: auto; display: grid; gap: 7px; container-type: inline-size; }
-.house header, .house footer, .house time, .house button, .house-companion {
+.house header, .house time, .house button, .house-companion {
   display: flex; align-items: center; gap: 8px;
 }
 .house header { justify-content: space-between; padding: 0 3px; }
@@ -24,21 +24,16 @@
 .house button:focus-visible { outline: 3px solid #408fcb; outline-offset: 2px; }
 .house-resident {
   width: 5.4%; position: absolute; padding: 0; transform: translate(-50%,-100%);
-  transition: left 1.25s ease-in-out, top 1.25s ease-in-out, width 1.25s, opacity .5s;
+  transition: left 1.25s ease-in-out, top 1.25s ease-in-out, width 1.25s ease-in-out, z-index 1.25s ease-in-out, opacity .5s;
   background: transparent; border-radius: 50%;
 }
-.house-room[data-away="true"] .house-resident { left: 112% !important; opacity: 0; }
-.house-resident::before {
-  content:""; position:absolute; width: 64%; height: 10%; bottom: 2%;
-  background: #824a812b; border-radius: 50%; filter: blur(1px);
-}
-.house-resident:is(:hover,[aria-pressed="true"]) { filter: drop-shadow(0 0 3px white) drop-shadow(0 0 4px #fb76a7); }
+.house-room[data-away="true"] .house-resident { opacity: 0; transition: opacity .35s !important; }
 .house-resident > span { display: block; position: relative; width: 100%; transform-origin: 50% 94%; animation: sway 2.4s ease-in-out infinite; }
 .house-sprite { display: block; aspect-ratio: 192/208; width: 100%; background-repeat:no-repeat; animation: house-cell 1s infinite; }
 @keyframes house-cell { to { background-position-x: var(--last); } }
 .house-item { display: inline-block; aspect-ratio: 1; background: url("./assets/house-items.png") no-repeat; background-size:400% 400%; }
 .house-resident .house-item { position: absolute; width: 42%; left: 34%; bottom: 8%; transform-origin: center bottom; }
-.house-resident :is(b,svg) { position: absolute; right: -4%; top: 6%; width: 26%; color: #67539b; font-size: 2cqw; animation: float-heart 1.6s ease-out infinite; }
+.house-resident :is(b,.lucide-heart) { position: absolute; right: -4%; top: 6%; width: 26%; color: #67539b; font-size: 2cqw; animation: float-heart 1.6s ease-out infinite; }
 @keyframes float-heart { to { translate: 0 -70%; opacity: 0; } }
 @keyframes sway { 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
 @keyframes hop { 50% { transform: translateY(-15%) rotate(-7deg); } }
@@ -51,7 +46,6 @@
 .house [data-motion="stepTurn"] { animation: side-step 1.8s ease-in-out infinite; }
 .house :is([data-motion="hop"],[data-motion="call"],[data-motion="peek"]) { animation: hop 1.2s infinite; }
 .house :is([data-motion="bow"],[data-motion="tuck"],[data-motion="draw"],[data-motion="pet"]) { animation: nod 2s infinite; }
-.house :is([data-motion="game"],[data-motion="keys"],[data-motion="rap"]) { animation: nod .72s infinite; }
 
 
 .house [data-motion="snack"] i:last-child { animation: munch 1.2s infinite; }
@@ -59,33 +53,33 @@
 .house [data-motion="water"] .house-item { width: 54%; }
 .house :is([data-motion="sing"],[data-motion="call"]) .house-item { width: 56%; bottom: 0; }
 .house :is([data-motion="hug"],[data-motion="tidy"],[data-motion="write"],[data-motion="aim"]) .house-item { animation: lift 1.4s infinite; }
-.house [data-motion="rap"] .house-item { left: 56%; bottom: 15%; }
 
-.house-actions { display:grid; grid-template-columns: repeat(4, 1fr); gap: 1.4cqw; }
+.house-actions { display:grid; grid-template-columns: repeat(2, 1fr); gap: 1.4cqw; }
 .house-actions button { border-radius: 18px; background: #ffebdb; min-height: 48px; padding: 1cqw; font-weight: 650; font-size: clamp(13px,2cqw,18px); }
 .house-actions button:nth-child(2) { background: #ffe2ef; }
-.house-actions button:nth-child(3) { background: #daf5ee; }
-.house-actions button:nth-child(4) { background: #ebe4ff; }
-.house-actions .house-item { width: 4.6cqw; }
-.house-actions button:is(:hover,[aria-pressed="true"]) { box-shadow: inset 0 0 0 2px #e38aab; }
-.house footer { flex-wrap: wrap; color: #566682; font-size: 13px; }
-.house footer > :first-child { margin-right:auto; }
-.house footer button { padding: 8px 14px; border-radius: 24px; background: #ffffffbf; box-shadow: 0 1px 5px #57769b22; }
-.house footer button:hover { background: #ffdfef; }
-.house footer button:disabled { opacity: .55; }
+.house-actions button:enabled:hover { box-shadow: inset 0 0 0 2px #e38aab; }
+.house-actions button:disabled { opacity: .55; }
+.house-chooser {
+  width: min(480px, 94vw); border: 0; border-radius: 24px; margin: auto; padding: 20px;
+  color: #384961; background: #fff9f7; text-align: center; box-shadow: 0 16px 60px #45283c42;
+}
+.house-chooser::backdrop { background: #35244152; }
+.house-chooser > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+.house-chooser button { flex-direction: column; border-radius: 14px; background: #ffebef; padding: 8px; font-size: 12px; }
+.house-chooser .house-sprite { width: 56px; animation: none; }
+.house-chooser button:hover { background: #ffd6e3; }
+.house-chooser > button { margin: auto; padding: 8px 26px; }
+@media (max-width: 440px) { .house-chooser > div { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) {
   .house-room * { animation: none !important; transition: none !important; }
 }
 @media (max-width: 800px) {
   .house-actions button { flex-direction: column; gap: 3px; }
-  .house footer > :first-child { width: 100%; }
 }
 .house [data-motion="walk"] { animation: none; }
 .house [data-motion="walk"] .house-sprite { animation-duration: .62s !important; }
 .house [data-motion="draw"] .house-item { animation: lift 2.5s ease-in-out infinite; }
-.house [data-motion="keys"] .house-item { width: 54%; left: 23%; bottom: 3%; }
 .house [data-motion="stepTurn"] .house-item { bottom: -5%; }
-.house [data-motion="game"] .house-item { animation: sway .7s infinite; }
 .house [data-motion="aim"] .house-item { animation: house-shot 2.8s infinite; }
 @keyframes house-shot {
   0%, 45% { transform: rotate(-30deg); }
@@ -114,7 +108,6 @@
   animation: house-nuzzle 1.8s ease-in-out infinite;
 }
 @keyframes house-nuzzle { 50% { transform: translateX(16%) rotate(13deg); } }
-.house-room[data-story="豆彩"] [data-motion="keys"]::after,
 .house-room[data-story="豆彩"] [data-motion="rap"]::after {
   content: "♫"; position: absolute; top: -10%; right: 0;
   font-size: 3cqw; color: #f57499; text-shadow: 0 0 3px #fff; animation: float-heart 1s infinite;

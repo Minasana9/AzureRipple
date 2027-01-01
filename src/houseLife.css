@@ -13,9 +13,6 @@
   .house-tools { order: 3; width: 100%; margin: 0; justify-content: center; }
 }
 
-[data-light=night] .house-resident > span { filter: brightness(.72) saturate(.84) drop-shadow(0 1px 2px #38235677); }
-[data-light=dusk] .house-resident > span { filter: sepia(.14) saturate(1.08); }
-[data-light=rain] .house-resident > span { filter: brightness(.91); }
 .loft-life, .loft-glow, .loft-skylight {
   position: absolute; inset: 0; pointer-events: none; background-size: 100% 100%;
 }

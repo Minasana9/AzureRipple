@@ -12,7 +12,8 @@ test("only groups whose members are home can play together", () => {
 async function openHouse(browser: Browser, hour: number, fixedRandom?: number) {
   const pets = members.map(slug => ({
     ...azureripple, slug, builtIn: true, id: "system:" + slug, displayName: slug.toUpperCase(),
-    spritePath: "/pets/" + slug + ".webp", gridRows: 11, gridColumns: 8,
+    spritePath: "/pets/" + slug + ".webp", gridColumns: 8,
+    gridRows: ["mively", "davely", "chaevely", "tzuvely"].includes(slug) ? 9 : 11,
   }));
   const harness = await createAppHarness(browser, {
     windowSizes: {settings: {width: 1060, height: 720}},
@@ -60,8 +61,7 @@ test("the house swaps the active pet and sends a parade request without a scene 
   await expect(button("NAVELY")).toHaveCount(0);
   await button("MOVELY").click();
   for (const label of ["投喂","互动","玩耍","睡觉"]) {
-    await button(label).click();
-    await expect(button(label)).toHaveAttribute("aria-pressed","true");
+    await expect(button(label)).toHaveCount(0);
   }
   await expect(button("互动彩蛋")).toHaveCount(0);
   await button("让 MOVELY 陪我").click();
@@ -71,6 +71,21 @@ test("the house swaps the active pet and sends a parade request without a scene 
   await expect.poll(() => harness.invocations("plugin:event|emit_to").some(
     call => call.args.event === "parade-request",
   )).toBe(true);
+  await harness.context.close();
+});
+
+test("choose a companion directly from the house list or cancel", async ({browser}) => {
+  const { harness, page, button } = await openHouse(browser, 14);
+  const dialog = page.getByRole("dialog");
+  await button("让谁来陪我").click();
+  await expect(dialog.getByRole("button", { name: "NAVELY" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).not.toBeVisible();
+  await button("让谁来陪我").click();
+  await dialog.getByRole("button", { name: "MIVELY" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(button("MIVELY")).toHaveCount(0);
+  await expect(button("NAVELY")).toBeVisible();
   await harness.context.close();
 });
 
@@ -131,6 +146,48 @@ test("cake goes from fridge to table, and sleep interrupts the routine", async (
   await page.getByRole("combobox", {name: "小屋场景"}).selectOption("night");
   await expect(mo).toHaveAccessibleDescription(/打瞌睡/);
   await harness.context.close();
+});
+
+test("MIVELY can be selected while gaming and returns to rest after the round", async ({ browser }) => {
+  const { harness, page, button } = await openHouse(browser, 14, .5);
+  const mi = button("MIVELY");
+  await page.clock.runFor(8300);
+  await expect(mi).toHaveAccessibleDescription("在打游戏");
+  await mi.click();
+  await expect(mi).toHaveAttribute("aria-pressed", "true");
+  await page.clock.runFor(10500);
+  await expect(mi).toHaveAccessibleDescription("在休息");
+  await harness.context.close();
+});
+
+test("MOVELY takes a sofa break after cake and resumes her routine", () => {
+  const random = () => .5;
+  let day = startDay(["movely"], random);
+  const motions: string[] = [];
+  for (let tick = 0; tick < 110; tick++) {
+    const motion = day.movely!.steps[0].motion;
+    if (motions[motions.length - 1] !== motion) motions.push(motion);
+    day = advanceDay(day, random);
+  }
+  const full = motions.indexOf("full");
+  expect(full).toBeGreaterThan(0);
+  expect(motions.slice(full, full + 11)).toEqual([
+    "full", "walk", "rest", "walk", "rest", "walk", "leap", "sofa", "walk", "rest", "walk",
+  ]);
+});
+
+test("DAVELY hops off the stool before listening and back on before resting", () => {
+  const random = () => .1;
+  let day = startDay(["davely"], random);
+  const sequence: string[] = [];
+  for (let tick = 0; tick < 40; tick++) {
+    day = advanceDay(day, random);
+    const motion = day.davely!.steps[0].motion;
+    if (motion !== sequence[sequence.length - 1]) sequence.push(motion);
+  }
+  const off = sequence.indexOf("dismount");
+  expect(off).toBeGreaterThan(0);
+  expect(sequence.slice(off, off + 4)).toEqual(["dismount", "listen", "mount", "rest"]);
 });
 
 test("friends join only while available, and absent residents never appear", () => {
@@ -207,7 +264,8 @@ test("jumping leaves a loose quilt for the helper to discover", () => {
 test("a record starts the trio by day and switching to night ends it immediately", async ({ browser }) => {
   const { page, harness, button } = await openHouse(browser, 14, .2);
   const scene = page.getByRole("combobox", { name: "小屋场景" });
-  await page.clock.runFor(17000);
+  // The trio waits for the last dancer to round the coffee table.
+  await page.clock.runFor(19500);
   for (const name of ["MOVELY", "SAVELY", "MIVELY"]) {
     await expect(button(name)).toHaveAccessibleDescription(/MiSaMo/);
   }

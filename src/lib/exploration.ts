@@ -25,6 +25,9 @@ export type Pose = {
   progress: number;
 };
 
+// Reserve the same short approach for every idle setting.
+export const approachMs = 2400;
+
 export function distance(a: Point, b: Point) {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
@@ -77,7 +80,7 @@ export function trip(start: Start, home: Point, size: number) {
     if (mode === "edge") {
       if (!s.edge || s.edge[0] !== first.edge?.[0]) {
         leave("fall");
-      } else if (time - still >= start.delay * .75 && cursorFits(s, size / s.scale)) {
+      } else if (time - still >= start.delay - approachMs && cursorFits(s, size / s.scale)) {
         mode = "cursor";
         from = at;
         since = time;
@@ -110,11 +113,11 @@ export function trip(start: Start, home: Point, size: number) {
         }
       } else {
         direction = Math.sign(goal[0] - from[0]) || 1;
-        const t = Math.min(1, Math.max(0, (idle - start.delay * .75) / (start.delay * .25)));
+        const t = Math.min(1, Math.max(0, (idle - start.delay + approachMs) / approachMs));
         if (t < 1) {
-          const run = Math.max(0, (t - .82) / .18);
-          const eased = run * run * (3 - 2 * run);
-          const position = between(from, goal, .18 * t + .82 * eased);
+          // Cruise immediately and brake smoothly over the final quarter.
+          const brake = Math.max(0, t - .75);
+          const position = between(from, goal, (t - 2 * brake * brake) / .875);
           const remaining = start.delay - idle;
           if (remaining < 360) return pose("reach", position, 1 - remaining / 360);
           return pose("run", position, t);

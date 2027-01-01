@@ -41,13 +41,6 @@ export function availableStories(home: Member[]) {
   return stories.filter(story => Object.keys(story.cast).every(key => home.includes(key as Member)));
 }
 
-export const activities = {
-  feed: pose(41, 66, "snack", 2),
-  cuddle: pose(53, 84, "hug", 11, 3),
-  play: pose(55, 84, "hop", 13, 4),
-  sleep: pose(15, 46, "sleep"),
-};
-
 // Dedicated furniture anchors. Leave the desktop companion's spot vacant.
 export const beds: Record<Member, Pose> = {
   navely: pose(5.9, 46, "sleep"),
