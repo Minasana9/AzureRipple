@@ -1,3 +1,4 @@
+import { SettingsExploration } from "./SettingsExploration";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { RotateCcw } from "lucide-react";
@@ -506,6 +507,9 @@ export function SettingsPreferencesSection({
           </div>
         </div>
       </section>
+
+      {/windows/i.test(navigator.userAgent) && <SettingsExploration zh={isZh} value={petInteractions.exploration}
+        change={exploration => setPetInteractions({ ...petInteractions, exploration })} />}
 
       <section className="settings-preferences-group">
         <header className="settings-preferences-group-header">

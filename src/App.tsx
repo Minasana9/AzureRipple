@@ -1,3 +1,4 @@
+import { ExplorationWindow } from "./ExplorationWindow";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 import { ContextMenuWindow } from "./ContextMenuWindow";
@@ -10,6 +11,7 @@ import { UpdatePromptWindow } from "./UpdatePromptWindow";
 function MainApp({ label }: { label: string }) {
   useBootstrapAppStore();
 
+  if (label === "exploration") return <ExplorationWindow />;
   if (label === "parade") return <ParadeWindow />;
 
   if (label === "settings") {

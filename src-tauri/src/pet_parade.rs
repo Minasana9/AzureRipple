@@ -10,6 +10,10 @@ pub fn parade_origin(work: (i32, i32), pet: (i32, i32), size: (u32, u32)) -> (f6
 
 #[tauri::command]
 pub async fn prepare_pet_parade(app: AppHandle) -> Result<(), String> {
+    open_stage(app, "parade")
+}
+
+pub(crate) fn open_stage(app: AppHandle, label: &str) -> Result<(), String> {
     let pet = app.get_webview_window("pet").ok_or("Missing pet")?;
     if !pet.is_visible().map_err(|e| e.to_string())? {
         return Err("Pet is hidden".into());
@@ -27,7 +31,7 @@ pub async fn prepare_pet_parade(app: AppHandle) -> Result<(), String> {
         (size.width, size.height),
     );
     let overlay =
-        WebviewWindowBuilder::new(&app, "parade", tauri::WebviewUrl::App("index.html".into()))
+        WebviewWindowBuilder::new(&app, label, tauri::WebviewUrl::App("index.html".into()))
             .initialization_script(format!("window.paradeOrigin = [{x},{y}]"))
             .title("TwicePal")
             .visible(false)

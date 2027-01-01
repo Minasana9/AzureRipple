@@ -78,6 +78,8 @@ pub struct PetInteractionPrefs {
     pub auto_rotate_pets: bool,
     #[serde(default = "default_pet_parade")]
     pub pet_parade: bool,
+    #[serde(default)]
+    pub exploration: crate::exploration::ExplorationPrefs,
 }
 
 fn default_pet_parade() -> bool {
@@ -94,6 +96,7 @@ impl Default for PetInteractionPrefs {
             fullscreen_avoid_mode: FullscreenAvoidMode::Hide,
             auto_rotate_pets: false,
             pet_parade: default_pet_parade(),
+            exploration: Default::default(),
         }
     }
 }

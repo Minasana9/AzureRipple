@@ -117,6 +117,7 @@ export type PetInteractionPrefs = {
   fullscreenAvoidMode?: FullscreenAvoidMode;
   autoRotatePets?: boolean;
   petParade?: boolean;
+  exploration?: import("./exploration").ExplorationPrefs;
 };
 
 export const defaultPetInteractionPrefs: PetInteractionPrefs = {

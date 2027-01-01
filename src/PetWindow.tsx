@@ -1,3 +1,5 @@
+import { useDesktopExploration } from "./hooks/useDesktopExploration";
+import { defaultExploration } from "./lib/exploration";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -395,13 +397,16 @@ export function PetWindow() {
       : fitPetScale;
 
   const visible = usePetVisible();
-  const parading = usePetParade(
-    selectedPet?.id,
-    petInteractions.petParade ?? true,
-    visible && !sliderResizing && !composed.dragging && !fullscreenHidden &&
+  const available = visible && !sliderResizing && !composed.dragging && !fullscreenHidden &&
       !fullscreenPeeking && !fileShelf.shelfOpen && !relay.isRelaying &&
-      !startup.composedOverride && fileShelf.phase !== "drag_over" && fileShelf.phase !== "catch",
+      !startup.composedOverride && fileShelf.phase !== "drag_over" && fileShelf.phase !== "catch";
+  const parading = usePetParade(selectedPet?.id, petInteractions.petParade ?? true, available);
+  const exploring = useDesktopExploration(
+    isWindowsRuntime && available && !parading && selectedPet?.builtIn ? selectedPet.id : undefined,
+    (selectedPet?.frameHeight ?? 208) * petScale,
+    petInteractions.exploration ?? defaultExploration,
   );
+  const onStage = parading || exploring.active;
 
   const resizeToStack = (
     anchor: "center" | "bottom" | "resetPosition" = "bottom",
@@ -534,7 +539,7 @@ export function PetWindow() {
   // transparent space outside the character body & open popovers is click-through.
   useEffect(() => {
     if (!isWindowsRuntime) return;
-    if (parading) {
+    if (onStage) {
       void invoke("set_pet_hit_rects", { rects: [] }).catch(() => undefined);
       return;
     }
@@ -614,7 +619,7 @@ export function PetWindow() {
     };
   }, [
     isWindowsRuntime,
-    parading,
+    onStage,
     selectedPet?.id,
     petScale,
     fileShelf.shelfOpen,
@@ -888,7 +893,7 @@ export function PetWindow() {
     <>
       <main
         className="pet-window"
-        style={parading ? { visibility: "hidden" } : undefined}
+        style={onStage ? { visibility: "hidden" } : undefined}
         onPointerDown={handlePointerDown}
         onContextMenu={handleContextMenu}
       >
@@ -938,7 +943,7 @@ export function PetWindow() {
             </div>
           ) : null}
           {selectedPet ? (
-            <div className="pet-sprite-stage">
+            <div className="pet-sprite-stage" style={exploring.look ? { rotate: exploring.look * 8 + "deg" } : undefined}>
               <PetHoverStatsBubble
                 visible={showHoverStatsBubble}
                 todayCount={living.todayClickCount}

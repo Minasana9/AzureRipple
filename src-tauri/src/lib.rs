@@ -3,6 +3,7 @@ pub mod autostart;
 pub mod commands;
 pub mod config_store;
 pub mod diagnostics;
+pub mod exploration;
 pub mod file_shelf;
 pub mod fullscreen_guard;
 pub mod i18n;
@@ -1242,6 +1243,9 @@ pub fn run() {
             commands::set_pet_hit_rects,
             commands::reset_pet_window_position,
             commands::run_pet_startup_window_animation,
+            exploration::sample_desktop,
+            exploration::open_exploration,
+            exploration::close_exploration,
             pet_parade::prepare_pet_parade,
             pet_parade::close_pet_parade,
             commands::run_pet_exit_window_animation,

@@ -353,7 +353,7 @@ fn window_class_name(hwnd: isize) -> String {
 }
 
 #[cfg(windows)]
-fn is_shell_or_desktop_window(hwnd: isize) -> bool {
+pub(crate) fn is_shell_or_desktop_window(hwnd: isize) -> bool {
     if hwnd == 0 {
         return true;
     }
