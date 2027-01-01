@@ -56,7 +56,9 @@ function Keepsakes({ zh, photo }: { zh: boolean; photo: ReactNode }) {
       onClick={() => setFound(found === "photo" ? undefined : "photo")}>
       <Sparkles size={16} fill="currentColor" />
     </button>
-    {found === "photo" && <div className="loft-photo" aria-hidden="true">{photo}</div>}
+    {found === "photo" && <figure className="loft-photo">{photo}
+      <figcaption><strong>Our Little Home</strong>Once a family, always a family.</figcaption>
+    </figure>}
     {members.map(slug => {
       const [x, y] = belongings[slug];
       return <button type="button" key={slug} aria-pressed={found === slug}

@@ -1,0 +1,139 @@
+/* The sheet and the loose top fold stay in the room when the helper walks away. */
+.house-bed[data-covers] .bed-quilt { transform: translate(6%,1%) scale(.88,.48) skewX(-8deg); }
+.house-bed[data-covers] .bed-sheet {
+  background: repeating-linear-gradient(96deg,#fff0df,#ffefda 13%,#edc7b7 15%,#fff1df 18%);
+  box-shadow: inset 0 .35cqw .4cqw #93565566;
+}
+.quilt-fold { position: absolute; z-index: 3; left: 4%; width: 96%; top: 30%; height: 60%; }
+[data-covers=smoothing] .bed-quilt { animation: spread-cover 3s both; }
+[data-covers=smoothing] .quilt-fold { animation: flatten-fold 3s both; }
+@keyframes spread-cover {
+  0%,14% { transform: translate(6%,1%) scale(.88,.48) skewX(-8deg); }
+  32% { transform: translate(-3%,0) scale(.95,1.09) skewX(4deg); }
+  48% { transform: scale(.98,.87) skewX(-4deg); }
+  67% { transform: scaleY(1.04); }
+  82%,100% { transform: none; }
+}
+@keyframes flatten-fold {
+  0%,14% { transform: none; }
+  32% { transform: translateY(-60%) rotate(5deg); }
+  52% { transform: translateY(-32%) scaleY(.65); opacity: .7; }
+  68%,100% { transform: translateY(-52%) scaleY(0); opacity: 0; }
+}
+.gesture-frame {
+  display: block; width: 100%; aspect-ratio: 192/208;
+  background: url("./assets/bed-back.png") no-repeat; background-size: 350% auto;
+  transform-origin: 50% 88%;
+}
+.gesture-frame[data-frame=snuggle] { background-image: url("./assets/house-sit.png"); }
+.gesture-frame[data-frame=down] { background-image: url("./assets/house-yawn.png"); }
+.house [data-motion=tuck] { animation: tuck-reach 3s both; }
+@keyframes tuck-reach {
+  0%,100% { transform: translateX(-7%); }
+  14%,48% { transform: translate(2%,2%) rotate(13deg); }
+  32% { transform: translate(9%,-14%) rotate(-5deg); }
+  68%,85% { transform: translate(13%,-4%) rotate(9deg); }
+  79%,92% { transform: translate(4%,0); }
+}
+.house [data-motion=bounce] { animation: hop .62s infinite; }
+.gesture-paws, .gesture-keys { position: absolute; inset: 0; pointer-events: none; }
+.gesture-paws { z-index: 2; }
+.gesture-paws i {
+  position: absolute; width: 13%; height: 11%; bottom: 22%; left: 29%;
+  background: var(--paw,#ff94ba); border: .08cqw solid #68394880;
+  border-radius: 55%; box-shadow: inset 0 .12cqw #ffffff70;
+}
+.gesture-paws i + i { left: 66%; }
+[data-member=savely] { --paw: #b695d8; }
+[data-member=navely] { --paw: #81caff; }
+[data-member=jeongvely] { --paw: #afd555; }
+[data-member=davely] { --paw: #ffedda; }
+[data-member=mively] { --paw: #75cdbb; }
+[data-paused=true] [data-covers=smoothing] :is(.bed-quilt, .quilt-fold) { animation-play-state: paused; }
+.house-bed[data-owner=mively] .quilt-fold { scale: -1 1; rotate: 6deg; }
+.house-bed[data-owner=davely] .quilt-fold { rotate: -9deg; top: 23%; }
+.house-bed[data-owner=tzuvely] .quilt-fold { scale: .92 1.2; }
+
+/* Rear view on the stool. The same beat moves a paw and its key. */
+.house [data-motion=keys] { animation: none; }
+[data-motion=keys] .gesture-frame { position: relative; z-index: 1; animation: piano-lean 2.4s infinite; }
+.gesture-keys {
+  inset: 57% -3% auto; height: 10%; border: .1cqw solid #9d715e; border-radius: 8%;
+  background: repeating-linear-gradient(90deg, #5e4043 0 5%, transparent 5% 10%) 0 0/100% 64% no-repeat,
+    repeating-linear-gradient(90deg,#fff7dc 0 9%,#b89875 9% 10%);
+  box-shadow: 0 .08cqw #88573f;
+}
+.gesture-keys i { position: absolute; left: 9%; width: 9%; height: 90%; background: #fff7dc; }
+.gesture-keys i + i { left: 82%; }
+[data-motion=keys] .gesture-paws { z-index: 0; }
+[data-motion=keys] .gesture-paws i { left: 7%; bottom: 31%; width: 31%; height: 12%; rotate: 15deg; border-radius: 50% 20% 20% 50%; }
+[data-motion=keys] .gesture-paws i + i { left: 69%; width: 20%; rotate: -16deg; border-radius: 20% 50% 50% 20%; }
+[data-motion=keys] .gesture-paws i, .gesture-keys i { animation: key-touch .8s infinite; }
+[data-motion=keys] .gesture-paws i + i, .gesture-keys i + i { animation-delay: -.35s; }
+@keyframes piano-lean { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
+@keyframes key-touch {
+  0%,54%,100% { translate: 0 -35%; }
+  16%,37% { translate: 0 7%; filter: brightness(.93); }
+  72%,84% { translate: 12% 5%; }
+}
+.gesture-reflection, .gesture-disc, .gesture-paint { position: absolute; pointer-events: none; }
+.gesture-reflection {
+  left: 16.9%; top: 18.1%; width: 2.2%; height: 12%; overflow: hidden;
+  border-radius: 45% 45% 12% 12%; opacity: .72;
+}
+.gesture-reflection .house-sprite { width: 165%; margin: 36% 0 0 -32%; }
+.house [data-motion=mirror] { animation: mirror-tilt 2s infinite; }
+@keyframes mirror-tilt { 20%,38% { rotate: -10deg; } 62%,83% { rotate: 9deg; } }
+.gesture-disc {
+  left: 75.9%; top: 44.7%; width: 2.6%; aspect-ratio: 1; scale: 1 .31; border-radius: 50%;
+  background: radial-gradient(#ffbe73 17%, transparent 18%), conic-gradient(#412639,#937886,#312233,#533749);
+  animation: disc-spin 1.55s linear infinite;
+}
+@keyframes disc-spin { to { transform: rotate(360deg); } }
+.house [data-motion=record] { animation: nod 1.5s infinite; }
+.house [data-motion=sing] .house-item { left: 41%; animation: mic-beat 1s infinite; }
+@keyframes mic-beat { 35%,60% { translate: -6% -14%; rotate: -9deg; } }
+.house [data-motion=slump] { animation: game-over 3s both; }
+@keyframes game-over {
+  0% { transform: translate(0, -18%); }
+  13% { transform: translate(-18%, 12%); }
+  21%,88% { transform: translate(-17%, 6%); }
+  100% { transform: translate(-14%, -2%); }
+}
+[data-motion=game] .gesture-paws i { animation: thumb-tap .44s infinite alternate; }
+[data-motion=game] .gesture-paws i + i { animation-delay: -.3s; }
+@keyframes thumb-tap { to { translate: 6% 29%; } }
+.house [data-motion=hug] .house-item { width: 54%; left: 23%; animation: squeeze 2s infinite; }
+[data-motion=hug] .gesture-paws { animation: squeeze 2s infinite; }
+@keyframes squeeze { 35%,63% { transform: translateY(-7%) scaleX(.89); } }
+[data-motion=snack] .gesture-paws, .house [data-motion=snack] .house-item { animation: bite-lift 1.5s infinite; }
+@keyframes bite-lift { 30%,48% { translate: 0 -1cqw; } }
+.house [data-motion=snack][data-bite="2"] .gesture-paws { inset-inline: 14%; }
+.house [data-motion=full]::after { background: var(--paw,#ff94ba); }
+.gesture-paint { left: 88.6%; top: 40.4%; width: 3%; height: 10.8%; rotate: 6deg; }
+.gesture-paint path {
+  fill: none; stroke: #fff4a3; stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 100; animation: paint-strokes 4.5s both;
+}
+@keyframes paint-strokes { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.gesture-brush {
+  position: absolute; left: 79%; bottom: 31%; height: 58%; width: 5%; border-radius: 40%;
+  background: linear-gradient(#fce881 15%,#faf1d4 16% 30%,#a35c39 31%);
+  transform-origin: 50% 98%; animation: brush-stroke 1.5s infinite;
+}
+@keyframes brush-stroke { 0%,100% { rotate: 23deg; } 46% { rotate: 52deg; } 75% { rotate: 37deg; } }
+.house [data-motion=water] .house-item { transform: scaleX(-1); left: 52%; bottom: 26%; animation: pour 1.75s infinite; }
+@keyframes pour { 25%,72% { rotate: 36deg; } }
+.house [data-motion=water]::after { animation: pour-drops 1.75s infinite; }
+@keyframes pour-drops {
+  0%,19%,51%,81%,100% { opacity: 0; translate: 0 0; }
+  22%,54% { opacity: 1; translate: 0 0; }
+  50%,80% { opacity: 0; translate: 60% 190%; }
+}
+.house [data-motion=pet] .gesture-frame { animation: pet-dog 1.3s infinite; }
+@keyframes pet-dog { 42%,69% { transform: translateX(6%) rotate(10deg); } }
+
+
+.house [data-motion=dance] .house-item {
+  width: 28%; left: 78%; bottom: 62%; animation: float-heart 1.8s ease-out infinite;
+}

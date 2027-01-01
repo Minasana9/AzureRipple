@@ -66,12 +66,13 @@ interface BedProps {
   selected: boolean;
   disabled: boolean;
   age?: number;
+  covers?: "rumpled" | "smoothing";
   onClick: () => void;
   children: ReactNode;
 }
 
 // Each mattress owns its covers. Only the occupant changes depth as it climbs out.
-export function HouseBed({slug, zh, selected, disabled, age, onClick, children}: BedProps) {
+export function HouseBed({slug, zh, selected, disabled, age, covers, onClick, children}: BedProps) {
   const index = members.indexOf(slug);
   const bed = beds[slug];
   const step = age === undefined || age < 0 ? undefined : sequence.find(([end]) => age < end);
@@ -79,7 +80,7 @@ export function HouseBed({slug, zh, selected, disabled, age, onClick, children}:
   const row = Math.floor(index / 3);
   const description = phase === "sleep" ? (zh ? "打瞌睡中，点击叫醒" : "Sleeping, click to wake")
     : step?.[zh ? 2 : 3];
-  return <div className="house-bed" data-phase={phase} data-front={bed.y > 60} style={{
+  return <div className="house-bed" data-owner={slug} data-covers={phase === "empty" ? covers : undefined} data-phase={phase} data-front={bed.y > 60} style={{
     left: bed.x + "%", top: bed.y - 2 + "%", color: linens[slug][0],
     "--dream-x": [5.6, 50, 94][index % 3] + "%",
     "--dream-y": [6, 49, 92][row] + "%",
@@ -89,6 +90,11 @@ export function HouseBed({slug, zh, selected, disabled, age, onClick, children}:
   } as CSSProperties}>
     <div className="bed-sheet" />
     <Quilt slug={slug} />
+    {covers && <svg className="quilt-fold" viewBox="0 0 100 55" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M4 44 Q1 26 17 23 Q25 1 49 15 Q70 -3 86 19 Q104 26 95 46 Q69 36 55 48 Q34 37 4 44Z" fill="currentColor" stroke="#83395666" strokeWidth="2"/>
+      <path d="M9 34 Q21 17 39 27 T72 20 Q83 17 93 30" fill="none" stroke="#fff2dd" strokeWidth="7"/>
+      <path d="M18 43 Q30 29 45 42 M65 39 Q68 29 81 35" fill="none" stroke="#70335f40" strokeWidth="3"/>
+    </svg>}
     {phase !== "empty" && <button type="button" className="bed-pet" data-member={slug}
       aria-label={slug.toUpperCase()} aria-description={description} aria-pressed={selected}
       onClick={onClick} disabled={disabled}>

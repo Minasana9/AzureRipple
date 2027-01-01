@@ -1,0 +1,68 @@
+.house-fridge, .house-blossoms, .house-canvas-glint {
+  position: absolute; pointer-events: none;
+}
+.house-fridge {
+  left: 31.25%; top: 30.4%; width: 4.23%; height: 17.8%;
+  border: .18cqw solid #796344; border-radius: 12% 12% 6% 6%;
+  background: repeating-linear-gradient(#ffedab, #fffad6 27%, #fff 28% 31%, #d8a459 32% 33%);
+  box-shadow: inset 0 0 .55cqw #db995f, 0 0 2cqw #ffed87;
+}
+.house-fridge::before {
+  content: ""; position: absolute; inset: 0; transform-origin: left;
+  background: linear-gradient(90deg,#fff0bc,#fffbe1 80%,#e6b175);
+  border: .24cqw solid #93865e; border-radius: 8%;
+  box-shadow: inset 0 -.55cqw #e5bd88, 0 .15cqw .35cqw #55341d61;
+  transform: perspective(12cqw) rotateY(-138deg);
+  animation: open-fridge .48s ease-out;
+}
+@keyframes open-fridge { from { transform: perspective(12cqw) rotateY(0); } }
+.house-fridge .house-item { position: absolute; width: 53%; left: 21%; bottom: 35%; }
+.house-fridge i:not(.house-item) {
+  position: absolute; left: 20%; bottom: 4%; height: 22%; width: 17%;
+  border-radius: 40% 40% 20% 20%; background: #ffad69; border-top: .28cqw solid #b97258;
+}
+.house-fridge i:last-child { left: 48%; background: #95dbb4; }
+.house [data-motion="fridge"] { animation: fridge-reach 1s ease-in-out infinite alternate; }
+@keyframes fridge-reach { to { transform: translateX(-13%) rotate(-13deg); } }
+.house [data-motion="snack"][data-bite="1"] .house-item { width: 32%; left: 36%; }
+.house [data-motion="snack"][data-bite="2"] .house-item { width: 21%; left: 41%; }
+.house [data-motion="full"] { animation: nod 1.25s infinite; }
+.house [data-motion="full"]::after {
+  content: ""; position: absolute; width: 17%; height: 14%; bottom: 20%; left: 44%;
+  background: #ffb9cb; border: .09cqw solid #da7799; border-radius: 50%;
+  animation: house-rub .75s linear infinite;
+}
+@keyframes house-rub { to { transform: rotate(360deg) translateX(34%); } from { transform: rotate(0deg) translateX(34%); } }
+.house [data-motion="slump"]::after, .house :is([data-motion="keys"],[data-motion="sing"])::before {
+  position: absolute; right: 0; top: -12%; color: #925fad; font: bold 1.5cqw Georgia;
+  text-shadow: 0 0 .2cqw white, 0 1px white; content: "…";
+}
+.house :is([data-motion="keys"],[data-motion="sing"])::before {
+  content: "♫"; animation: float-heart 1.8s ease-out infinite;
+}
+.house [data-motion="water"]::after {
+  content: ""; position: absolute; left: 95%; top: 48%; width: 5%; height: 9%;
+  background: #99ebff; border-radius: 50%; box-shadow: .27cqw .32cqw #99ebff, -.23cqw .17cqw #99ebff;
+}
+.house-blossoms { left: 96%; top: 43%; width: 3%; height: 8%; }
+.house-blossoms i {
+  position: absolute; width: 17%; aspect-ratio: 1; border-radius: 50%; background: #ffe494;
+  box-shadow: 0 -.34cqw #ff9cba,.34cqw 0 #ff9cba,0 .34cqw #ff9cba,-.34cqw 0 #ff9cba;
+  animation: house-grow 2s backwards; transform-origin: bottom;
+}
+.house-blossoms i:nth-child(2) { left: 54%; top: 12%; animation-delay: .8s; }
+.house-blossoms i:last-child { left: 32%; top: 50%; animation-delay: 1.7s; }
+@keyframes house-grow { from { transform: translateY(180%) scale(0); } }
+.house-canvas-glint {
+  left: 88.65%; top: 40.5%; width: 3%; height: 11%; rotate: 6deg;
+  background: linear-gradient(115deg,transparent 35%,#fff9 50%,transparent 65%) 100% 0 / 300% 100%;
+  animation: canvas-glint 1.7s linear 2;
+}
+@keyframes canvas-glint { to { background-position: 0 0; } }
+.loft-photo figcaption {
+  position: absolute; left: 0; right: 0; top: 100%; padding: .35em 0;
+  background: white; text-align: center; color: #845435; font: italic 12px Georgia, serif;
+}
+.loft-photo strong { display: block; font-size: 15px; }
+figure.loft-photo { margin: 0; bottom: calc(var(--bottom) + 96px); }
+

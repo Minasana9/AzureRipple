@@ -10,7 +10,7 @@ export type Pose = {
 };
 
 // Positions are foot anchors as percentages of the illustrated room.
-const pose = (x: number, y: number, motion: string, item?: number, row = 0): Pose =>
+const pose = <M extends string>(x: number, y: number, motion: M, item?: number, row = 0) =>
   ({ x, y, motion, item, row });
 
 export const routines: Record<Member, Pose[]> = {
@@ -27,13 +27,13 @@ export const routines: Record<Member, Pose[]> = {
 
 export const members = Object.keys(routines) as Member[];
 export const stories = [
-  { name: "2WICE", cast: { navely: pose(19, 68, "hop", 11, 4), jeongvely: pose(12, 68, "sweep", 1) },
+  { name: "2WICE", trigger: "bounce", cast: { navely: pose(19, 68, "hop", 11, 4), jeongvely: pose(12, 68, "sweep", 1) },
     zh: "抱枕又乱啦！定延来收拾", en: "A little pillow trouble" },
-  { name: "MiSaMo", cast: { movely: pose(51, 84, "dance", 13, 4), savely: pose(57, 84, "dance", undefined, 4), mively: pose(63, 84, "dance", 15, 4) },
+  { name: "MiSaMo", trigger: "record", cast: { movely: pose(51, 84, "dance", 13, 4), savely: pose(57, 84, "dance", undefined, 4), mively: pose(63, 84, "dance", 13, 4) },
     zh: "客厅里的三人舞", en: "Living room dance trio" },
-  { name: "SaTzu", cast: { savely: pose(54, 81, "hug", 11, 3), tzuvely: pose(58, 81, "shy", undefined, 6) },
+  { name: "SaTzu", trigger: "bloom", cast: { savely: pose(54, 81, "hug", 11, 3), tzuvely: pose(58, 81, "shy", undefined, 6) },
     zh: "偷袭成功！一个大大的拥抱", en: "A surprise hug" },
-  { name: "豆彩", cast: { davely: pose(70, 58, "keys", 13), chaevely: pose(76, 74, "rap", 12) },
+  { name: "豆彩", trigger: "keys", cast: { davely: pose(70.7, 57, "keys", 13), chaevely: pose(77, 84, "rap", 12) },
     zh: "钢琴和节拍的默契合奏", en: "Piano and beats" },
 ] as const;
 
@@ -66,6 +66,4 @@ export function houseLight(hour: number) {
   return hour >= 17 ? "dusk" : "day";
 }
 
-export function storyPose(story: typeof stories[number], member: Member) {
-  return (story.cast as Partial<Record<Member, Pose>>)[member];
-}
+export type Story = typeof stories[number];

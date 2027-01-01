@@ -1,5 +1,6 @@
 import { type Browser, expect, test } from "@playwright/test";
 import { azureripple, createAppHarness } from "./app-harness";
+import { advanceDay, startDay } from "../lib/houseRoutines";
 import { availableStories, houseLight, members } from "../lib/lovelyHouse";
 
 test("only groups whose members are home can play together", () => {
@@ -8,7 +9,7 @@ test("only groups whose members are home can play together", () => {
     .toEqual(["2WICE", "豆彩"]);
 });
 
-async function openHouse(browser: Browser, hour: number) {
+async function openHouse(browser: Browser, hour: number, fixedRandom?: number) {
   const pets = members.map(slug => ({
     ...azureripple, slug, builtIn: true, id: "system:" + slug, displayName: slug.toUpperCase(),
     spritePath: "/pets/" + slug + ".webp", gridRows: 11, gridColumns: 8,
@@ -21,6 +22,7 @@ async function openHouse(browser: Browser, hour: number) {
     },
   });
   const page = await harness.openPage("settings");
+  if (fixedRandom !== undefined) await page.evaluate(value => { Math.random = () => value; }, fixedRandom);
   await page.clock.install({ time: new Date(2027, 0, 1, hour) });
   await page.getByRole("tab", {name:"小屋"}).click();
   const button = (name: string) => page.getByRole("button", {name, exact:true});
@@ -53,7 +55,7 @@ test("only the tapped resident wakes, falls asleep again and gets up at sunrise"
   await harness.context.close();
 });
 
-test("the house swaps the active pet, plays a group scene and sends a parade request", async ({browser}) => {
+test("the house swaps the active pet and sends a parade request without a scene picker", async ({browser}) => {
   const { harness, page, button } = await openHouse(browser, 14);
   await expect(button("NAVELY")).toHaveCount(0);
   await button("MOVELY").click();
@@ -61,8 +63,7 @@ test("the house swaps the active pet, plays a group scene and sends a parade req
     await button(label).click();
     await expect(button(label)).toHaveAttribute("aria-pressed","true");
   }
-  await button("互动彩蛋").click();
-  await expect(page.getByText(/MiSaMo/)).toBeVisible();
+  await expect(button("互动彩蛋")).toHaveCount(0);
   await button("让 MOVELY 陪我").click();
   await expect(button("NAVELY")).toBeVisible();
   await expect(button("MOVELY")).toHaveCount(0);
@@ -115,4 +116,122 @@ test("panorama supports zoom, drag and room shortcuts without disturbing sleeper
   await button("MOVELY").click();
   await expect(button("MOVELY")).toHaveAccessibleDescription("正在揉眼睛");
   await harness.context.close();
+});
+
+test("cake goes from fridge to table, and sleep interrupts the routine", async ({browser}) => {
+  const { harness, page, button } = await openHouse(browser, 14);
+  const mo = button("MOVELY");
+  for (const [ms, description] of [
+    [3200, "打开冰箱找蛋糕"], [2000, "拿出草莓蛋糕"], [1000, "端着蛋糕去餐桌"],
+    [1000, "在吃草莓蛋糕"], [4500, "吃饱了揉揉肚子"],
+  ] as const) {
+    await page.clock.runFor(ms);
+    await expect(mo).toHaveAccessibleDescription(description);
+  }
+  await page.getByRole("combobox", {name: "小屋场景"}).selectOption("night");
+  await expect(mo).toHaveAccessibleDescription(/打瞌睡/);
+  await harness.context.close();
+});
+
+test("friends join only while available, and absent residents never appear", () => {
+  const random = () => .5;
+  let day = startDay(["movely", "savely"], random);
+  const bites = new Set<number>();
+  let shared = false;
+  for (let t = 0; t < 28; t++) {
+    day = advanceDay(day, random);
+    const mo = day.movely!.steps[0];
+    if (mo.bite !== undefined) bites.add(mo.bite);
+    if (day.savely!.steps[0].motion === "share") {
+      expect(mo.motion).toBe("snack");
+      shared = true;
+    }
+  }
+  expect(shared).toBe(true);
+  expect([...bites]).toEqual([0, 1, 2]);
+  expect(Object.keys(day)).toEqual(["movely", "savely"]);
+});
+
+test("the nine routines can meet, finish, and return to their own activities", () => {
+  let seed = 1;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let day = startDay(members, random);
+  const seen = new Set<string>();
+  for (let t = 0; t < 1200; t++) {
+    day = advanceDay(day, random);
+    for (const id of members) seen.add(day[id]!.steps[0].motion);
+    const mo = day.movely!.steps[0];
+    if (mo.story?.name === "MiSaMo") {
+      expect(day.mively!.steps[0].motion).toBe("dance");
+      expect(day.savely!.steps[0].motion).toBe("dance");
+    } else if (mo.motion === "dance") expect(day.davely!.steps[0].motion).toBe("keys");
+  }
+  for (const id of members) expect(day[id]!.round).toBeGreaterThan(1);
+  for (const action of ["sneak", "chase", "sweep", "slump", "dance", "sing", "admire", "bloom"])
+    expect(seen.has(action), action).toBe(true);
+});
+
+test("the helper only smooths a loose quilt after reaching that bed", () => {
+  const random = () => .5;
+  let day = startDay(["jeongvely", "mively", "chaevely"], random);
+  expect(day.chaevely?.rumpled).toBe(true);
+  const made: string[] = [];
+  for (let t = 0; t < 90; t++) {
+    const task = day.jeongvely!.steps[0];
+    const next = advanceDay(day, random);
+    for (const owner of ["chaevely", "mively"] as const) {
+      if (day[owner]?.rumpled === next[owner]?.rumpled) continue;
+      expect(task.motion).toBe("tuck");
+      expect(task.bed).toBe(owner);
+      expect(day.jeongvely?.left).toBe(1);
+      expect(next[owner]?.rumpled).toBe(false);
+      made.push(owner);
+    }
+    day = next;
+  }
+  expect(made).toEqual(["chaevely", "mively"]);
+});
+
+test("jumping leaves a loose quilt for the helper to discover", () => {
+  const random = () => .4;
+  let day = startDay(["navely", "jeongvely"], random);
+  const changes: boolean[] = [];
+  for (let t = 0; t < 160; t++) {
+    const next = advanceDay(day, random);
+    if (next.navely?.rumpled !== day.navely?.rumpled) changes.push(!!next.navely?.rumpled);
+    day = next;
+  }
+  expect(changes.slice(0, 2)).toEqual([true, false]);
+});
+
+test("a record starts the trio by day and switching to night ends it immediately", async ({ browser }) => {
+  const { page, harness, button } = await openHouse(browser, 14, .2);
+  const scene = page.getByRole("combobox", { name: "小屋场景" });
+  await page.clock.runFor(17000);
+  for (const name of ["MOVELY", "SAVELY", "MIVELY"]) {
+    await expect(button(name)).toHaveAccessibleDescription(/MiSaMo/);
+  }
+  await scene.selectOption("night");
+  await expect(page.getByText(/MiSaMo/)).toHaveCount(0);
+  await expect(button("互动彩蛋")).toHaveCount(0);
+  await expect(page.locator('button[aria-description="打瞌睡中，点击叫醒"]')).toHaveCount(8);
+  await button("MOVELY").click();
+  await page.clock.runFor(18000);
+  await expect(page.locator('button[aria-description="打瞌睡中，点击叫醒"]')).toHaveCount(7);
+  await expect(page.getByText(/MiSaMo/)).toHaveCount(0);
+  await harness.context.close();
+});
+
+test("a busy or absent dancer and quiet scenes all prevent the trio", () => {
+  const random = () => .2;
+  for (const reason of ["busy", "absent", "quiet"]) {
+    let day = startDay(members.filter(id => id !== "navely" && !(reason === "absent" && id === "mively")), random);
+    if (reason === "busy") day.mively!.steps[0].motion = "game";
+    if (reason === "busy") day.mively!.left = 80;
+    for (let i = 0; i < 40; i++) {
+      day = advanceDay(day, random, reason !== "quiet");
+      expect(day.movely!.steps[0].story?.name).not.toBe("MiSaMo");
+      if (reason === "quiet") expect(day.movely!.steps[0].motion).not.toBe("dance");
+    }
+  }
 });
