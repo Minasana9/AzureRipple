@@ -35,8 +35,11 @@ export function describe(pose: Step, zh: boolean) {
   return actions[pose.motion][zh ? 0 : 1];
 }
 
+// Floor anchors in the 1600 × 534 panorama. The side table occupies x=45.5–48%, y=53–61.5%.
+const fridgeFloor = [37.8, 60.5] as const;
+const cakeSpot = [44.5, 62] as const;
 const seats: Record<Member, [number, number]> = {
-  navely: [18, 46], jeongvely: [13, 69], movely: [46, 59], savely: [54, 57],
+  navely: [18, 46], jeongvely: [13, 69], movely: [47.4, 66.5], savely: [54, 57],
   jively: [77, 68], mively: [58, 57], davely: [70.7, 57], chaevely: [87, 67], tzuvely: [94, 71],
 };
 
@@ -78,6 +81,10 @@ function plan(day: Day, id: Member, random: () => number, origin?: Pose) {
         segment(benchX, benchY, undefined, "mount");
         return;
       }
+    }
+    // Approach the kitchen below the side table, including the return from sharing cake.
+    if (Math.min(x, toX) < 45.5 && Math.max(x, toX) > 48 && Math.min(y, toY) < 63) {
+      segment(46.8, 64.5, item, motion);
     }
     // Keep crossings well clear of the coffee table's 53.25%..63.63% footprint.
     const crosses = (y <= 70 && toY >= 78) || (toY <= 70 && y >= 78);
@@ -132,10 +139,10 @@ function begin(day: Day, id: Member, random: () => number, lively: boolean) {
         act("dance", 8, 13, 4);
         go(49, 83);
       } else {
-        go(37.8, 55.5);
+        go(...fridgeFloor);
         act("fridge", 4, undefined, 3);
         act("take", 2, 2);
-        go(44.5, 62, 2, "carry");
+        go(...cakeSpot, 2, "carry");
         const guest = random() < .72 ? invite("savely") : undefined;
         if (guest) {
           guest.act("rest", elapsed() - 1);
@@ -329,10 +336,10 @@ export function triggerProp(
 
   const route = plan(day, actor, random);
   if (prop === "fridge") {
-    route.go(37.8, 55.5);
+    route.go(...fridgeFloor);
     route.act("fridge", 3, undefined, 3);
     route.act("take", 2, 2);
-    route.go(44.5, 62, 2, "carry");
+    route.go(...cakeSpot, 2, "carry");
     route.act("snack", 4, 2, 0, 1);
     route.act("full", 3);
   } else if (prop === "record") {

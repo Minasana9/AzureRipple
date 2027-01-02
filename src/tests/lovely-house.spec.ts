@@ -1,6 +1,6 @@
 import { type Browser, expect, test } from "@playwright/test";
 import { azureripple, createAppHarness } from "./app-harness";
-import { advanceDay, startDay } from "../lib/houseRoutines";
+import { advanceDay, startDay, triggerProp } from "../lib/houseRoutines";
 import { availableStories, houseLight, members } from "../lib/lovelyHouse";
 
 test("only groups whose members are home can play together", () => {
@@ -137,7 +137,7 @@ test("cake goes from fridge to table, and sleep interrupts the routine", async (
   const { harness, page, button } = await openHouse(browser, 14);
   const mo = button("MOVELY");
   for (const [ms, description] of [
-    [3200, "打开冰箱找蛋糕"], [2000, "拿出草莓蛋糕"], [1000, "端着蛋糕去餐桌"],
+    [3500, "打开冰箱找蛋糕"], [2000, "拿出草莓蛋糕"], [1000, "端着蛋糕去餐桌"],
     [1000, "在吃草莓蛋糕"], [4500, "吃饱了揉揉肚子"],
   ] as const) {
     await page.clock.runFor(ms);
@@ -307,5 +307,24 @@ test("house lamp toggles and the fridge invites a resting resident", async ({bro
     await expect(page.getByRole("status").filter({hasText: /[A-Z]+ 闻到草莓蛋糕香味/})).toBeVisible();
   } finally {
     await harness.context.close();
+  }
+});
+
+test("MOVELY walks around the side table on both the daily and fridge routes", () => {
+  const random = () => .5;
+  const initial = startDay(["movely", "savely"], random);
+  const daily = advanceDay(advanceDay(advanceDay(initial, random), random), random);
+  const requested = triggerProp(initial, "fridge", random).day;
+  for (const day of [daily, requested]) {
+    let previous = initial.movely!.steps[0];
+    for (const step of day.movely!.steps) {
+      for (let i = 0; i <= 100; i++) {
+        const x = previous.x + (step.x - previous.x) * i / 100;
+        const y = previous.y + (step.y - previous.y) * i / 100;
+        expect(x >= 45.5 && x <= 48 && y <= 61.5).toBe(false);
+      }
+      previous = step;
+    }
+    expect(day.movely!.steps.map(step => step.motion)).toContain("snack");
   }
 });
