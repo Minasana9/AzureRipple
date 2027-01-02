@@ -802,6 +802,9 @@ select {
 }
 
 .settings-about {
+  --about-ink: color-mix(in srgb, var(--member-accent-text) 86%, hsl(var(--foreground)));
+  --about-border: color-mix(in srgb, var(--member-accent) 36%, transparent);
+  --about-tint: color-mix(in srgb, var(--member-accent) 12%, white);
   align-items: center;
   justify-content: flex-start;
   text-align: center;
@@ -847,10 +850,10 @@ select {
   display: inline-flex;
   align-items: center;
   padding: 2px 9px;
-  border: 1px solid hsl(var(--border-pink) / 0.85);
+  border: 1px solid var(--about-border);
   border-radius: 999px;
-  color: hsl(var(--accent-deep));
-  background: hsl(var(--secondary) / 0.65);
+  color: var(--about-ink);
+  background: var(--about-tint);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -879,7 +882,7 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: hsl(var(--primary-deep));
+  color: var(--about-ink);
   font-weight: 600;
   text-decoration: none;
   transition: color 120ms ease;
@@ -887,7 +890,7 @@ select {
 
 .settings-about-link:hover,
 .settings-about-link:focus-visible {
-  color: hsl(var(--accent-deep));
+  color: var(--member-accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -903,8 +906,16 @@ select {
 }
 
 .settings-about-check-btn.ui-button {
+  border-color: var(--about-border);
+  color: var(--about-ink);
   border-radius: 999px;
   padding: 0 14px;
+}
+
+.settings-about-check-btn.ui-button:is(:hover, :focus-visible) {
+  border-color: var(--member-accent);
+  background: var(--about-tint);
+  color: var(--about-ink);
 }
 
 .settings-about-status-pill {
@@ -927,9 +938,9 @@ select {
 }
 
 .settings-about-status-pill[data-tone="success"] {
-  border: 1px solid hsl(var(--primary) / 0.35);
-  background: hsl(199 88% 96% / 0.85);
-  color: hsl(var(--primary-deep));
+  border: 1px solid var(--about-border);
+  background: var(--about-tint);
+  color: var(--about-ink);
 }
 
 .settings-about-status-pill[data-tone="error"] {
@@ -942,11 +953,8 @@ select {
   width: min(380px, 100%);
   padding: 14px 16px;
   border-radius: 14px;
-  border: 1px solid hsl(var(--primary) / 0.38);
-  background:
-    radial-gradient(circle at 8% 8%, hsl(199 79% 68% / 0.16), transparent 50%),
-    radial-gradient(circle at 92% 92%, hsl(336 87% 82% / 0.2), transparent 50%),
-    linear-gradient(145deg, hsl(200 92% 98.8% / 0.92), hsl(338 88% 98% / 0.92));
+  border: 1px solid var(--about-border);
+  background: linear-gradient(145deg, #ffffffdf, color-mix(in srgb, var(--member-accent) 8%, white));
   box-shadow:
     0 10px 24px hsl(215 38% 18% / 0.08),
     inset 0 1px 0 hsl(0 0% 100% / 0.9);
@@ -974,7 +982,7 @@ select {
   overflow-y: auto;
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid hsl(var(--border) / 0.65);
+  border: 1px solid var(--member-accent-soft);
   background: hsl(0 0% 100% / 0.72);
   color: hsl(var(--muted-foreground));
   font-size: 12px;
@@ -982,12 +990,24 @@ select {
   white-space: pre-wrap;
   word-break: break-word;
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--primary) / 0.3) transparent;
+  scrollbar-color: var(--about-border) transparent;
 }
 
 .settings-about-update-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+.settings-about-update-actions .ui-button {
+  color: white;
+  border-color: transparent;
+  background: var(--about-ink);
+  box-shadow: 0 2px 6px var(--member-accent-soft);
+}
+
+.settings-about-update-actions .ui-button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--about-ink) 88%, black);
+  box-shadow: 0 4px 10px var(--about-border);
 }
 
 .settings-about-progress-wrap {
@@ -1002,7 +1022,7 @@ select {
   justify-content: space-between;
   font-size: 12px;
   font-weight: 600;
-  color: hsl(var(--primary-deep));
+  color: var(--about-ink);
 }
 
 .settings-about-progress-percent {
@@ -1014,13 +1034,13 @@ select {
   height: 7px;
   border-radius: 999px;
   overflow: hidden;
-  background: hsl(var(--primary) / 0.16);
+  background: var(--member-accent-soft);
 }
 
 .settings-about-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)));
+  background: linear-gradient(90deg, var(--member-accent), var(--member-accent-text));
   transition: width 160ms ease-out;
 }
 
