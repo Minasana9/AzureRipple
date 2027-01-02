@@ -79,10 +79,10 @@ function plan(day: Day, id: Member, random: () => number, origin?: Pose) {
         return;
       }
     }
-    // Keep crossings in the aisles on either side of the coffee table.
+    // Keep crossings well clear of the coffee table's 53.25%..63.63% footprint.
     const crosses = (y <= 70 && toY >= 78) || (toY <= 70 && y >= 78);
-    if (crosses && Math.max(x, toX) > 52 && Math.min(x, toX) < 65) {
-      const aisle = x + toX < 117 ? 51 : 66;
+    if (crosses && Math.max(x, toX) > 50 && Math.min(x, toX) < 66.5) {
+      const aisle = x + toX < 117 ? 49.4 : 67.4;
       const outward = y < toY;
       if (Math.abs(x - aisle) > 1) segment(aisle, outward ? 67 : 81, item, motion);
       if (Math.abs(toX - aisle) > 1) segment(aisle, outward ? 81 : 67, item, motion);
@@ -109,19 +109,17 @@ function begin(day: Day, id: Member, random: () => number, lively: boolean) {
     case "movely": {
       // Leave the first post-cake rest open for group invitations.
       if (round % 4 === 1) {
-        // Pass behind the coffee table, then round each end outside its footprint.
-        go(51, 69);
-        go(53.8, 69);
+        // Walk cleanly around the coffee table outside its 53.25%..63.63% footprint.
+        go(49.4, 68);
         act("rest", 2);
-        go(51, 70);
-        go(51, 80);
+        go(49.4, 80);
         go(59, 83);
-        go(66, 79);
-        go(66, 68);
+        go(67.4, 79);
+        go(67.4, 67);
         go(62.45, 57, undefined, "leap");
         act("sofa", 7);
-        go(60, 66);
-        go(51, 67);
+        go(67.4, 66);
+        go(49.4, 66);
         break;
       }
       const pianist = lively && round % 2 ? invite("davely") : undefined;
@@ -134,14 +132,14 @@ function begin(day: Day, id: Member, random: () => number, lively: boolean) {
         act("dance", 8, 13, 4);
         go(49, 83);
       } else {
-        go(37.8, 58);
+        go(37.8, 55.5);
         act("fridge", 4, undefined, 3);
         act("take", 2, 2);
-        go(39.1, 64, 2, "carry");
+        go(44.5, 62, 2, "carry");
         const guest = random() < .72 ? invite("savely") : undefined;
         if (guest) {
           guest.act("rest", elapsed() - 1);
-          guest.go(48.5, 68);
+          guest.go(48.8, 65);
           guest.act("share", 3, undefined, 3);
           guest.act("snack", 4, 2, 0, 1);
           guest.act("full", 3);
@@ -308,4 +306,43 @@ export function advanceDay(previous: Day, random = Math.random, lively = true): 
     if (inviteGroup(day, story, source, track.steps[0], random)) break;
   }
   return day;
+}
+
+export type HouseProp = "fridge" | "record" | "puppy";
+
+export function triggerProp(
+  previous: Day,
+  prop: HouseProp,
+  random = Math.random,
+): { day: Day; actor?: Member } {
+  const day: Day = { ...previous };
+  const preferred: Member[] =
+    prop === "fridge"
+      ? ["movely", "savely", "navely"]
+      : prop === "record"
+        ? ["jively", "davely", "movely"]
+        : ["tzuvely", "chaevely", "savely"];
+  const actor =
+    preferred.find((id) => isResting(day[id])) ??
+    members.find((id) => isResting(day[id]));
+  if (!actor) return { day };
+
+  const route = plan(day, actor, random);
+  if (prop === "fridge") {
+    route.go(37.8, 55.5);
+    route.act("fridge", 3, undefined, 3);
+    route.act("take", 2, 2);
+    route.go(44.5, 62, 2, "carry");
+    route.act("snack", 4, 2, 0, 1);
+    route.act("full", 3);
+  } else if (prop === "record") {
+    route.go(77, 68);
+    route.act("record", 4, 12);
+    route.act("listen", 6, 12);
+  } else {
+    route.go(92.5, 73);
+    route.act("pet", 7);
+  }
+  route.finish(true);
+  return { day, actor };
 }

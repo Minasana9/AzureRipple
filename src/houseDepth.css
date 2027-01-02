@@ -19,10 +19,10 @@
 
 /* Keep the shadow on the support surface while the sprite moves. */
 .house-resident::before {
-  content: ""; position: absolute; inset: 82% 0 -3%; pointer-events: none;
+  content: ""; position: absolute; inset: 85% 0 0; pointer-events: none;
   background:
-    radial-gradient(ellipse 24% 23% at 50% 48%, #42213999, transparent),
-    radial-gradient(ellipse 46% 45% at 57% 58%, #4820495c, transparent);
+    radial-gradient(ellipse 32% 29% at 50% 59%, #68392391, transparent),
+    radial-gradient(ellipse 48% 40% at 52% 63%, #804b2e61, transparent);
 }
 .house-resident:has([data-motion=sofa])::before {
   inset: 73% 0 -7%;
@@ -33,7 +33,12 @@
   animation: house-settle .34s ease-out, house-breathe 3s ease-in-out .34s infinite;
 }
 .house-resident :is([data-motion=leap],[data-motion=mount],[data-motion=dismount]) { animation: house-leap 1s both; }
+.house-resident:has([data-motion=leap]) { z-index: 80 !important; }
 .house-resident:has(:is([data-motion=leap],[data-motion=mount],[data-motion=dismount]))::before { animation: house-air 1s; }
+.house-room[data-lamp=off] .loft-glow { opacity: 0 !important; transition: opacity .45s ease; }
+.house-room[data-lamp=off][data-light=night] { --room-light: brightness(.56) saturate(.8) hue-rotate(-6deg); }
+.house-room[data-lamp=off][data-light=rain] { --room-light: brightness(.74) saturate(.84); }
+.house-room[data-lamp=off][data-light=dusk] { --room-light: brightness(.84) saturate(.95); }
 @keyframes house-leap {
   0%, 100% { translate: 0 0; }
   45% { translate: 0 -46%; }
@@ -41,3 +46,25 @@
 @keyframes house-air { 45% { opacity: .06; } }
 @keyframes house-settle { 38% { scale: 1.045 .93; } }
 @keyframes house-breathe { 50% { scale: 1.012 .982; } }
+
+/* Keep window light inside the silhouette as the sprite sheet advances. */
+.house-resident .house-sprite {
+  position: relative;
+}
+.house-room[data-light=day] .house-resident .house-sprite::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background: repeating-linear-gradient(116deg, #fff1ae88 0 2.3cqw,
+    #80544257 2.45cqw 3.1cqw, #fff1ae88 3.3cqw 5.6cqw);
+  background-position: var(--sun-x) 0;
+  mask-image: var(--sprite-mask);
+  mask-size: var(--sprite-size);
+  mask-position: 0% var(--sprite-row);
+  mask-repeat: no-repeat;
+  animation: inherit;
+  opacity: var(--sun-strength);
+}
+.house-resident:has([data-motion=keys])::before { inset: 81% 0 4%; }

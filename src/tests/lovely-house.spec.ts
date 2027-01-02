@@ -293,3 +293,19 @@ test("a busy or absent dancer and quiet scenes all prevent the trio", () => {
     }
   }
 });
+
+test("house lamp toggles and the fridge invites a resting resident", async ({browser}) => {
+  const { harness, page, button } = await openHouse(browser, 14, 0.5);
+  try {
+    const lamp = button("开关小屋暖灯");
+    await expect(lamp).toHaveAttribute("aria-pressed", "true");
+    await lamp.click();
+    await expect(lamp).toHaveAttribute("aria-pressed", "false");
+    await lamp.click();
+    await expect(lamp).toHaveAttribute("aria-pressed", "true");
+    await button("打开冰箱找零食").click();
+    await expect(page.getByRole("status").filter({hasText: /[A-Z]+ 闻到草莓蛋糕香味/})).toBeVisible();
+  } finally {
+    await harness.context.close();
+  }
+});

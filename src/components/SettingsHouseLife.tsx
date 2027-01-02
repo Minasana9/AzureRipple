@@ -123,3 +123,65 @@ export function HouseLife({ light, now, zh, explore, photo }: {
     {explore && <Keepsakes zh={zh} photo={photo} />}
   </>;
 }
+
+export function HousePropHotspots({
+  zh,
+  lampOn,
+  propPulse,
+  onToggleLamp,
+  onTriggerProp,
+}: {
+  zh: boolean;
+  lampOn: boolean;
+  propPulse: { kind: "lamp" | "fridge" | "record" | "puppy"; seq: number } | null;
+  onToggleLamp: () => void;
+  onTriggerProp: (prop: "fridge" | "record" | "puppy") => void;
+}) {
+  return (
+    <div className="house-props">
+      <button
+        type="button"
+        className="house-prop-hotspot"
+        style={{ left: "37.8%", top: "10.5%", width: "4.6%", height: "12%" }}
+        aria-label={zh ? "开关小屋暖灯" : "Toggle house lamp"}
+        aria-pressed={lampOn}
+        title={zh ? (lampOn ? "点击关掉暖灯" : "点击打开暖灯") : (lampOn ? "Turn off warm lamp" : "Turn on warm lamp")}
+        onClick={onToggleLamp}
+      />
+      <button
+        type="button"
+        className="house-prop-hotspot"
+        style={{ left: "33.2%", top: "42%", width: "4.8%", height: "20%" }}
+        aria-label={zh ? "打开冰箱找零食" : "Open fridge for a snack"}
+        title={zh ? "点一下打开冰箱" : "Open fridge"}
+        onClick={() => onTriggerProp("fridge")}
+      />
+      <button
+        type="button"
+        className="house-prop-hotspot"
+        style={{ left: "77.4%", top: "49%", width: "4.4%", height: "11%" }}
+        aria-label={zh ? "播放黑胶唱片" : "Play vinyl record"}
+        title={zh ? "点一下放黑胶唱片" : "Play vinyl record"}
+        onClick={() => onTriggerProp("record")}
+      />
+      <button
+        type="button"
+        className="house-prop-hotspot"
+        style={{ left: "94.4%", top: "62.5%", width: "5.2%", height: "10%" }}
+        aria-label={zh ? "摸摸阳台小狗" : "Pet balcony puppy"}
+        title={zh ? "摸摸阳台小狗" : "Pet the puppy"}
+        onClick={() => onTriggerProp("puppy")}
+      />
+      {propPulse?.kind === "record" && (
+        <div className="house-prop-notes" key={propPulse.seq} aria-hidden="true">
+          <i>♪</i><i>♫</i><i>♪</i>
+        </div>
+      )}
+      {propPulse?.kind === "puppy" && (
+        <div className="house-prop-puppy-fx" key={propPulse.seq} aria-hidden="true">
+          <i>♥</i><i>✿</i><i>♥</i>
+        </div>
+      )}
+    </div>
+  );
+}

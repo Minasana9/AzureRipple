@@ -5,26 +5,31 @@ import type { Member } from "../lib/lovelyHouse";
 export function HousePianist() {
   const cream = useId();
   return <svg className="house-pianist" aria-hidden="true" viewBox="0 0 192 208"
-    stroke="#856048" strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round"
+    stroke="#856048" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"
     fill={`url(#${cream})`}>
     <defs>
       <linearGradient id={cream} x2="0" y2="1">
         <stop stopColor="#fffaf0" />
         <stop offset=".68" stopColor="#ffefdb" />
-        <stop offset="1" stopColor="#ebc8ac" />
+        <stop offset="1" stopColor="#f1cfb4" />
       </linearGradient>
     </defs>
-    <ellipse cx="96" cy="191" rx="43" ry="7" fill="#834337" opacity=".25" stroke="none" />
-    <path d="M68 171 C41 175 51 198 79 188 M124 171 C151 175 141 198 113 188" />
-    <path className="piano-left" d="M68 145 C63 120 40 117 40 134 C40 146 51 153 65 155Z" />
-    <path className="piano-right" d="M124 148 C129 123 152 120 152 137 C152 149 141 156 127 158Z" />
-    <path d="M70 125 C57 147 54 166 65 181 C77 197 115 197 127 181 C138 166 135 147 122 125Z" />
-    <ellipse cx="96" cy="175" rx="21" ry="13" fill="#fffefa" stroke="#deb99e" strokeWidth="2" />
-    <g className="piano-head">
-      <path d="M42 77 C4 71 6 24 36 34 C48 3 87 14 79 52 Q96 49 113 52 C105 14 144 3 156 34 C186 24 188 71 150 77 C174 158 18 158 42 77Z" />
-      <path d="M24 50 Q24 42 32 42 M51 31 Q56 24 63 26 M129 26 Q136 24 141 31 M160 42 Q168 42 168 50"
-        stroke="white" strokeWidth="5" fill="none" />
-      {[43, 149].map(x => <g key={x} transform={`translate(${x} 65)`}>
+    <ellipse cx="97" cy="190" rx="48" ry="6" fill="#834337" opacity=".24" stroke="none" />
+    <g className="piano-head" style={{ transformOrigin: "96px 187px", animationDuration: "3.2s" }}>
+      <path className="piano-left" d="M71 118 Q51 104 41 112 C27 124 46 135 66 134Z" />
+      <path d="M73 101 C58 118 54 138 59 154
+        C49 170 56 190 76 190 C91 190 99 181 111 184
+        C128 192 149 184 141 170 Q137 163 126 162
+        C137 149 130 123 117 110Z" />
+      <path d="M102 178 Q112 161 126 162" fill="none" stroke="#b58a6b" strokeWidth="2" />
+      <path className="piano-right" d="M112 128 C132 125 140 109 151 110
+        C163 112 158 127 147 133 Q136 140 121 141" />
+      <path d="M61 66 C32 64 24 36 44 32 C49 9 78 17 77 43
+        Q97 37 116 44 C116 19 141 14 146 34 C169 35 161 62 142 65
+        C162 96 133 120 99 120 C61 120 40 96 61 66Z" />
+      <path d="M40 42 Q44 38 49 39 M55 30 Q60 26 65 30 M128 30 Q134 26 138 32"
+        stroke="white" strokeWidth="4" fill="none" />
+      {[59, 137].map(x => <g key={x} transform={`translate(${x} 55) scale(.72)`}>
         <path fill="#fffdfa" d="M-7 -10 C-4 -21 6 -19 8 -10 C20 -11 20 1 13 5 C16 16 5 19 0 12 C-7 20 -17 14 -13 5 C-22 0 -17 -12 -7 -10Z" />
         <circle r="5" fill="#ffb335" stroke="none" />
       </g>)}

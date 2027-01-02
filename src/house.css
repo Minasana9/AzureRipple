@@ -30,7 +30,7 @@
 .house-room[data-away="true"] .house-resident { opacity: 0; transition: opacity .35s !important; }
 .house-resident > span { display: block; position: relative; width: 100%; transform-origin: 50% 94%; animation: sway 2.4s ease-in-out infinite; }
 .house-sprite { display: block; aspect-ratio: 192/208; width: 100%; background-repeat:no-repeat; animation: house-cell 1s infinite; }
-@keyframes house-cell { to { background-position-x: var(--last); } }
+@keyframes house-cell { to { background-position-x: var(--last); mask-position-x: var(--last); } }
 .house-item { display: inline-block; aspect-ratio: 1; background: url("./assets/house-items.png") no-repeat; background-size:400% 400%; }
 .house-resident .house-item { position: absolute; width: 42%; left: 34%; bottom: 8%; transform-origin: center bottom; }
 .house-resident :is(b,.lucide-heart) { position: absolute; right: -4%; top: 6%; width: 26%; color: #67539b; font-size: 2cqw; animation: float-heart 1.6s ease-out infinite; }

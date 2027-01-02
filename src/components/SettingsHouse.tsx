@@ -8,13 +8,14 @@ import { availableStories, beds, houseLight, members, routines } from "../lib/lo
 import type { Member, Pose } from "../lib/lovelyHouse";
 import { useHouseParade } from "../hooks/useHouseParade";
 import { usePetVisible } from "../hooks/useAppStore";
-import { HouseLife, HouseTools } from "./SettingsHouseLife";
+import { HouseLife, HousePropHotspots, HouseTools } from "./SettingsHouseLife";
 import type { Scene } from "./SettingsHouseLife";
 import { HouseHeadphones, HousePianist } from "./SettingsHouseMusic";
 import { HousePanorama } from "./SettingsHousePanorama";
 import { HouseBed, wakeSteps, wakeDuration } from "./SettingsHouseBed";
-import { advanceDay, describe, startDay, tickMs } from "../lib/houseRoutines";
-import type { Step } from "../lib/houseRoutines";
+import { getClickGreeting, getMotionBubble } from "../lib/houseBubbles";
+import { advanceDay, describe, startDay, tickMs, triggerProp } from "../lib/houseRoutines";
+import type { HouseProp, Step } from "../lib/houseRoutines";
 import "../house.css";
 import "../houseRoutines.css";
 import "../houseGestures.css";
@@ -27,7 +28,13 @@ import "../houseMotion.css";
 const furniture = [
   { depth: 59, points: "1010,294 1012,289 1019,287 1023,281 1030,278 1042,279 1042,290 1039,299 1031,303 1017,302 1011,300" },
   { depth: 72, points: "852,363 857,355 872,349 874,343 880,344 877,332 885,337 892,332 894,328 897,333 909,340 914,337 912,345 923,344 923,337 915,338 915,331 904,327 906,317 915,309 923,301 934,299 946,304 950,309 956,309 964,320 960,330 972,332 972,343 988,342 1000,348 1014,355 1018,361 1017,371 1004,378 984,384 953,388 921,388 885,385 859,378 852,371" },
-  { depth: 75, points: "515,352 531,338 568,334 564,325 558,318 565,305 583,296 601,300 608,311 598,327 596,334 647,335 649,324 663,322 667,336 692,347 696,357 691,373 672,381 672,396 634,407 633,387 570,387 529,377" },
+  { depth: 75, points: "515,352 531,338 568,334 647,335 667,336 692,347 696,357 691,373 672,381 672,396 634,407 633,387 570,387 529,377" },
+  { depth: 64, points: "523,320 527,306 539,298 554,298 566,307 567,336 559,340 555,313 543,310 537,315 540,337 526,344" },
+  { depth: 65, points: "649,337 650,314 657,305 667,301 682,302 692,311 694,325 686,344 677,340 682,318 675,312 664,315 662,337" },
+  { depth: 83, points: "519,365 546,376 587,381 590,403 580,416 570,438 574,444 593,440 606,434 622,440 642,444 647,437 635,421 620,408 621,384 661,380 690,370 694,354 695,368 679,383 675,395 635,407 624,389 574,389 540,382 519,373" },
+  { depth: 85, points: "482,334 491,329 507,333 517,346 523,385 547,387 566,395 569,403 564,414 570,446 563,450 556,439 521,446 520,458 513,458 514,442 495,438 492,447 486,445 493,408 487,399 488,389 492,388 480,347" },
+  { depth: 85, points: "656,399 661,393 691,386 700,348 713,334 728,329 737,334 741,346 728,390 733,394 731,405 727,409 735,444 728,447 724,439 708,442 709,457 701,458 699,445 663,438 661,450 655,448 660,412 656,408" },
+  { depth: 76, points: "855,367 878,378 901,383 960,386 1006,378 1017,367 1016,378 1010,382 1011,392 1005,392 1001,383 1000,404 992,404 990,385 882,387 870,386 869,402 861,402 861,380 854,374" },
 ].map(({ depth, points }) => ({
   zIndex: depth,
   clipPath: "polygon(" + points.split(" ").map(pair => {
@@ -91,6 +98,9 @@ function Sprite({ pet, row, resident }: { pet: PetSummary; row: number; resident
     backgroundImage: `url("${src}")`,
     backgroundSize: `${pet.gridColumns * 100}% ${pet.gridRows * 100}%`,
     backgroundPositionY: `${row * 100 / (pet.gridRows - 1)}%`,
+    "--sprite-mask": resident ? `url("${src}")` : undefined,
+    "--sprite-size": `${pet.gridColumns * 100}% ${pet.gridRows * 100}%`,
+    "--sprite-row": `${row * 100 / (pet.gridRows - 1)}%`,
     "--last": `${(animation.frames - 1) * 100 / (pet.gridColumns - 1)}%`,
     animationTimingFunction: `steps(${animation.frames}, jump-none)`,
     animationDuration: animation.durationMs + "ms",
@@ -105,13 +115,14 @@ export function HouseCompanion({ pet, zh }: { pet?: PetSummary; zh: boolean }) {
   </div>;
 }
 
-function Resident({ pet, zh, pose, picked, away, disabled, choose }: {
+function Resident({ pet, zh, pose, picked, away, disabled, glance, choose }: {
   pet: PetSummary;
   zh: boolean;
   pose: Pose | Step;
   picked: boolean;
   away: boolean;
   disabled: boolean;
+  glance?: -1 | 1;
   choose: () => void;
 }) {
   const auto = "duration" in pose;
@@ -146,6 +157,8 @@ function Resident({ pet, zh, pose, picked, away, disabled, choose }: {
   }, [moving, pose.motion]);
   const index = members.indexOf(pet.slug as Member);
   const [reaction, setReaction] = useState(0);
+  const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
+  const bubbleSeq = useRef(0);
   const back = ["mirror", "draw", "tuck", "record", "fridge", "water", "pet"].includes(pose.motion);
   const frame = moving ? undefined : back ? "back" : pose.motion === "slump" ? "down"
     : ["hug", "full", "sofa"].includes(pose.motion) ? "snuggle" : undefined;
@@ -158,6 +171,17 @@ function Resident({ pet, zh, pose, picked, away, disabled, choose }: {
       { duration: 260, easing: "ease-out" });
     return () => settle.cancel();
   }, [motion]);
+  useEffect(() => {
+    if (moving || away) return;
+    const text = getMotionBubble(motion, zh);
+    if (!text) return;
+    const key = ++bubbleSeq.current;
+    setBubble({ text, key });
+    const timer = window.setTimeout(() => {
+      setBubble((cur) => (cur?.key === key ? null : cur));
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [motion, moving, away, zh]);
   const stepRow = pose.motion === "stepTurn" ? [2, 0, 1, 3][step] : pose.row;
   return (
     <button type="button" className="house-resident"
@@ -165,21 +189,37 @@ function Resident({ pet, zh, pose, picked, away, disabled, choose }: {
       style={{ "--breath": (3 + index * .13) + "s", "--phase": -index * .73 + "s",
         "--love": ["#64bded","#96c23c","#ff6198","#bb8cd9","#ffab42","#44bba5","#ffbb81","#ff6265","#849fff"][index],
         left: pose.x + "%", top: pose.y + "%", zIndex: Math.round(pose.y),
+        "--sun-x": -(pose.x + pose.y * .16) + "cqw",
+        "--sun-strength": Math.max(0, Math.min(1, (pose.y - 60) / 24, (pose.x - 28) / 10)),
         width: (4.05 + pose.y * .017) + "%",
         transitionDuration: travelling ? pose.duration * tickMs + "ms" : undefined,
         transitionTimingFunction: travelling ? "linear" : undefined } as CSSProperties}
-      data-member={pet.slug} aria-label={pet.displayName} aria-pressed={picked}
-      disabled={disabled} onClick={event => {
+      data-member={pet.slug} data-glance={glance ?? undefined} aria-label={pet.displayName} aria-pressed={picked}
+      disabled={disabled} onClick={() => {
+        const nextCount = reaction + 1;
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           body.current?.animate([
             { scale: "1" }, { scale: "1.06 .94", offset: .24 },
             { scale: ".97 1.05", offset: .56 }, { scale: "1" },
           ], { duration: 430, easing: "ease-in-out" });
-          setReaction(n => n + 1);
         }
+        setReaction(nextCount);
+        const key = ++bubbleSeq.current;
+        setBubble({
+          text: getClickGreeting(pet.slug as Member, nextCount - 1, zh),
+          key,
+        });
+        window.setTimeout(() => {
+          setBubble((cur) => (cur?.key === key ? null : cur));
+        }, 2300);
         choose();
       }}>
       {reaction > 0 && <i className="house-love" key={reaction} aria-hidden="true">♥</i>}
+      {bubble && (
+        <em className="house-bubble" key={bubble.key} aria-hidden="true">
+          {bubble.text}
+        </em>
+      )}
       <span ref={body} data-bite={auto ? pose.bite : undefined} key={motion} data-motion={motion}>
         {motion === "keys" ? <HousePianist /> : frame ? <i aria-hidden="true" className="gesture-frame" data-frame={frame} style={{
           backgroundPosition: [5, 48, 91][index % 3] + "% " + [3, 48, 93][Math.floor(index / 3)] + "%",
@@ -216,6 +256,11 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
   const hour = now.getHours();
   const [mode, setMode] = useState<Scene>("auto");
   const [explore, setExplore] = useState(false);
+  const [lampOn, setLampOn] = useState(true);
+  const [propPulse, setPropPulse] = useState<{ kind: "lamp" | HouseProp; seq: number } | null>(null);
+  const [propNotice, setPropNotice] = useState<string | null>(null);
+  const [glancer, setGlancer] = useState<{ member: Member; dir: -1 | 1 } | null>(null);
+  const propSeq = useRef(0);
   const light = mode === "auto" ? houseLight(hour) : mode;
   const night = light === "night";
   const [wakeTimes, setWakeTimes] = useState<Partial<Record<Member, number>>>({});
@@ -299,6 +344,80 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
   const making = task?.motion === "tuck" ? task.bed : undefined;
   const mirrorPet = occupants.find(o => o.slug === "navely")?.pet;
   const companion = pets.find(p => p.builtIn && p.slug === selected);
+
+  function showPropFeedback(kind: "lamp" | HouseProp, message: string, durationMs = 2600) {
+    const seq = ++propSeq.current;
+    setPropPulse({ kind, seq });
+    setPropNotice(message);
+    window.setTimeout(() => {
+      setPropPulse((cur) => (cur?.seq === seq ? null : cur));
+      setPropNotice((cur) => (cur === message ? null : cur));
+    }, durationMs);
+  }
+
+  function handleToggleLamp() {
+    const next = !lampOn;
+    setLampOn(next);
+    showPropFeedback(
+      "lamp",
+      next
+        ? zh ? "打开了小屋暖灯 ✨" : "Warm house lamps on ✨"
+        : zh ? "关掉了暖灯，看看窗外星光" : "Lamps off — cozy starlight mode",
+      2000,
+    );
+  }
+
+  function handleTriggerProp(prop: HouseProp) {
+    if (paused) {
+      showPropFeedback(
+        prop,
+        zh ? "夜深啦，大家都在乖乖睡觉呢" : "Shh, everyone is sleeping",
+        2000,
+      );
+      return;
+    }
+    const result = triggerProp(day, prop);
+    if (result.actor) {
+      setDay(result.day);
+      const who = result.actor.toUpperCase();
+      const msg =
+        prop === "fridge"
+          ? zh ? `${who} 闻到草莓蛋糕香味跑过来了！` : `${who} headed to the fridge!`
+          : prop === "record"
+            ? zh ? `${who} 放起了黑胶唱片 ♪` : `${who} put on a vinyl record ♪`
+            : zh ? `${who} 过来摸摸阳台小狗啦` : `${who} came to pet the puppy`;
+      showPropFeedback(prop, msg, prop === "record" ? 4000 : 2800);
+    } else {
+      const msg =
+        prop === "fridge"
+          ? zh ? "冰箱里冰着草莓蛋糕~" : "Strawberry cake is chilling inside~"
+          : prop === "record"
+            ? zh ? "唱片轻轻转动起来 ♪" : "The vinyl gently spins ♪"
+            : zh ? "小狗在阳台上摇了摇尾巴 ♥" : "The puppy wagged its tail ♥";
+      showPropFeedback(prop, msg, 2400);
+    }
+  }
+
+  function triggerNeighborGlance(clicked: Member) {
+    const clickedPose = occupants.find(o => o.slug === clicked)?.pose;
+    if (!clickedPose) return;
+    let nearest: { member: Member; dist: number; dir: -1 | 1 } | null = null;
+    for (const o of occupants) {
+      if (!o.pet || o.slug === clicked || o.pose.motion === "sleep") continue;
+      const dist = Math.hypot(o.pose.x - clickedPose.x, o.pose.y - clickedPose.y);
+      if (dist < 22 && (!nearest || dist < nearest.dist)) {
+        nearest = { member: o.slug, dist, dir: clickedPose.x < o.pose.x ? -1 : 1 };
+      }
+    }
+    if (nearest) {
+      const target = { member: nearest.member, dir: nearest.dir };
+      setGlancer(target);
+      window.setTimeout(() => {
+        setGlancer((cur) => (cur?.member === target.member ? null : cur));
+      }, 1500);
+    }
+  }
+
   return <div className="house">
     <header>
       <h2 id="settings-section-panel-heading">{zh ? "Lovely 小屋" : "Lovely House"}</h2>
@@ -307,25 +426,35 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
     </header>
     <HousePanorama zh={zh} focus={focus} status={away ? (zh ? "大家出门集合啦！" : "Out on parade!")
           : calling ? (zh ? "集合啦！" : "Gather round!")
-          : story ? story.name + " · " + (zh ? story.zh : story.en) : null}>
-    <div className="house-room" data-story={story?.name} data-light={light} data-away={away} data-paused={paused}>
+          : story ? story.name + " · " + (zh ? story.zh : story.en)
+          : propNotice}>
+    <div className="house-room" data-story={story?.name} data-light={light} data-lamp={lampOn ? "on" : "off"} data-away={away} data-paused={paused}>
       <HouseLife {...{light, now, zh, explore}} photo={members.map(slug => {
         const member = pets.find(p => p.builtIn && p.slug === slug);
         return member && <Sprite key={slug} pet={member} row={0} />;
       })} />
+      {!explore && !away && !calling && (
+        <HousePropHotspots
+          zh={zh}
+          lampOn={lampOn}
+          propPulse={propPulse}
+          onToggleLamp={handleToggleLamp}
+          onTriggerProp={handleTriggerProp}
+        />
+      )}
       {furniture.map((style, i) => <div aria-hidden="true" className="house-furniture" key={i} style={style} />)}
 
       {active("mirror") && <div aria-hidden="true" className="gesture-reflection">
         {mirrorPet && <Sprite pet={mirrorPet} row={3} />}
       </div>}
-      {active("record") && <div aria-hidden="true" className="gesture-disc" />}
+      {(active("record") || propPulse?.kind === "record") && <div aria-hidden="true" className="gesture-disc" />}
       {(active("draw") || active("show")) && <svg aria-hidden="true" className="gesture-paint" viewBox="0 0 60 75">
         <path d="M30 56 C8 43 4 23 18 22 Q26 21 30 30 Q37 17 45 24 C58 35 46 46 30 56Z" />
       </svg>}
-      {(active("fridge") || active("take")) && <div className="house-fridge" aria-hidden="true">
-        {active("fridge") && <Item index={2} />}<i /><i />
+      {(active("fridge") || active("take") || propPulse?.kind === "fridge") && <div className="house-fridge" aria-hidden="true">
+        {(active("fridge") || propPulse?.kind === "fridge") && <Item index={2} />}<i /><i />
       </div>}
-      {(active("water") || active("bloom")) && <div className="house-blossoms" aria-hidden="true">
+      {(active("water") || active("bloom") || propPulse?.kind === "puppy") && <div className="house-blossoms" aria-hidden="true">
         <i /><i /><i />
       </div>}
       {active("show") && <div aria-hidden="true" className="house-canvas-glint" />}
@@ -346,7 +475,10 @@ export function SettingsHouse({ pets, currentId, onSelect, busy, zh }: HouseProp
       {occupants.map(({slug, pet, pose}) => {
         if (!pet || (pose.motion === "sleep" && !away)) return null;
         return <Resident key={slug} zh={zh} pet={pet} pose={pose} picked={selected === slug}
-          away={away} disabled={away || calling} choose={() => {
+          away={away} disabled={away || calling}
+          glance={glancer?.member === slug ? glancer.dir : undefined}
+          choose={() => {
+            triggerNeighborGlance(slug);
             setPicked(selected !== slug ? slug : undefined);
           }} />;
       })}
